@@ -7,6 +7,8 @@ import type { SourceCall } from "./types";
 export interface Sourced<T> {
   call: SourceCall;
   data: T | null;
+  /** Further calls made for the same result (later pages, follow-up lookups). Recorded for provenance. */
+  extraCalls?: SourceCall[];
 }
 
 export interface PoolSummary {

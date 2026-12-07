@@ -3,43 +3,53 @@
 ## Layers and trust boundaries
 
 ```
-Browser (Workspace.tsx)            untrusted; never sees the API key
-   │  POST /api/investigate[?stream=1]   GET /api/verify
-Next.js route handlers (server)    input validation, per-IP rate limit, NDJSON streaming
+Browser (Workspace.tsx)              untrusted; never sees any key
+   │  POST /api/investigate[?stream=1]   GET /api/cases, /api/cases/{id}, /api/verify
+   │  POST /api/mcp (other agents)       GET /api/cron/scan (scheduler, Bearer CRON_SECRET)
+Next.js route handlers (server)      input validation, per-client rate limits, NDJSON streaming
    │
-lib/server/run.ts                  builds Budget + adapters from env
+lib/server/run.ts                    Budget + adapters from env, SHA-256 fingerprint, case archive
    │
-engine/agent.ts                    pure orchestration; talks only to engine/ports.ts interfaces
-   ├── lib/coingecko/client.ts     REST with x-cg-pro-api-key header, zod/shape-checked parsing
-   └── lib/solana/rpc.ts           JSON-RPC getAccountInfo / getTransaction; host-only in provenance
+engine/agent.ts                      pure orchestration; talks only to engine/ports.ts interfaces
+   ├── engine/quant.ts               robust z, CUSUM, HHI, entropy, returns
+   ├── engine/forensics.ts           block sync, round trips, burstiness, follow-on, CP counterfactual, funders
+   ├── engine/hypotheses.ts          8 rule-based explanations
+   ├── engine/timeline.ts            interval ordering
+   ├── engine/evidence.ts            provenance-enforcing store
+   ├── lib/coingecko/client.ts       REST, x-cg-pro-api-key header, cursor paging, shape-checked parsing
+   └── lib/solana/rpc.ts             getAccountInfo, getTransaction, getSignaturesForAddress; host-only provenance
+lib/server/store.ts                  Upstash/Vercel KV REST or in-memory archive
+lib/server/mcp.ts                    MCP JSON-RPC (initialize, tools/list, tools/call)
+lib/server/notify.ts                 optional Telegram alerts
 ```
 
 ## Agent state machine
 
 | Stage | Input | Output | On failure |
 |---|---|---|---|
-| DISCOVER | address or nothing | token, pool list | invalid input / no pools → stop |
-| SCREEN | pools | primary pool (≥ $5k liquidity), entities | none usable → stop (insufficient data) |
-| DETECT | 5m candles | anomaly, onset, window | < 26 candles → stop; no anomaly → stop (evidence sufficient) |
+| DISCOVER | address, or nothing (autonomous) | token, pool list | invalid input / no pools / all recently scanned → stop |
+| SCREEN | pools | primary pool (≥ $5k liquidity) | none usable → stop (insufficient data) |
+| DETECT | 5m candles (up to `at` in replay) | anomaly, CUSUM onset, window | < 26 candles → stop; no anomaly → stop (evidence sufficient) |
 | RECONSTRUCT | window | interval model | – |
-| INVESTIGATE | window, findings so far | trades, LP events, venue, benchmark, holders, authorities, RPC confirmations | each failed source → data_gap observation, continue |
-| CONNECT | observations | precedes / overlaps / provenance edges | – |
-| HYPOTHESIZE / FALSIFY | findings | 5 statuses + support/contradict edges | – |
+| INVESTIGATE | window + findings so far | trades, LP events, counterfactual, other venue, SOL benchmark, holders, token info, insider test, funding ancestry, RPC confirmations | each failed source → `data_gap` observation, continue |
+| CONNECT | observations | precedes / overlaps / funded_by / provenance edges | – |
+| HYPOTHESIZE / FALSIFY | findings | 8 statuses + supports/contradicts edges | – |
 | VALIDATE | calls, observations | quality table | – |
-| REPORT / REMEMBER | all | report JSON | REMEMBER is skipped (no archive) |
+| REPORT / REMEMBER | all | report JSON + brief; archive done by the server runner | REMEMBER marked skipped inside the engine |
 
-Planner rules inside INVESTIGATE: second-venue comparison runs only if another pool has ≥ $5k liquidity; benchmark runs only if the token is not SOL; holders only if the window is within 7 days; RPC timestamp checks only for observations with exact block times.
+Planner rules inside INVESTIGATE: counterfactual only when liquidity events and trades exist; second-venue check only if another pool has ≥ $5k liquidity; benchmark only if the token is not SOL; holders only if the window is within 7 days; insider test only when CoinGecko gives a developer address or top traders; funding ancestry for the top 4 wallets on the moving side; RPC timestamp checks for the 2 largest exact-time events.
 
 ## Reliability
 
-- `Budget`: max calls (default 30) and runtime (default 55 s) shared by every request; exhaustion stops the run with `call_budget_exhausted` / `time_budget_exhausted` and a partial report.
-- Timeouts (10 s CoinGecko, 8 s RPC), at most 2 retries on 429/5xx/network errors with backoff, honouring `Retry-After` up to 5 s.
-- Pagination capped (trades 3 × 300, liquidity events 4 × 50).
-- Parsers return null on unexpected shapes; the call is then marked failed, never silently trusted.
+- `Budget`: 40 calls and 55 s per investigation by default; exhaustion stops the run with a partial report and the reason.
+- Timeouts (10 s CoinGecko, 8 s RPC); at most 2 retries on 429/5xx/network errors with backoff, honouring `Retry-After` up to 5 s; 4xx other than 429 is not retried.
+- Paging caps: trades 3 × 300, liquidity events 4 × 50. Every page is recorded in the call log.
+- Parsers return null on unexpected shapes; the call is then marked failed.
 
 ## Security
 
-- The key is read from `process.env` inside `server-only` modules and sent only as a header; provenance records the path and query, never headers. The RPC URL is recorded as host only.
-- No LLM is in the loop, so token names/descriptions cannot inject instructions. Token metadata is displayed as text only.
-- Read-only: no wallet connection, signing or transactions.
-- `.env*` is git-ignored; `.env.example` holds placeholders only.
+- Keys are read from `process.env` inside `server-only` modules and sent only as headers. Provenance records path and query, never headers; RPC URLs are recorded as host only (a provider key in the URL is never logged).
+- Rate limits: 4 investigations per minute per client on `/api/investigate` and on the MCP investigate tool; `/api/verify` once per 30 s; `/api/cron/scan` requires `CRON_SECRET`.
+- No LLM in the loop, so token names/descriptions cannot inject instructions; metadata is rendered as text.
+- Read-only on Solana: no wallet connection, signing or transactions.
+- Security headers (nosniff, frame deny, referrer policy). CI scans the tree and git history for key patterns.

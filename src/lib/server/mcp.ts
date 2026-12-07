@@ -2,6 +2,7 @@ import "server-only";
 import type { InvestigationReport } from "@/engine/types";
 import { NotConfigured, runInvestigation } from "./run";
 import { getCase, listCases } from "./store";
+import { limited } from "./ratelimit";
 
 // Minimal Model Context Protocol server (JSON-RPC 2.0 over Streamable HTTP, JSON responses).
 // Lets other agents call PHASESHIFT as a tool before acting on a Solana token.
@@ -66,7 +67,7 @@ function toolText(data: unknown, isError = false) {
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }], structuredContent: data, isError };
 }
 
-export async function handleMcp(msg: Rpc): Promise<object | null> {
+export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | null> {
   if (msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return err(msg?.id, -32600, "Invalid Request");
   if (msg.id === undefined) return null; // notification, e.g. notifications/initialized
   switch (msg.method) {
@@ -88,6 +89,7 @@ export async function handleMcp(msg: Rpc): Promise<object | null> {
       const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
       try {
         if (name === "phaseshift_investigate") {
+          if (limited(`mcp:${caller}`)) return ok(msg.id, toolText({ error: "Rate limited: at most 4 investigations per minute" }, true));
           if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
           const at = typeof args.at === "number" ? args.at : undefined;
           const r = await runInvestigation({ address: args.address.trim(), at }, { origin: "mcp" });

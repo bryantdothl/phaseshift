@@ -247,6 +247,7 @@ export class CoinGeckoSource implements MarketDataSource {
     const all: Trade[] = [];
     let cursor: string | undefined;
     let first: SourceCall | null = null;
+    const extra: SourceCall[] = [];
     for (let page = 0; page < maxPages; page++) {
       const r = await this.get(
         `/onchain/networks/${NETWORK}/pools/${pool}/trades/range`,
@@ -254,34 +255,37 @@ export class CoinGeckoSource implements MarketDataSource {
         page === 0 ? purpose : `${purpose} (page ${page + 1})`,
         60,
       );
-      first ??= r.call;
+      if (first) extra.push(r.call);
+      else first = r.call;
       const parsed = r.json ? parseTrades(r.json) : null;
-      if (!parsed) return this.wrap(r.call, page === 0 ? null : all);
+      if (!parsed) return page === 0 ? this.wrap<Trade[]>(r.call, null) : { call: first!, data: all, extraCalls: extra };
       all.push(...parsed.items);
       if (!parsed.next) break;
       cursor = parsed.next;
     }
-    return { call: first!, data: all };
+    return { call: first!, data: all, extraCalls: extra };
   }
 
   async poolLiquidityEvents(pool: string, purpose: string, maxPages = 3) {
     const all: LiquidityEvent[] = [];
     let cursor: string | undefined;
     let first: SourceCall | null = null;
+    const extra: SourceCall[] = [];
     for (let page = 0; page < maxPages; page++) {
       const r = await this.get(
         `/onchain/networks/${NETWORK}/pools/${pool}/liquidity_events`,
         { per_page: 50, cursor },
         page === 0 ? purpose : `${purpose} (page ${page + 1})`,
       );
-      first ??= r.call;
+      if (first) extra.push(r.call);
+      else first = r.call;
       const parsed = r.json ? parseLiquidityEvents(r.json) : null;
-      if (!parsed) return this.wrap(r.call, page === 0 ? null : all);
+      if (!parsed) return page === 0 ? this.wrap<LiquidityEvent[]>(r.call, null) : { call: first!, data: all, extraCalls: extra };
       all.push(...parsed.items);
       if (!parsed.next) break;
       cursor = parsed.next;
     }
-    return { call: first!, data: all };
+    return { call: first!, data: all, extraCalls: extra };
   }
 
   async topTraders(token: string, purpose: string) {

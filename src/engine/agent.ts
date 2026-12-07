@@ -117,6 +117,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       details: callId ? { callId } : undefined,
     });
   const measured = (o: Observation): Measured => ({ value: Number(o.value), obsId: o.id });
+  /** Records every call behind a result, including later pages and follow-up lookups. */
+  const track = (r: { call: import("./types").SourceCall; extraCalls?: import("./types").SourceCall[] }) => {
+    store.addCall(r.call);
+    for (const c of r.extraCalls ?? []) store.addCall(c);
+  };
+  /** Successful call ids behind a result, for an observation's sourceCallIds. */
+  const okIds = (r: { call: import("./types").SourceCall; extraCalls?: import("./types").SourceCall[] }) =>
+    [r.call, ...(r.extraCalls ?? [])].filter((c) => c.ok).map((c) => c.id);
   const realNow = deps.now();
   const replay = typeof input.at === "number" && Number.isFinite(input.at);
   // Reference time: the moment being investigated. Live runs use the current time.
@@ -135,7 +143,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     if (replay) note(`Replay mode: investigating up to ${iso(refNow)}`);
     if (!addr) {
       const d = await market.discoverPools("Find Solana pools with unusual short-term activity to investigate");
-      store.addCall(d.call);
+      track(d);
       if (!d.data?.length) throw new StopInvestigation("source_unavailable", "Discovery returned no pools");
       const ranked = [...d.data].sort((a, b) => Math.abs(b.priceChangePct.h1 ?? 0) - Math.abs(a.priceChangePct.h1 ?? 0));
       for (const c of ranked) {
@@ -148,14 +156,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       note(`Autonomous discovery picked ${primary.name} (largest 1h move among ${d.data.length} screened pools)`);
     } else {
       const tp = await market.tokenPools(addr, "Resolve input as a token and list its pools");
-      store.addCall(tp.call);
+      track(tp);
       if (tp.data && tp.data.length) {
         token = addr;
         pools = tp.data;
         note(`Input is a token with ${pools.length} pool(s)`);
       } else {
         const p = await market.pool(addr, "Resolve input as a pool address");
-        store.addCall(p.call);
+        track(p);
         if (!p.data) throw new StopInvestigation("invalid_input", "Address is neither a tracked Solana token nor a pool");
         primary = p.data;
         token = p.data.baseTokenAddress ?? "";
@@ -164,7 +172,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     }
     if (token && pools.length === 0) {
       const tp = await market.tokenPools(token, "List all pools of the token for cross-venue comparison");
-      store.addCall(tp.call);
+      track(tp);
       pools = tp.data ?? [];
     }
     if (primary && !pools.some((p) => p.address === primary!.address)) pools.unshift(primary);
@@ -210,7 +218,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       replay ? "5-minute candles up to the replay time to build a baseline and score anomalies" : "5-minute candles to build a baseline and score anomalies",
       replay ? refNow : undefined,
     );
-    store.addCall(oh.call);
+    track(oh);
     const candles = oh.data ?? [];
     if (candles.length < DEFAULT_ANOMALY.minBaseline + 2) {
       gap(primary.address, "Price history too short", `${candles.length} candles returned`, oh.call.id);
@@ -350,7 +358,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 1. Trades in window: who was on the moving side?
     const tr = await market.poolTradesRange(primary.address, wStart, wEnd, "Trades inside the event window to measure who moved the price");
-    store.addCall(tr.call);
+    track(tr);
     let trades: Trade[] = [];
     if (!tr.data) {
       gap(primary.address, "Trades unavailable", tr.call.error ?? "no data", tr.call.id);
@@ -448,7 +456,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 2. Liquidity events: did LPs leave before or during the move?
     const le = await market.poolLiquidityEvents(primary.address, "Liquidity adds/removes to test whether LPs moved around the event", 4);
-    store.addCall(le.call);
+    track(le);
     let lpEvents: LiquidityEvent[] = [];
     if (!le.data) {
       const g = gap(primary.address, "Liquidity events unavailable", le.call.httpStatus === 400 ? "Not supported for this DEX (CoinGecko supports PumpSwap and Meteora DAMM v2 on Solana)" : le.call.error ?? "no data", le.call.id);
@@ -575,7 +583,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       .sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
     if (secondary) {
       const so = await market.poolOhlcv(secondary.address, "minute", 5, 300, `Compare the same window on ${secondary.name} (${secondary.dexId ?? "other DEX"})`, wEnd);
-      store.addCall(so.call);
+      track(so);
       const sr = so.data ? cumulativeReturn(so.data, wStart, wEnd) : null;
       if (sr === null) {
         gap(secondary.address, "Second pool lacks coverage for the window", so.call.error ?? "no candles", so.call.id);
@@ -604,11 +612,11 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     // 4. Benchmark: was this the whole market?
     if (token !== WSOL) {
       const sp = await market.tokenPools(WSOL, "Find the deepest SOL pool as a market benchmark");
-      store.addCall(sp.call);
+      track(sp);
       const bench = sp.data?.sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
       if (bench) {
         const bo = await market.poolOhlcv(bench.address, "minute", 5, 300, "SOL benchmark over the same window", wEnd);
-        store.addCall(bo.call);
+        track(bo);
         const br = bo.data ? cumulativeReturn(bo.data, wStart, wEnd) : null;
         if (br !== null) {
           const o = store.addObservation({
@@ -631,7 +639,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     // 5. Holders: did the holder base change across the window? (Only meaningful if the window is recent.)
     if (token && realNow - wStart <= 7 * 86400) {
       const hc = await market.holdersChart(token, "Holder count around the window");
-      store.addCall(hc.call);
+      track(hc);
       const pts = hc.data ?? [];
       const before = [...pts].filter((p) => p.ts <= wStart).at(-1);
       const after = [...pts].filter((p) => p.ts >= wEnd)[0] ?? pts.at(-1);
@@ -658,7 +666,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     // 6. Token security context: CoinGecko view, independently checked on-chain.
     if (token) {
       const ti = await market.tokenInfo(token, "Token metadata and authority flags");
-      store.addCall(ti.call);
+      track(ti);
       if (ti.data) {
         target.symbol = ti.data.symbol || target.symbol;
         store.addObservation({
@@ -681,7 +689,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       }
       if (chain) {
         const mint = await chain.mintAccount(token, "Read mint account on-chain to verify authorities independently");
-        store.addCall(mint.call);
+        track(mint);
         if (mint.data) {
           const o = store.addObservation({
             kind: "token_security",
@@ -733,7 +741,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         findings.developerActed = { value: acted ? 1 : 0, obsId: o.id };
       }
       const tt = await market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price");
-      store.addCall(tt.call);
+      track(tt);
       if (tt.data && tt.data.length) {
         const profitable = new Set(tt.data.filter((t) => (t.realizedPnlUsd ?? 0) > 0).map((t) => t.address));
         const dirTot = trades.filter((t) => t.kind === side).reduce((a, t) => a + t.volumeUsd, 0);
@@ -767,7 +775,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       const originObs: string[] = [];
       for (const w of top) {
         const r = await chain.walletOrigin(w, `Trace who first funded top ${side} wallet ${w.slice(0, 4)}…`);
-        store.addCall(r.call);
+        track(r);
         if (!r.data) continue;
         origins.push(r.data);
         store.addEntity({ id: w, type: "wallet", label: `${w.slice(0, 4)}…${w.slice(-4)}` });
@@ -780,7 +788,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
             : `Wallet ${w.slice(0, 4)}… has > 1000 transactions; origin not traced`,
           value: r.data.funder,
           time: r.data.firstSeen ? exactBound(r.data.firstSeen) : { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "retrieval" },
-          sourceCallIds: [r.call.id],
+          sourceCallIds: okIds(r),
           derivedFrom: [],
           details: { ...r.data },
         });
@@ -842,7 +850,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         const sig = String(k.details?.txHash ?? "");
         if (!sig) continue;
         const cf = await chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`);
-        store.addCall(cf.call);
+        track(cf);
         if (cf.data && cf.data.blockTime !== null) {
           const diff = Math.abs(cf.data.blockTime - k.time.start);
           if (diff <= 2) agreeCount++;
@@ -957,7 +965,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     ),
   );
   return {
-    id: `PS-${Date.now().toString(36).toUpperCase()}`,
+    id: `PS-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 36 ** 3).toString(36).toUpperCase().padStart(3, "0")}`,
     version: 1,
     target,
     window,

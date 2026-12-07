@@ -59,7 +59,7 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
   };
   const chain: ChainSource = {
     mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } }),
-    walletOrigin: async (w) => ({ call: mk("rpc getSignaturesForAddress"), data: { wallet: w, funder: w.startsWith("whale") ? "FunderX" : `f-${w}`, firstSeen: NOW - 2 * 86400, complete: true } }),
+    walletOrigin: async (w) => ({ call: mk("rpc getSignaturesForAddress"), extraCalls: [mk("rpc getTransaction")], data: { wallet: w, funder: w.startsWith("whale") ? "FunderX" : `f-${w}`, firstSeen: NOW - 2 * 86400, complete: true } }),
     confirmTx: async (sig) => ({ call: mk("rpc getTransaction"), data: { signature: sig, slot: 1, blockTime: sig === "LP1" ? crash - 120 : crash + 10, success: true } }),
   };
   return { market, chain, calls };
@@ -83,6 +83,10 @@ describe("investigate()", () => {
     const cf = r.observations.find((o) => o.kind === "counterfactual");
     expect(Number(cf?.value)).toBeGreaterThan(1);
     expect(r.edges.some((e) => e.type === "funded_by" && e.to === "FunderX")).toBe(true);
+    // follow-up calls are in the call log and cited by the observation that used them
+    const origin = r.observations.find((o) => o.kind === "wallet_origin")!;
+    expect(origin.sourceCallIds).toHaveLength(2);
+    expect(origin.sourceCallIds.every((id) => r.calls.some((c) => c.id === id))).toBe(true);
     // LP removal (exact time) ranks strictly before the crash candle in the timeline
     const lp = r.observations.find((o) => o.kind === "liquidity_event")!;
     const candle = r.observations.find((o) => o.kind === "price_candle")!;

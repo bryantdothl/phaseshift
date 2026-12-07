@@ -1,5 +1,7 @@
 # PHASESHIFT
 
+[![ci](https://github.com/bryantdothl/phaseshift/actions/workflows/ci.yml/badge.svg)](https://github.com/bryantdothl/phaseshift/actions/workflows/ci.yml)
+
 **A market forensics agent for Solana long-tail pools.** Give it a token or pool address, or let it scan on its own. It locates the unusual move, rebuilds the sequence from block-timestamped trades and liquidity events, traces who funded the wallets that moved the price, replays the flow through the pool's own curve to ask "what if the liquidity had stayed", and tests eight competing explanations against that evidence. Every number links to the call that produced it.
 
 **Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
@@ -39,7 +41,9 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
 
 `/api/cron/scan` runs the whole loop with no human input: discover the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, and optionally alert a Telegram channel. It runs daily on Vercel Cron and every 30 minutes through the included GitHub Actions workflow. All cases, including autonomous ones, appear in the **case feed** at `/cases`.
 
-### MCP server — other agents can call PHASESHIFT {#mcp}
+<a id="mcp"></a>
+
+### MCP server: other agents can call PHASESHIFT
 
 `/api/mcp` is a Model Context Protocol endpoint (Streamable HTTP). A trading agent can investigate a token before acting on it:
 
@@ -91,7 +95,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 46 unit and end-to-end tests, no network needed
+npm test                  # 53 unit, adapter and end-to-end tests, no network needed
 npm run dev               # http://localhost:3000
 ```
 
@@ -126,6 +130,10 @@ curl -N -X POST 'localhost:3000/api/investigate?stream=1' -H 'content-type: appl
 # check live access to every endpoint used (statuses only, no secrets)
 curl localhost:3000/api/verify
 ```
+
+## Deploy
+
+Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Architecture
 

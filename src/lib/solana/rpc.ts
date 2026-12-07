@@ -105,6 +105,7 @@ export class SolanaRpcSource implements ChainSource {
     const f = tx.call.ok ? parseFunder(wallet, tx.json) : null;
     return {
       call: sigs.call,
+      extraCalls: [tx.call],
       data: { wallet, funder: f?.funder ?? null, firstSeen: f?.blockTime ?? (typeof oldest.blockTime === "number" ? oldest.blockTime : null), complete: true },
     };
   }

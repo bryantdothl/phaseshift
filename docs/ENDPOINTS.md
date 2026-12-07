@@ -12,6 +12,12 @@ Facts below are from CoinGecko's reference docs (read 2026-12-07). **Live access
 | `/onchain/networks/solana/pools/{p}/liquidity_events` | Analyst+ | per_page=50, cursor | cursor; no time filter; PumpSwap + Meteora DAMM v2 only; from May 2026 | not stated | INVESTIGATE | pending |
 | `/onchain/networks/solana/tokens/{t}/holders_chart` | Analyst+ (beta) | days=7 | – | 60 s | INVESTIGATE | pending |
 | `/onchain/networks/solana/tokens/{t}/info` | not stated | – | – | not stated | INVESTIGATE | pending |
-| `/onchain/networks/solana/tokens/{t}/top_traders` | Analyst+ (beta) | traders=50 | – | not stated | verify only | pending |
+| `/onchain/networks/solana/tokens/{t}/top_traders` | Analyst+ (beta) | traders=50, sort=total_sell_usd_desc, include_address_label=true | – | not stated | INVESTIGATE (insider test) | pending |
 
-Solana JSON-RPC: `getAccountInfo` (jsonParsed, finalized), `getTransaction` (finalized, maxSupportedTransactionVersion 0).
+Solana JSON-RPC (any provider via `SOLANA_RPC_URL`):
+
+| Method | Params | Module | Live status |
+|---|---|---|---|
+| `getAccountInfo` | jsonParsed, finalized | mint/freeze authority check | pending |
+| `getTransaction` | json / jsonParsed, finalized, maxSupportedTransactionVersion 0 | block-time cross-check; first-funder lookup | pending |
+| `getSignaturesForAddress` | limit 1000, finalized | wallet age and oldest transaction | pending |

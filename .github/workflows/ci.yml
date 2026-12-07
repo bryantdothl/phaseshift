@@ -1,0 +1,36 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan (working tree and full history)
+        run: |
+          pattern='(CG-[A-Za-z0-9]{16,}|x-cg-pro-api-key["'"'"' :=]+[A-Za-z0-9-]{16,}|api-key=[A-Za-z0-9-]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,})'
+          if git grep -nE "$pattern" -- . ':!tests/**' ; then echo "Possible secret in tracked files"; exit 1; fi
+          if git log -p --all | grep -E "^\+" | grep -vE "^\+\+\+" | grep -nE "$pattern" | grep -v "TESTKEY" ; then echo "Possible secret in git history"; exit 1; fi
+          echo "No secrets found"

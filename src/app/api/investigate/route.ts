@@ -1,22 +1,11 @@
 import { NextResponse } from "next/server";
 import { runInvestigation, NotConfigured } from "@/lib/server/run";
+import { clientKey, limited } from "@/lib/server/ratelimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Per-instance limiter so a public demo cannot drain the API quota.
-const hits = new Map<string, number[]>();
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 4;
-
-function limited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
 
 interface Body {
   address?: string;
@@ -38,8 +27,7 @@ function parseBody(raw: unknown): Body | null {
  * ?stream=1 returns NDJSON: {"type":"stage",...} and {"type":"call",...} as they happen, then {"type":"report",...}.
  */
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (limited(ip)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
+  if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
   let body: Body | null;
   try {
     body = parseBody(await req.json());
