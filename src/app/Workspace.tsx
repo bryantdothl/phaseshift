@@ -1083,7 +1083,7 @@ function Related({ report }: { report: InvestigationReport }) {
       </header>
       <div className="body">
         {report.related.length === 0 ? (
-          <div className="dim" style={{ fontSize: 12.5 }}>No archived case matches this pattern yet.</div>
+          <div className="dim" style={{ fontSize: 12.5 }}>This is the first archived case with this evidence pattern. Later cases that share it, opened by you or by the agent on its own, are listed here with their verdict.</div>
         ) : (
           <table className="table">
             <tbody>
@@ -1272,7 +1272,7 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
                   </a>
                 </td>
                 <td>{r.roles.join(", ") || "top trader"}</td>
-                <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "> 1000 txs" : "n/a"}</td>
+                <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "before its last 1,000 txs" : "not traced"}</td>
                 <td className="mono">
                   {r.f ? (
                     <span className={r.shared ? "shared" : ""} title={r.shared ? "Shared with another wallet in this case" : ""}>
@@ -1280,7 +1280,7 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
                       {r.shared ? " ◆ shared" : ""}
                     </span>
                   ) : (
-                    "n/a"
+                    <span className="dim">{!r.od ? "not traced" : !r.od.complete ? "older than its last 1,000 txs" : "no SOL transfer in"}</span>
                   )}
                   {r.origin && (
                     <button className="chip" style={{ marginLeft: 6 }} onClick={() => onSelect(r.origin!.id)}>
@@ -1292,6 +1292,10 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
             ))}
           </tbody>
         </table>
+        <p className="dim" style={{ fontSize: 12, margin: "10px 0 0" }}>
+          The four wallets with the most volume in the direction of the move are traced one hop back through their oldest Solana transactions. A wallet with more than 1,000
+          transactions is reported as older than that window instead of guessed. &quot;Not traced&quot; marks the developer and other wallets outside those four.
+        </p>
       </div>
     </section>
   );
