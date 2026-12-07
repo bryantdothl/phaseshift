@@ -90,6 +90,7 @@ function compact(r: InvestigationReport, archived = false) {
     id: r.id,
     dataState: reportLabel(r, { archived }),
     retrievedAt: r.finishedAt,
+    ...(r.reuse ? { reusedCaseAgeSec: r.reuse.ageSec } : {}),
     target: r.target,
     window: r.window,
     stopReason: r.stopReason,
@@ -162,7 +163,7 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
           const fill = fp ? await runFillCheck(fp.token, fp.input) : null;
           return ok(
             msg.id,
-            toolText({ caseId: r.id, caseUrl: caseLink(r.id), dataState: reportLabel(r), retrievedAt: r.finishedAt, target: r.target, ...r.guard, fill, action: tradeAction(r.guard.verdict, fill?.verdict ?? null), attribution: r.attribution }),
+            toolText({ caseId: r.id, caseUrl: caseLink(r.id), dataState: reportLabel(r), retrievedAt: r.finishedAt, ...(r.reuse ? { reusedCaseAgeSec: r.reuse.ageSec } : {}), target: r.target, ...r.guard, fill, action: tradeAction(r.guard.verdict, fill?.verdict ?? null), attribution: r.attribution }),
           );
         }
         if (name === "phaseshift_get_case") {

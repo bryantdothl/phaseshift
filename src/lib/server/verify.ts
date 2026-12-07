@@ -37,7 +37,8 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
   const mf = await cg.discoverPools("Megafilter (Analyst-plan endpoint)");
   record("/onchain/pools/megafilter?networks=solana", mf.call, `${mf.data?.length ?? 0} pools`);
   const pools = mf.data ?? [];
-  const pump = pools.find((p) => /pump|meteora/i.test(p.dexId ?? "")) ?? pools[0];
+  // liquidity_events only answers for PumpSwap and Meteora DAMM v2 pools; probing another DEX would report a false failure.
+  const liqDex = (p: { dexId?: string | null }) => p.dexId === "pumpswap" || /damm/i.test(p.dexId ?? "");
   const pool = pools[0];
 
   const today = new Date().toISOString().slice(0, 10);
@@ -47,6 +48,7 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
 
   const tp = await cg.tokenPools(WSOL, "Top pools by token");
   record("/onchain/networks/solana/tokens/{token}/pools", tp.call, `${tp.data?.length ?? 0} pools`);
+  const pump = pools.find(liqDex) ?? (tp.data ?? []).find(liqDex) ?? null;
   if (pool) {
     const p = await cg.pool(pool.address, "Pool by address");
     record("/onchain/networks/solana/pools/{pool}", p.call, p.data ? `reserve ${Math.round(p.data.reserveUsd ?? 0)} USD` : "");
@@ -59,7 +61,9 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
   if (pump) {
     const le = await cg.poolLiquidityEvents(pump.address, `Liquidity events on ${pump.dexId ?? "unknown"} pool (Analyst-plan endpoint)`, 1);
     record("/onchain/networks/solana/pools/{pool}/liquidity_events", le.call, `${le.data?.length ?? 0} events (dex ${pump.dexId ?? "?"})`);
-    const token = pump.baseTokenAddress;
+  }
+  {
+    const token = [pump, ...pools].map((p) => p?.baseTokenAddress).find((t) => t && t !== WSOL) ?? null;
     if (token) {
       const ti = await cg.tokenInfo(token, "Token info");
       record("/onchain/networks/solana/tokens/{token}/info", ti.call, ti.data ? `gt_score ${ti.data.gtScore ?? "n/a"}, holders ${ti.data.holderCount ?? "n/a"}` : "");
