@@ -69,8 +69,8 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 | Event sequence | trades, liquidity events, candles and on-chain confirmations in time order; events whose order cannot be proven share a rank | click a row |
 | Evidence relationships | source call → observation → explanation | hover to trace, click a node |
 | Competing explanations | the eight explanations with the checks that support or contradict each, and whether the status holds with every threshold moved by ±25% | click an evidence chip |
-| Provenance | for the selected item: its value, method, the source calls behind it, and event, retrieval and processing times | follow the call |
-| Actors | the wallets that moved the price, their role (large buyer or seller, developer) and the first funder traced on-chain, with shared funders marked | click a wallet |
+| Provenance | opens on the detected move; for any selected item: its value, method, the source calls behind it, and event, retrieval and processing times. Stays in view while you scroll | select any number, node or chip |
+| Actors | the wallets that moved the price, their role (large buyer or seller, developer) and, for the four with the most volume in the direction of the move, the first funder traced on-chain, with shared funders marked. An empty cell says why: older than the wallet's last 1,000 transactions, no SOL transfer in, or not traced | click a wallet |
 | Data quality & limits | each check passed or warned (freshness, candle continuity, CoinGecko against on-chain agreement) and what the run could not see | |
 | Agent call log | every call in order: source name, provider, latency, purpose and endpoint | |
 | Case memory | earlier cases with the same evidence pattern | open a related case |

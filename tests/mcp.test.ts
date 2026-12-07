@@ -21,4 +21,22 @@ describe("MCP server", () => {
     const r = (await handleMcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "phaseshift_investigate", arguments: { address: "So11111111111111111111111111111111111111112" } } })) as { result: { isError: boolean } };
     expect(r.result.isError).toBe(true);
   });
+  it("rejects an address that is not a Solana address before any data call", async () => {
+    for (const name of ["phaseshift_investigate", "phaseshift_trade_guard"]) {
+      const r = (await handleMcp({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name, arguments: { address: "notamint" } } })) as {
+        result: { isError: boolean; content: { text: string }[] };
+      };
+      expect(r.result.isError).toBe(true);
+      expect(r.result.content[0]?.text).toContain("32 to 44 base58");
+    }
+  });
+});
+
+describe("address validation", async () => {
+  const { isSolanaAddress } = await import("@/lib/address");
+  it("accepts mints and pools, rejects everything else", () => {
+    expect(isSolanaAddress("A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump")).toBe(true);
+    expect(isSolanaAddress(" GoqQzeAvbNJgNskyxZi15GfR26xGce6dCSjXZxKYqJsJ ")).toBe(true);
+    for (const bad of ["notamint", "", "0x1234567890abcdef1234567890abcdef12345678", "O0Il" + "1".repeat(40), 42, null]) expect(isSolanaAddress(bad)).toBe(false);
+  });
 });

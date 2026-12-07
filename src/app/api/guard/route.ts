@@ -1,3 +1,4 @@
+import { ADDRESS_HINT, isSolanaAddress } from "@/lib/address";
 import { NextResponse } from "next/server";
 import { runInvestigation, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
@@ -18,7 +19,8 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
   const address = new URL(req.url).searchParams.get("address")?.trim();
-  if (!address || address.length > 64) return NextResponse.json({ error: "address query parameter is required" }, { status: 400 });
+  if (!address) return NextResponse.json({ error: "address query parameter is required" }, { status: 400 });
+  if (!isSolanaAddress(address)) return NextResponse.json({ error: ADDRESS_HINT }, { status: 400 });
   const q = new URL(req.url).searchParams;
   const wantsFill = q.has("quotePrice");
   const fp = wantsFill ? parseFillParams(q) : null;

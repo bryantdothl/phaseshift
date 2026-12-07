@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runInvestigation, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
+import { ADDRESS_HINT, isSolanaAddress } from "@/lib/address";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     body = null;
   }
   if (!body) return NextResponse.json({ error: "Body must be JSON: { address?: string, at?: number }" }, { status: 400 });
+  if (body.address && !isSolanaAddress(body.address)) return NextResponse.json({ error: ADDRESS_HINT }, { status: 400 });
   const stream = new URL(req.url).searchParams.get("stream") === "1";
 
   if (!stream) {

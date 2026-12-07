@@ -1,4 +1,5 @@
 import "server-only";
+import { ADDRESS_HINT, isSolanaAddress } from "@/lib/address";
 import type { InvestigationReport } from "@/engine/types";
 import { reportLabel } from "@/engine/labels";
 import { NotConfigured, runInvestigation } from "./run";
@@ -139,6 +140,7 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
         if (name === "phaseshift_investigate") {
           if (limited(`mcp:${caller}`)) return ok(msg.id, toolText({ error: "Rate limited: at most 4 investigations per minute" }, true));
           if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
+          if (!isSolanaAddress(args.address)) return ok(msg.id, toolText({ error: ADDRESS_HINT }, true));
           const at = typeof args.at === "number" ? args.at : undefined;
           const r = await runInvestigation({ address: args.address.trim(), at }, { origin: "mcp" });
           return ok(msg.id, toolText(compact(r)));
@@ -152,6 +154,7 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
         }
         if (name === "phaseshift_trade_guard") {
           if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
+          if (!isSolanaAddress(args.address)) return ok(msg.id, toolText({ error: ADDRESS_HINT }, true));
           if (limited(`mcp:${caller}`)) return ok(msg.id, toolText({ error: "Rate limited: at most 4 investigations per minute" }, true));
           const fp = args.quotePrice !== undefined ? parseFillParams(args) : null;
           if (typeof fp === "string") return ok(msg.id, toolText({ error: fp }, true));
