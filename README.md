@@ -10,7 +10,7 @@
 
 ### Review it in six steps
 
-1. Open the [live app](https://phaseshift-2wnj.onrender.com), press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
+1. Open the [Radar](https://phaseshift-2wnj.onrender.com/radar): Solana pools moving right now, refreshed every 2 minutes, with plain flags. Press **Investigate** on any row, or go to the [live app](https://phaseshift-2wnj.onrender.com) and press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
 2. Click a row in the event sequence, a node in the evidence graph or an evidence chip. The provenance panel shows the CoinGecko or Solana call behind it, with event, retrieval and processing times.
 3. Read the competing explanations. Each one lists the checks that support it, the checks that contradict it, and whether its status survives thresholds moved ±25%.
 4. Call it as another agent would. No install needed:
@@ -96,6 +96,8 @@ curl 'https://<deployment>/api/guard?address=<mint>&side=buy&quotePrice=0.0123&s
 The same on-chain mint read that checks authorities also decodes Token-2022 extensions and says what each can do to a holder: a **permanent delegate** can move or burn anyone's tokens, a **frozen default state**, **paused** or **non-transferable** token blocks selling (all RED_FLAGS); a **transfer fee**, **transfer hook**, pausable config or closable mint changes how transfers behave (CAUTION). Unknown extensions are listed, never dropped. No extra RPC call is needed.
 
 ### Autonomous mode and tripwires
+
+**Radar** (`/radar`, `GET /api/radar`): every 2 minutes the server reads CoinGecko's on-chain megafilter for Solana on three boards (1-hour trending, 24h volume, pools under a day old; 5 calls, about 60 pools) and turns each pool into one line: price change over 5 minutes, 1 hour and 24 hours, volume and turnover, liquidity and the modelled price move of a $1,000 buy, and the last hour's buy and sell count. Flags mark what is unusual (a 10% move in 5 minutes, a pool under a day old, thin liquidity, one-sided flow, volume above ten times liquidity, few distinct traders); each comes with its reason. Rows link to a full investigation or show the verdict of the pool's latest case. The radar shows activity, not quality.
 
 PHASESHIFT runs around the clock with no human input. When the server starts, it schedules its own scan every 15 minutes, the first one a minute after boot (`src/instrumentation.ts`, `PHASESHIFT_SCAN_EVERY_MIN`). Each scan alternates between two jobs:
 - **discovery**: find the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, alert;
@@ -190,18 +192,36 @@ npm run dev               # http://localhost:3000
 
 ### Environment variables
 
-| Variable | Required | Default | Purpose |
-|---|---|---|---|
-| `COINGECKO_API_KEY` | yes | n/a | CoinGecko Pro/Analyst key, server-side only |
-| `COINGECKO_API_BASE_URL` | no | `https://pro-api.coingecko.com/api/v3` | API base URL |
-| `SOLANA_RPC_URL` | no | `https://api.mainnet-beta.solana.com` | Any Solana JSON-RPC endpoint (e.g. Helius) |
-| `PHASESHIFT_MAX_API_CALLS` | no | `40` | Per-investigation call budget (5–60) |
-| `PHASESHIFT_MAX_RUNTIME_MS` | no | `55000` | Per-investigation time budget |
-| `CRON_SECRET` | for autonomous mode | n/a | Bearer secret for `/api/cron/scan` |
-| `PUBLIC_BASE_URL` | no | n/a | Used in alert links |
-| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | no | n/a | Persistent case archive; in-memory otherwise |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | n/a | Telegram alerts for autonomous cases |
-| `DISCORD_WEBHOOK_URL` | no | n/a | Discord alerts for autonomous cases (discord.com webhook URLs only) |
+Only one variable is needed: the CoinGecko key. Everything else already has a working default, so leaving it empty does not switch a feature off; set it only to change the behaviour or to add an alert channel.
+
+**Required**
+
+| Variable | What it does |
+|---|---|
+| `COINGECKO_API_KEY` | CoinGecko key on the Analyst plan or above. Read on the server only; never sent to the browser, logs or reports. |
+
+**Built in, with defaults that already work**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `COINGECKO_API_BASE_URL` | `https://pro-api.coingecko.com/api/v3` | CoinGecko API base URL |
+| `SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` | Solana JSON-RPC for mint, transaction and wallet checks and the Blink memo; any provider works (for example Helius) |
+| `PHASESHIFT_MAX_API_CALLS` | `40` | Source calls allowed per investigation (5 to 60) |
+| `PHASESHIFT_MAX_RUNTIME_MS` | `55000` | Time allowed per investigation |
+| `PHASESHIFT_SCAN_EVERY_MIN` | `15` | Autonomous scan interval in minutes (10 to 1440) |
+| `PHASESHIFT_AUTOSCAN` | `1` | `0` turns the autonomous scan off |
+| `PHASESHIFT_RADAR_EVERY_MIN` | `2` | Radar refresh interval in minutes (1 to 60) |
+| `PHASESHIFT_KEEPWARM_MIN` | `5` | Self-ping interval that keeps a free host awake (0 to 14, `0` = off) |
+| `PUBLIC_BASE_URL` | the host's own URL (`RENDER_EXTERNAL_URL` on Render) | Base for case links in alerts, Blinks and the keep-warm ping |
+
+**Add-ons, used when you set them**
+
+| Variable | What it adds |
+|---|---|
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | Keeps the case archive across restarts. Without it the archive lives in memory and published cases in `docs/cases` always load. |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram alert for each autonomous case |
+| `DISCORD_WEBHOOK_URL` | Discord alert for each autonomous case (discord.com webhook URLs only) |
+| `CRON_SECRET` | Lets an outside scheduler call `/api/cron/scan`; not needed, the server schedules itself |
 
 ### API
 
@@ -221,6 +241,9 @@ curl -N -X POST 'localhost:3000/api/investigate?stream=1' -H 'content-type: appl
 
 # archived case as Markdown
 curl 'localhost:3000/api/cases/<case id>?format=md'
+
+# radar: the latest market snapshot (moving now, most volume, new pools) with flags and case verdicts
+curl 'localhost:3000/api/radar'
 
 # what happened next: price and liquidity now against the values in the case
 curl 'localhost:3000/api/cases/<case id>/followup'

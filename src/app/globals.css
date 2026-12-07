@@ -432,3 +432,52 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .blink-busy { color: var(--signal); font-size: 12px; }
 .blink-error { color: var(--contra); }
 @media (max-width: 720px) { .blink-card { grid-template-columns: 1fr; } .blink-icon { width: 96px; height: 96px; } }
+
+/* radar */
+.radar { margin-top: 8px; }
+.rd-status { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11.5px; color: var(--ink-3); margin-bottom: 14px; }
+.rd-status span[data-s="on"] { color: var(--support); }
+.rd-status span[data-s="warn"] { color: var(--signal); }
+.rd-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
+.rd-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--ink-2); cursor: pointer; font-size: 14px; }
+.rd-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--signal); }
+.rd-tab .mono { font-size: 11px; color: var(--ink-3); margin-left: 4px; }
+.rd-about { margin: 10px 0 12px; }
+.rd-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.rd-controls input[type="text"], .rd-controls > input { flex: 1 1 220px; min-width: 0; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 9px 12px; color: var(--ink); font-size: 12.5px; }
+.rd-controls select { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 9px 10px; color: var(--ink); font-size: 12.5px; }
+.rd-check { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
+.rd-table { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.rd-head, .rd-row { display: grid; grid-template-columns: minmax(220px, 2.2fr) 1.6fr 1.1fr 1fr 1.1fr 120px; gap: 14px; padding: 12px 14px; align-items: start; }
+.rd-head { background: var(--panel-2); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+.rd-row { border-top: 1px solid var(--line); background: var(--panel); }
+.rd-row:hover { background: var(--panel-2); }
+.rd-pool { display: flex; gap: 10px; }
+.rd-rank { width: 20px; color: var(--ink-3); font-size: 11px; padding-top: 3px; }
+.rd-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.rd-flag { font-size: 10.5px; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-2); cursor: help; white-space: nowrap; }
+.rd-flag[data-f="THIN"], .rd-flag[data-f="FEW_TRADERS"], .rd-flag[data-f="CHURN"] { border-color: color-mix(in srgb, var(--signal) 55%, transparent); color: var(--signal); }
+.rd-flag[data-f="SPIKE"], .rd-flag[data-f="ONE_SIDED"] { border-color: color-mix(in srgb, var(--contra) 55%, transparent); color: var(--contra); }
+.rd-chgs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
+.rd-chg { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.rd-chg i { font-style: normal; color: var(--ink-3); font-size: 10.5px; }
+.rd-chg[data-dir="up"] { color: var(--support); }
+.rd-chg[data-dir="down"] { color: var(--contra); }
+.rd-chg[data-dir="na"] { color: var(--ink-3); }
+.rd-flow { height: 6px; background: color-mix(in srgb, var(--contra) 45%, transparent); border-radius: 3px; overflow: hidden; margin: 6px 0 5px; }
+.rd-flow span { display: block; height: 100%; background: var(--signal); }
+.rd-act .btn { padding: 7px 12px; font-size: 12.5px; text-decoration: none; color: inherit; display: inline-block; }
+.rd-verdict { font-size: 12px; text-decoration: none; padding: 5px 9px; border-radius: var(--r); border: 1px solid var(--line-strong); color: var(--ink-2); display: inline-block; }
+.rd-verdict[data-v="RED_FLAGS"] { color: var(--contra); border-color: var(--contra); }
+.rd-verdict[data-v="CAUTION"] { color: var(--signal); border-color: var(--signal); }
+.rd-verdict[data-v="NO_RED_FLAGS_FOUND"] { color: var(--support); border-color: var(--support); }
+.glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; }
+.glossary-grid p { margin: 4px 0 0; color: var(--ink-2); }
+.flag-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.flag-list .rd-flag { margin-right: 6px; }
+@media (max-width: 980px) {
+  .rd-head { display: none; }
+  .rd-row { grid-template-columns: 1fr 1fr; }
+  .rd-pool { grid-column: 1 / -1; }
+  .rd-act { grid-column: 1 / -1; }
+}

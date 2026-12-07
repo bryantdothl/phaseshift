@@ -3,6 +3,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { startKeepWarm } = await import("./lib/server/keepwarm");
   startKeepWarm();
+  const { startRadar } = await import("./lib/server/radar");
+  startRadar();
   if (process.env.PHASESHIFT_AUTOSCAN === "0") return;
   const { startScheduler } = await import("./lib/server/scan");
   startScheduler();

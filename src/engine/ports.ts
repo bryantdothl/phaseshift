@@ -23,6 +23,9 @@ export interface PoolSummary {
   volumeUsd: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", number>>;
   priceChangePct: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", number>>;
   tx24h: { buys: number; sells: number; buyers: number; sellers: number } | null;
+  /** optional extras used by the radar */
+  priceUsd?: number | null;
+  tx1h?: { buys: number; sells: number; buyers: number; sellers: number } | null;
 }
 
 export interface TokenInfo {

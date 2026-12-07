@@ -40,7 +40,9 @@ export function parsePool(raw: unknown): PoolSummary | null {
   const a = p.data.attributes;
   const vol = (a.volume_usd ?? {}) as Record<string, unknown>;
   const chg = (a.price_change_percentage ?? {}) as Record<string, unknown>;
-  const tx = ((a.transactions ?? {}) as Record<string, Record<string, unknown>>).h24;
+  const txs = (a.transactions ?? {}) as Record<string, Record<string, unknown>>;
+  const tx = txs.h24;
+  const t1 = txs.h1;
   const volumeUsd: PoolSummary["volumeUsd"] = {};
   const priceChangePct: PoolSummary["priceChangePct"] = {};
   for (const w of WINDOWS) {
@@ -63,6 +65,8 @@ export function parsePool(raw: unknown): PoolSummary | null {
     tx24h: tx
       ? { buys: num(tx.buys) ?? 0, sells: num(tx.sells) ?? 0, buyers: num(tx.buyers) ?? 0, sellers: num(tx.sellers) ?? 0 }
       : null,
+    priceUsd: num(a.base_token_price_usd),
+    tx1h: t1 ? { buys: num(t1.buys) ?? 0, sells: num(t1.sells) ?? 0, buyers: num(t1.buyers) ?? 0, sellers: num(t1.sellers) ?? 0 } : null,
   };
 }
 
@@ -329,6 +333,13 @@ export class CoinGeckoSource implements MarketDataSource {
       0,
     );
     return this.wrap(r.call, r.json ? parseTokenPrice(r.json, address) : null);
+  }
+
+  /** One page (up to 20 pools) of the on-chain megafilter for Solana. Analyst plan or above. */
+  async megafilter(params: Record<string, string | number>, purpose: string) {
+    const r = await this.get(`/onchain/pools/megafilter`, { networks: NETWORK, include: "base_token,dex", ...params }, purpose, 60);
+    const data = (r.json as { data?: unknown[] } | null)?.data;
+    return this.wrap(r.call, Array.isArray(data) ? data.map(parsePool).filter((p): p is PoolSummary => p !== null) : null);
   }
 
   async discoverPools(purpose: string) {

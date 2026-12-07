@@ -79,6 +79,7 @@ export default async function McpPage() {
         </div>
         <nav className="nav">
           <a href="/">Investigate</a>
+          <a href="/radar">Radar</a>
           <a href="/cases">Case feed</a>
           <a href="/mcp" aria-current="page">
             For agents (MCP)
@@ -250,6 +251,11 @@ export default async function McpPage() {
             <tr>
               <td className="mono">GET /api/cases, /api/cases/&lt;id&gt;</td>
               <td>Archived cases; add ?format=md for Markdown.</td>
+              <td className="mono">instant</td>
+            </tr>
+            <tr>
+              <td className="mono">GET /api/radar</td>
+              <td>Market radar: Solana pools on three boards (moving now, most volume, new) with flags, price impact of a $1k buy and the verdict of any existing case. Refreshed every 2 minutes in the background.</td>
               <td className="mono">instant</td>
             </tr>
             <tr>

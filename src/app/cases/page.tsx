@@ -19,6 +19,7 @@ export default async function Cases() {
         </div>
         <nav className="nav">
           <a href="/">Investigate</a>
+          <a href="/radar">Radar</a>
           <a href="/cases">Case feed</a>
           <a href="/mcp">For agents (MCP)</a>
           <a href="/blink">Blink</a>

@@ -47,6 +47,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
     const a = q.get("address");
     const at = Number(q.get("at"));
     if (a) setAddress(a);
+    if (a && q.get("run") === "1") void run(a);
     if (Number.isFinite(at) && at > 0) {
       setReplayAt(new Date(at * 1000).toISOString().slice(0, 16));
       setShowReplay(true);
@@ -118,6 +119,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
         </div>
         <nav className="nav">
           <a href="/">Investigate</a>
+          <a href="/radar">Radar</a>
           <a href="/cases">Case feed</a>
           <a href="/mcp">For agents (MCP)</a>
           <a href="/blink">Blink</a>
