@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
+import { shareNote } from "@/engine/sharenote";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
@@ -123,6 +124,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
           <a href="/cases">Case feed</a>
           <a href="/mcp">For agents (MCP)</a>
           <a href="/blink">Blink</a>
+          <a href="/judges">For judges</a>
         </nav>
         <form
           className="query"
@@ -1113,6 +1115,7 @@ function Related({ report }: { report: InvestigationReport }) {
 function CaseLinks({ report }: { report: InvestigationReport }) {
   const [copied, setCopied] = useState(false);
   const [trip, setTrip] = useState<"idle" | "set" | "error">("idle");
+  const [noted, setNoted] = useState(false);
   const watchAddr = report.target.token ?? report.target.input;
   const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
   const replay = report.target.input && anomaly ? `/?address=${encodeURIComponent(report.target.input)}&at=${anomaly.time.start}` : null;
@@ -1130,6 +1133,20 @@ function CaseLinks({ report }: { report: InvestigationReport }) {
         }}
       >
         {copied ? "link copied" : "copy case link"}
+      </button>
+      <button
+        className="chip"
+        title="A short note with the move, the verdict, what the data supports and rules out, and the case link as the source; fits one post on X"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(shareNote(report, `${window.location.origin}/case/${report.id}`));
+            setNoted(true);
+          } catch {
+            setNoted(false);
+          }
+        }}
+      >
+        {noted ? "note copied" : "copy note for X"}
       </button>
       {replay && (
         <a className="chip" href={replay} title="Re-run this investigation on the same moment">

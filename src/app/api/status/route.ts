@@ -5,6 +5,7 @@ import { keepWarmState } from "@/lib/server/keepwarm";
 import { streamState } from "@/lib/server/stream";
 import { radarState } from "@/lib/server/radar";
 import { watchState } from "@/lib/server/watchlist";
+import { verifyState } from "@/lib/server/verify";
 import { storeKind } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ export async function GET() {
       autonomousScan: scanState,
       radar: { enabled: radarState.enabled, everyMin: radarState.everyMin, justLaunchedEverySec: radarState.justEverySec, justLaunchedUpdatedAt: radarState.justUpdatedAt, justLaunched: radarState.boards.just.length, refreshes: radarState.refreshes, updatedAt: radarState.updatedAt, lastError: radarState.lastError },
       watchlist: { enabled: watchState.enabled, everyMin: watchState.everyMin, runs: watchState.runs, updatedAt: watchState.updatedAt, ready: watchState.items.filter((i) => i.screen.state === "ready").length, screened: watchState.items.length, lastError: watchState.lastError },
+      selfCheck: verifyState.last ? { checkedAt: verifyState.last.checkedAt, ok: verifyState.last.results.filter((r) => r.ok).length, total: verifyState.last.results.length, trigger: verifyState.trigger } : null,
       livePrices: streamState(),
       keepWarm: { enabled: keepWarmState.enabled, everyMin: keepWarmState.everyMin, pings: keepWarmState.pings, lastPingAt: keepWarmState.lastPingAt, lastStatus: keepWarmState.lastStatus, lastError: keepWarmState.lastError },
       attribution: { text: ATTRIBUTION_TEXT, url: ATTRIBUTION_URL },

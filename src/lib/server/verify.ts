@@ -70,3 +70,24 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
   }
   return { checkedAt: new Date().toISOString(), results };
 }
+
+/** Last endpoint check, kept for the judges page and /api/status. */
+const gv = globalThis as unknown as { __psVerify?: { last: { checkedAt: string; results: ProbeResult[] } | null; runs: number; trigger: string | null } };
+export const verifyState = (gv.__psVerify ??= { last: null, runs: 0, trigger: null });
+
+export async function runAndStoreVerify(trigger: "self-check" | "request") {
+  const r = await verifyAccess();
+  verifyState.last = r;
+  verifyState.runs += 1;
+  verifyState.trigger = trigger;
+  return r;
+}
+
+/** The agent checks its own data sources 90 s after boot and every 6 hours (12 CoinGecko calls each time). */
+export function startSelfCheck(): void {
+  if (!process.env.COINGECKO_API_KEY || (globalThis as unknown as { __psSelfCheck?: boolean }).__psSelfCheck) return;
+  (globalThis as unknown as { __psSelfCheck?: boolean }).__psSelfCheck = true;
+  const run = () => void runAndStoreVerify("self-check").catch(() => {});
+  setTimeout(run, 90_000).unref?.();
+  setInterval(run, 6 * 3600_000).unref?.();
+}

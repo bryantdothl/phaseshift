@@ -85,6 +85,7 @@ export default async function McpPage() {
             For agents (MCP)
           </a>
           <a href="/blink">Blink</a>
+          <a href="/judges">For judges</a>
         </nav>
       </div>
 

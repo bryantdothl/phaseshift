@@ -7,6 +7,8 @@ export async function register() {
   startRadar();
   const { startWatchlist } = await import("./lib/server/watchlist");
   startWatchlist();
+  const { startSelfCheck } = await import("./lib/server/verify");
+  startSelfCheck();
   if (process.env.PHASESHIFT_AUTOSCAN === "0") return;
   const { startScheduler } = await import("./lib/server/scan");
   startScheduler();

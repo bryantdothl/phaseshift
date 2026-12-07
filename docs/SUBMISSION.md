@@ -77,6 +77,7 @@ The new_pools docs do not state the sort order, so PHASESHIFT sorts by pool_crea
 
 ### 10. Anything Else? (optional)
 ```
+For judges, the brief line by line with the live state of every loop: https://phaseshift-2wnj.onrender.com/judges
 Radar, Just launched and Ready to analyse, live 24/7: https://phaseshift-2wnj.onrender.com/radar
 Solana Blink with an optional on-chain memo of the verdict: https://phaseshift-2wnj.onrender.com/blink
 For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for Claude Code, Cursor and stdio clients, and the allow / review / block contract)

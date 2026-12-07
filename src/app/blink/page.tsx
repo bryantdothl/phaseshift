@@ -41,6 +41,7 @@ export default async function BlinkPage() {
           <a href="/blink" aria-current="page">
             Blink
           </a>
+          <a href="/judges">For judges</a>
         </nav>
       </div>
 

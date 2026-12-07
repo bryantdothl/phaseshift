@@ -6,7 +6,7 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
-**Live:** https://phaseshift-2wnj.onrender.com · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
+**Live:** https://phaseshift-2wnj.onrender.com · **For judges:** [/judges](https://phaseshift-2wnj.onrender.com/judges) (the brief line by line, with the live state of every loop) · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
 
 ### Hackathon entry
 
@@ -31,7 +31,7 @@ How it answers each judging criterion of the track, with where to check it:
 | Design and demo | a start page that says what to press, a numbered guide through each case, plain-language explanations of every number | [Tutorial](docs/TUTORIAL.md) |
 | Track lens: acts on its own, grounded in data | scans, investigates and alerts without a person; refuses to state a cause the data cannot support | [case feed](https://phaseshift-2wnj.onrender.com/cases); [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) |
 
-Submission answers are kept in [`docs/SUBMISSION.md`](docs/SUBMISSION.md). PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+The same mapping is on the live site at [/judges](https://phaseshift-2wnj.onrender.com/judges), next to a table that reads this server's own state every 10 seconds: when each loop last ran and what it found. Submission answers are kept in [`docs/SUBMISSION.md`](docs/SUBMISSION.md). PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
 
 ### Review it in six steps
 
@@ -128,7 +128,7 @@ The same on-chain mint read that checks authorities also decodes Token-2022 exte
 
 **Live prices** (`GET /api/stream?tokens=…`, Server-Sent Events): while a radar or case page is open, prices stream from CoinGecko's WebSocket (channel `OnchainSimpleTokenPrice`, updates as fast as about one second for actively traded tokens) and update on screen as they arrive. Every WebSocket response costs 0.1 API credit, so the server streams only the tokens someone is looking at (the top 20 rows of the radar tab on screen, or the case's token; at most 40), drops them 90 seconds after the page closes, closes the socket when nobody is watching and stops for the day at `PHASESHIFT_STREAM_DAILY_MAX` responses (default 50,000). Measured on the live site: about 10 responses a second for 32 actively traded tokens. Without a viewer the radar still refreshes every 2 minutes and the scan still runs every 15.
 
-PHASESHIFT runs around the clock with no human input. When the server starts, it schedules its own scan every 15 minutes, the first one a minute after boot (`src/instrumentation.ts`, `PHASESHIFT_SCAN_EVERY_MIN`). Each scan alternates between two jobs:
+PHASESHIFT runs around the clock with no human input. It also checks its own data sources: 90 seconds after start and every 6 hours it calls every CoinGecko and Solana endpoint it depends on and records the result (`/api/status` → `selfCheck`, and the judges page). When the server starts, it schedules its own scan every 15 minutes, the first one a minute after boot (`src/instrumentation.ts`, `PHASESHIFT_SCAN_EVERY_MIN`). Each scan alternates between two jobs:
 - **discovery**: find the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, alert;
 - **tripwires**: re-investigate the next token someone set a tripwire on (case page → "set tripwire", or `POST /api/tripwire`). The alert fires only when its Trade Guard verdict gets **worse** (or is RED_FLAGS the first time), so quiet tokens stay quiet. Tripwires expire after 7 days; at most 25 at once.
 

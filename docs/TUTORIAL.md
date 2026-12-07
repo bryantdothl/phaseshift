@@ -16,7 +16,8 @@ PHASESHIFT is an entry in the CoinGecko × Superteam Long Tail Hackathon (Decemb
 8. [Use it as a Solana Blink](#8-use-it-as-a-solana-blink)
 9. [Connect a trading agent or bot](#9-connect-a-trading-agent-or-bot)
 10. [Run it yourself](#10-run-it-yourself)
-11. [When something looks wrong](#11-when-something-looks-wrong)
+11. [For judges](#11-for-judges)
+12. [When something looks wrong](#12-when-something-looks-wrong)
 
 ## 1. Your first investigation
 
@@ -60,7 +61,7 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 
 | Panel | What it shows | What you can do |
 |---|---|---|
-| Case header | token, pool, event window, the anomalous candle, the move over the window, the verdict and the three lists (consistent with, ruled out, could not be tested) | **copy case link**, **reproduce** (re-run the same moment), **set tripwire** (re-check this token on every scan for 7 days and alert only if the verdict gets worse) |
+| Case header | token, pool, live price, event window, the anomalous candle, the move over the window, the verdict and the three lists (consistent with, ruled out, could not be tested) | **copy case link**, **copy note for X** (the move, the verdict, what the data supports and rules out, and the case link, in one post), **reproduce** (re-run the same moment), **set tripwire** (re-check this token on every scan for 7 days and alert only if the verdict gets worse) |
 | Case brief | one sentence per finding; each sentence is an observation label | click a sentence to inspect it |
 | In plain words | the anomaly, the window move and the verdict in everyday language, plus a glossary of every term | open the glossary |
 | What happened next | the pool's price now against the end of the event window, and liquidity now against when the case was opened | appears once the case is 30 minutes old; it reports movement and does not grade the verdict |
@@ -168,7 +169,11 @@ curl -s localhost:3000/api/verify   # checks every CoinGecko and Solana endpoint
 
 Every other setting has a working default; see the environment section of the [README](../README.md#environment-variables). Deployment to Render or Vercel is in [`DEPLOY.md`](DEPLOY.md).
 
-## 11. When something looks wrong
+## 11. For judges
+
+[/judges](https://phaseshift-2wnj.onrender.com/judges) maps every line of the hackathon brief and every judging criterion to the place it can be checked, and shows a table read from this server every 10 seconds: when each loop last ran (new launches, radar, ready list, autonomous investigation, data-source self-check, keep-warm, live prices) and what it found.
+
+## 12. When something looks wrong
 
 | You see | Why | What to do |
 |---|---|---|
