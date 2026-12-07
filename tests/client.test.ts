@@ -42,13 +42,22 @@ describe("CoinGecko adapter", () => {
 });
 
 describe("fetchJson", () => {
-  it("retries a 429 then succeeds, and counts both attempts against the budget", async () => {
+  it("retries a 429 then succeeds, and counts it as one source call, as the call log does", async () => {
     let i = 0;
-    vi.stubGlobal("fetch", vi.fn(async () => (++i === 1 ? json({}, 429, { "retry-after": "0" }) : json({ ok: 1 }))));
+    const f = vi.fn(async () => (++i === 1 ? json({}, 429, { "retry-after": "0" }) : json({ ok: 1 })));
+    vi.stubGlobal("fetch", f);
     const b = new Budget(5, 10_000);
     const r = await fetchJson({ provider: "coingecko", url: "https://x", displayEndpoint: "/x", purpose: "t", budget: b, newId });
     expect(r.call.ok).toBe(true);
-    expect(b.callsUsed).toBe(2);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(b.callsUsed).toBe(1);
+  });
+  it("does not retry a timeout when the source asks it not to", async () => {
+    const f = vi.fn((_u: string, init: RequestInit) => new Promise<Response>((_res, rej) => init.signal?.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" })))));
+    vi.stubGlobal("fetch", f);
+    const r = await fetchJson({ provider: "solana-rpc", url: "https://x", displayEndpoint: "/x", purpose: "t", budget: new Budget(5, 10_000), newId, timeoutMs: 50, retryOnTimeout: false });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(r.call).toMatchObject({ ok: false, error: "timeout after 50 ms" });
   });
   it("does not retry a 404 and records the failure", async () => {
     const f = vi.fn(async () => json({}, 404));

@@ -38,6 +38,8 @@ export interface FetchJsonOptions {
   body?: unknown;
   timeoutMs?: number;
   maxRetries?: number;
+  /** Retry after a timeout. Off for sources where a slow answer will not get faster (public Solana RPC). Default true. */
+  retryOnTimeout?: boolean;
   cacheSeconds?: number;
   budget: Budget;
   newId: () => string;
@@ -62,7 +64,9 @@ export async function fetchJson(o: FetchJsonOptions): Promise<FetchJsonResult> {
   let lastError = "";
   const started = Date.now();
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    o.budget.take();
+    // The call budget counts source calls, not attempts: a retry of the same call stays inside the time budget only.
+    if (attempt === 0) o.budget.take();
+    else if (o.budget.remainingMs() <= 0) break;
     const ctrl = new AbortController();
     const timeout = Math.min(o.timeoutMs ?? 10_000, Math.max(1, o.budget.remainingMs()));
     const timer = setTimeout(() => ctrl.abort(), timeout);
@@ -100,8 +104,9 @@ export async function fetchJson(o: FetchJsonOptions): Promise<FetchJsonResult> {
       await sleep(Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 5000) : 500 * 2 ** attempt);
     } catch (e) {
       if (e instanceof BudgetExceeded) throw e;
-      lastError = e instanceof Error && e.name === "AbortError" ? "timeout" : "network error";
-      if (attempt === maxRetries) break;
+      const timedOut = e instanceof Error && e.name === "AbortError";
+      lastError = timedOut ? `timeout after ${timeout} ms` : "network error";
+      if (attempt === maxRetries || (timedOut && o.retryOnTimeout === false)) break;
       await sleep(500 * 2 ** attempt);
     } finally {
       clearTimeout(timer);

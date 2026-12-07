@@ -135,6 +135,7 @@ export class SolanaRpcSource implements ChainSource {
       budget: this.budget,
       newId: this.newId,
       timeoutMs: rpcTimeoutMs(),
+      retryOnTimeout: false,
     });
     let rateLimited = r.call.httpStatus === 429;
     const err = (r.json as { error?: { code?: unknown; message?: unknown } } | null)?.error;
