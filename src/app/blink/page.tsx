@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import CopyBlock from "../mcp/CopyBlock";
+import BlinkClient from "./BlinkClient";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,6 @@ async function baseUrl(): Promise<string> {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
-
-const dial = (actionUrl: string) => `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionUrl}`)}`;
 
 export default async function BlinkPage() {
   const url = await baseUrl();
@@ -47,17 +46,14 @@ export default async function BlinkPage() {
       <section className="doc">
         <h1>Check a token from any Blink before you trade it.</h1>
         <p className="lede">
-          The Trade Guard is also a Solana Action. In a Blink client (dial.to, or a wallet extension on X once the Action is registered) a trader pastes a token mint, presses one button and gets
+          The Trade Guard is also a Solana Action. In any Blink client (the card below, a wallet, or a wallet extension on X once the Action is registered) a trader pastes a token mint, presses one button and gets
           the verdict, the reasons and the bot action (<b>allow</b>, <b>review</b> or <b>block</b>) without leaving the post. The check itself asks for no signature. An optional second button
           writes the verdict to Solana as a memo signed by the trader&apos;s own wallet, so there is a public, timestamped record that the token was checked before the trade.
         </p>
-        <p>
-          <a className="btn primary" href={dial(action)} target="_blank" rel="noreferrer">
-            Open the Blink on dial.to
-          </a>{" "}
-          <a className="btn" href={dial(preset)} target="_blank" rel="noreferrer">
-            Try it on case token CALLOOOR
-          </a>
+        <BlinkClient actionUrl={action} />
+        <p className="dim small">
+          This card is a Blink client built into the page: it reads the Action&apos;s GET response and follows the spec&apos;s action chaining, so what you see here is exactly what a wallet or
+          any other Blink client receives. The record step asks Phantom, Solflare or Backpack to sign.
         </p>
       </section>
 
@@ -91,7 +87,7 @@ export default async function BlinkPage() {
           <CopyBlock label="Inspect the GET response" text={`curl -s ${action}`} />
         </div>
         <p className="dim small">
-          Blinks unfold inside X only for Actions in Dialect&apos;s registry; until this one is registered, dial.to and the Blinks Inspector render it in full and let a wallet sign. Every response
+          Blinks unfold inside X only for Actions in Dialect&apos;s registry; this one is not registered yet, which is why the page carries its own client. Every response
           carries the CORS, <code>X-Action-Version</code> and <code>X-Blockchain-Ids</code> headers the spec asks for, and errors return an ActionError body.
         </p>
       </section>

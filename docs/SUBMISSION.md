@@ -52,7 +52,7 @@ getAccountInfo on the token mint reads mint and freeze authority and decodes Tok
 getTransaction confirms the key liquidity removal and the largest trade on-chain and checks that the chain's block time matches CoinGecko's timestamp.
 getSignaturesForAddress plus getTransaction trace who first funded the wallets that moved the price and when those wallets were created, which exposes sellers that look independent but share a funder.
 
-The Trade Guard is also a Solana Action (Blink): in dial.to or any Blink client a trader pastes a mint and gets the verdict, reasons and allow, review or block with nothing to sign. A second button returns an SPL Memo transaction, signed and paid for by the trader's own wallet, that writes the case id, verdict and case link to Solana as a public record that the token was checked before the trade. PHASESHIFT never holds a key and never moves funds.
+The Trade Guard is also a Solana Action (Blink): in any Blink client (one is built into /blink) a trader pastes a mint and gets the verdict, reasons and allow, review or block with nothing to sign. A second button returns an SPL Memo transaction, signed and paid for by the trader's own wallet, that writes the case id, verdict and case link to Solana as a public record that the token was checked before the trade. PHASESHIFT never holds a key and never moves funds.
 ```
 
 ### 8. Team members' X handles (required)

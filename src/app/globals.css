@@ -420,3 +420,15 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .steps code { font-size: 12px; }
 .doc a.btn { display: inline-block; text-decoration: none; color: inherit; margin: 6px 6px 0 0; }
 .doc a.btn.primary { color: #1a1406; }
+
+/* built-in blink client */
+.blink-card { display: grid; grid-template-columns: 160px 1fr; gap: 18px; padding: 16px; max-width: 860px; margin: 14px 0 8px; }
+.blink-icon { width: 160px; height: 160px; border-radius: 10px; border: 1px solid var(--line); }
+.blink-body h3 { margin: 4px 0 6px; font-size: 17px; }
+.blink-body p { margin: 0 0 10px; }
+.blink-host { font-size: 11px; color: var(--ink-3); letter-spacing: 0.06em; }
+.blink-row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.blink-row input { flex: 1 1 260px; min-width: 0; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 10px 12px; font-size: 13px; color: var(--ink); }
+.blink-busy { color: var(--signal); font-size: 12px; }
+.blink-error { color: var(--contra); }
+@media (max-width: 720px) { .blink-card { grid-template-columns: 1fr; } .blink-icon { width: 96px; height: 96px; } }
