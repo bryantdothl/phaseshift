@@ -7,8 +7,8 @@ const t = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slic
 export function reportToMarkdown(r: InvestigationReport, baseUrl?: string, opts: { archived?: boolean } = {}): string {
   const L: string[] = [];
   L.push(`# PHASESHIFT case ${r.id}`, "");
-  L.push(`- Data state: **${reportLabel(r, opts)}**${r.target.replayAt !== undefined ? ` (replay of ${t(r.target.replayAt)})` : ""}${opts.archived ? " — archived values as retrieved at the time below" : ""}`);
-  L.push(`- Target: ${r.target.symbol ?? "unknown"} · token \`${r.target.token ?? "—"}\` · pool \`${r.target.pool ?? "—"}\`${r.target.dex ? ` (${r.target.dex})` : ""}`);
+  L.push(`- Data state: **${reportLabel(r, opts)}**${r.target.replayAt !== undefined ? ` (replay of ${t(r.target.replayAt)})` : ""}${opts.archived ? ": archived values as retrieved at the time below" : ""}`);
+  L.push(`- Target: ${r.target.symbol ?? "unknown"} · token \`${r.target.token ?? "n/a"}\` · pool \`${r.target.pool ?? "n/a"}\`${r.target.dex ? ` (${r.target.dex})` : ""}`);
   if (r.window) L.push(`- Event window: ${t(r.window.start)} → ${t(r.window.end)}`);
   L.push(`- Investigated: ${r.startedAt} → ${r.finishedAt} · stopped: ${r.stopReason.replaceAll("_", " ")}`);
   if (r.fingerprint) L.push(`- Evidence fingerprint (SHA-256): \`${r.fingerprint}\``);

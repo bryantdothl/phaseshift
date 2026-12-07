@@ -245,8 +245,8 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
             </span>
           </div>
           <h1>{report.target.symbol ?? "Unknown token"}</h1>
-          <div className="addr">token {report.target.token ?? "—"}</div>
-          <div className="addr">pool {report.target.pool ?? "—"} {report.target.dex ? `· ${report.target.dex}` : ""}</div>
+          <div className="addr">token {report.target.token ?? "n/a"}</div>
+          <div className="addr">pool {report.target.pool ?? "n/a"} {report.target.dex ? `· ${report.target.dex}` : ""}</div>
           {report.guard && (
             <div className="guard" data-v={report.guard.verdict} title={report.guard.rules}>
               <span className="guard-v">TRADE GUARD · {report.guard.verdict.replaceAll("_", " ")}</span>
@@ -263,7 +263,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
         <dl className="facts">
           <div>
             <dt>Event window</dt>
-            <dd>{report.window ? `${fmtDate(report.window.start)} → ${fmtTime(report.window.end)}` : "—"}</dd>
+            <dd>{report.window ? `${fmtDate(report.window.start)} → ${fmtTime(report.window.end)}` : "n/a"}</dd>
           </div>
           <div>
             <dt>Anomaly</dt>
@@ -271,7 +271,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           </div>
           <div>
             <dt>Move over window</dt>
-            <dd>{ret ? ret.label.replace("Primary pool return over window ", "") : "—"}</dd>
+            <dd>{ret ? ret.label.replace("Primary pool return over window ", "") : "n/a"}</dd>
           </div>
           <div>
             <dt>Evidence</dt>
@@ -623,7 +623,7 @@ function CallItem({ c }: { c: SourceCall }) {
   return (
     <li data-ok={c.ok ? 1 : 0}>
       <div>
-        {c.id} · {c.provider} · HTTP {c.httpStatus ?? "—"} · {c.latencyMs ?? "—"}ms
+        {c.id} · {c.provider} · HTTP {c.httpStatus ?? "n/a"} · {c.latencyMs ?? "n/a"}ms
       </div>
       <div>{c.endpoint}</div>
       <div className="dim">{c.purpose}</div>
@@ -742,7 +742,7 @@ function Related({ report }: { report: InvestigationReport }) {
                   <td className="mono">
                     <a href={`/case/${c.id}`}>{c.id}</a>
                   </td>
-                  <td>{c.symbol ?? "—"}</td>
+                  <td>{c.symbol ?? "n/a"}</td>
                   <td className="mono">{Math.round(c.similarity * 100)}% match</td>
                   <td className="mono dim">{c.guard?.replaceAll("_", " ") ?? ""}</td>
                 </tr>
@@ -907,7 +907,7 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
                   </a>
                 </td>
                 <td>{r.roles.join(", ") || "top trader"}</td>
-                <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "> 1000 txs" : "—"}</td>
+                <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "> 1000 txs" : "n/a"}</td>
                 <td className="mono">
                   {r.f ? (
                     <span className={r.shared ? "shared" : ""} title={r.shared ? "Shared with another wallet in this case" : ""}>
@@ -915,7 +915,7 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
                       {r.shared ? " ◆ shared" : ""}
                     </span>
                   ) : (
-                    "—"
+                    "n/a"
                   )}
                   {r.origin && (
                     <button className="chip" style={{ marginLeft: 6 }} onClick={() => onSelect(r.origin!.id)}>

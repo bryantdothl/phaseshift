@@ -17,7 +17,7 @@ export interface ProbeResult {
 
 /**
  * Exercises every endpoint PHASESHIFT depends on, against live data, and reports access status.
- * Output contains endpoint templates, statuses and record counts only — never the credential.
+ * Output contains endpoint templates, statuses and record counts only, never the credential.
  */
 export async function verifyAccess(): Promise<{ checkedAt: string; results: ProbeResult[] }> {
   const cfg = coingeckoConfigFromEnv();

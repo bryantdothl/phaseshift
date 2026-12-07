@@ -1,7 +1,7 @@
 import { listCases, listTripwires, storeKind } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "PHASESHIFT — case feed" };
+export const metadata = { title: "PHASESHIFT case feed" };
 
 export default async function Cases() {
   const [cases, kind, trips] = await Promise.all([listCases(50), Promise.resolve(storeKind()), listTripwires()]);

@@ -22,24 +22,41 @@ PHASESHIFT does the investigation and, just as important, says what the data **d
 DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → HYPOTHESIZE → FALSIFY → VALIDATE → REPORT
 ```
 
-1. **Discover / screen** – resolves the input as a token or pool (or picks the pool with the largest 1h move from CoinGecko's megafilter), then selects the deepest pool with at least $5k liquidity.
-2. **Detect** – scores 5-minute log returns and volume against each pool's own trailing baseline with robust z-scores (median/MAD), so a thin pool is judged against itself. CUSUM estimates when the shift began.
-3. **Reconstruct** – anchors an event window (2h before, 1h after) and orders everything by **time intervals**: a candle covers 5 minutes, a block timestamp is exact. Two events that the data cannot order are shown at the same rank instead of being forced into a sequence.
-4. **Investigate** – chooses its next calls from what it has found: trades inside the window, liquidity adds/removes, the token's other pools, a SOL benchmark, holder history, token authorities. It works within a fixed call and time budget and stops early if a source is unavailable.
-5. **Connect** – every observation is stored with its basis (`observed` from a source call, `computed` with a recorded formula, or `inferred` by a named rule). Every relationship has an evidence basis; an edge with no basis is refused.
-6. **Forensics** – inside the window the agent measures:
+1. **Discover / screen**: resolves the input as a token or pool (or picks the pool with the largest 1h move from CoinGecko's megafilter), then selects the deepest pool with at least $5k liquidity.
+2. **Detect**: scores 5-minute log returns and volume against each pool's own trailing baseline with robust z-scores (median/MAD), so a thin pool is judged against itself. CUSUM estimates when the shift began.
+3. **Reconstruct**: anchors an event window (2h before, 1h after) and orders everything by **time intervals**: a candle covers 5 minutes, a block timestamp is exact. Two events that the data cannot order are shown at the same rank instead of being forced into a sequence.
+4. **Investigate**: chooses its next calls from what it has found: trades inside the window, liquidity adds/removes, the token's other pools, a SOL benchmark, holder history, token authorities. It works within a fixed call and time budget and stops early if a source is unavailable.
+5. **Connect**: every observation is stored with its basis (`observed` from a source call, `computed` with a recorded formula, or `inferred` by a named rule). Every relationship has an evidence basis; an edge with no basis is refused.
+6. **Forensics**: inside the window the agent measures:
    - **block-level synchronization**: share of selling done in blocks shared by several different wallets;
    - **funding ancestry**: for the top wallets on the moving side, Solana RPC finds the account that sent each wallet its first SOL and when it was created; shared funders and freshly created wallets are flagged;
    - **insider exit**: whether CoinGecko's developer address sold or pulled liquidity, and how much of the selling came from the token's lifetime top-profit traders;
    - **atomic exits**: LP removals by wallets that also sold, or in the same block as a sell;
    - **constant-product counterfactual**: the window's net flow replayed through x·y=k twice, with and without the removed liquidity, giving an amplification factor (a labelled model value);
    - **wash-like round trips**, **arrival burstiness** and **follow-on selling** by new wallets after the first large trade.
-7. **Hypothesize / falsify / stress-test** – eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it. Every status is then re-checked with all thresholds moved ±25% on the same evidence and marked STABLE or SENSITIVE, so borderline conclusions are visible. Launch context (minutes since the token left its launchpad bonding curve) is added when CoinGecko reports it.
-8. **Validate / report / remember** – data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, Markdown and JSON export, and case memory: each new case is compared with archived ones by its evidence pattern (which explanations were supported or ruled out), so a repeat of a known rug pattern is surfaced with links to the earlier cases.
+7. **Hypothesize / falsify / stress-test**: eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it. Every status is then re-checked with all thresholds moved ±25% on the same evidence and marked STABLE or SENSITIVE, so borderline conclusions are visible. Launch context (minutes since the token left its launchpad bonding curve) is added when CoinGecko reports it.
+8. **Validate / report / remember**: data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, Markdown and JSON export, and case memory: each new case is compared with archived ones by its evidence pattern (which explanations were supported or ruled out), so a repeat of a known rug pattern is surfaced with links to the earlier cases.
 
 ### Trade Guard: from investigation to decision
 
 Every report ends with a deterministic verdict that a bot can act on: **RED_FLAGS** (on-chain mint/freeze authority live, or a liquidity pull together with coordinated or insider selling), **CAUTION** (one risk pattern supported), **INCOMPLETE** (the risk patterns could not be tested) or **NO_RED_FLAGS_FOUND**. Each verdict lists its reasons and the hypothesis/observation ids behind them. Bots call `GET /api/guard?address=…` or the `phaseshift_trade_guard` MCP tool before swapping; see [`examples/`](examples/). It is not a price prediction or financial advice.
+
+### Fill Check: is this swap quote worse than the market explains?
+
+A trading agent sends the quote it is about to take (side, effective USD price per token, optional size). PHASESHIFT makes one cacheless call to CoinGecko's on-chain token price, which also returns the token's total pool reserve, and computes:
+
+- **adverse**: how much worse the quote is than the market price (paying more on a buy, receiving less on a sell);
+- **expected impact**: the average-price impact a constant-product pool of that depth charges for that size (buy V/H, sell V/(H+V), with H = reserve/2);
+- **excess** = adverse − expected impact.
+
+Only the excess is judged: BLOCK at 3% or more (configurable), FLAG from half of that, PASS below. NO_MARKET and STALE_MARKET (last trade older than 30 minutes) are reported instead of guessing. Ordinary slippage on a thin pool is not mistaken for a bad quote, and a bad quote on a deep pool is not excused by the pool's size.
+
+```bash
+curl 'https://<deployment>/api/fill-check?address=<mint>&side=buy&quotePrice=0.0123&sizeUsd=500'
+curl 'https://<deployment>/api/guard?address=<mint>&side=buy&quotePrice=0.0123&sizeUsd=500'   # + full investigation
+```
+
+`/api/guard` with a quote combines both checks into `action`: **block** if the Trade Guard finds red flags or the Fill Check blocks, **review** if either is uncertain, otherwise **allow**. The same is available to agents as the `phaseshift_fill_check` and `phaseshift_trade_guard` MCP tools.
 
 ### Token-2022 extension forensics
 
@@ -63,7 +80,7 @@ Alerts go to Telegram and/or Discord when configured. It runs daily on Vercel Cr
 claude mcp add --transport http phaseshift https://<your-deployment>/api/mcp
 ```
 
-Tools: `phaseshift_trade_guard { address }`, `phaseshift_investigate { address, at? }`, `phaseshift_get_case { id }`, `phaseshift_list_cases`.
+Tools: `phaseshift_fill_check { address, side, quotePrice, sizeUsd? }`, `phaseshift_trade_guard { address, side?, quotePrice?, sizeUsd? }`, `phaseshift_investigate { address, at? }`, `phaseshift_get_case { id }`, `phaseshift_list_cases`.
 
 ### Share cards
 
@@ -90,6 +107,7 @@ CoinGecko's onchain (GeckoTerminal) data is the investigation's primary evidence
 | `/onchain/networks/solana/tokens/{token}/holders_chart` | Holder count before and after the window |
 | `/onchain/networks/solana/tokens/{token}/info` | GT score, mint/freeze authority flags, holder distribution, developer address |
 | `/onchain/networks/solana/tokens/{token}/top_traders` | Lifetime top-profit traders, to test whether early holders did the selling |
+| `/onchain/simple/networks/solana/token_price/{token}` | Fill Check: live market price, total reserve and last trade time for a swap quote |
 
 Every value in a report links to the call that produced it (endpoint, HTTP status, retrieval time). The full matrix with plan requirements is in [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
 
@@ -110,8 +128,8 @@ Requirements: Node.js 20+ and a CoinGecko API key on the **Analyst plan or above
 git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
-cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 74 unit, adapter and end-to-end tests, no network needed
+cp .env.example .env      # then put your key in .env and never commit it
+npm test                  # 82 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)
@@ -122,16 +140,16 @@ npm run dev               # http://localhost:3000
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `COINGECKO_API_KEY` | yes | – | CoinGecko Pro/Analyst key, server-side only |
+| `COINGECKO_API_KEY` | yes | n/a | CoinGecko Pro/Analyst key, server-side only |
 | `COINGECKO_API_BASE_URL` | no | `https://pro-api.coingecko.com/api/v3` | API base URL |
 | `SOLANA_RPC_URL` | no | `https://api.mainnet-beta.solana.com` | Any Solana JSON-RPC endpoint (e.g. Helius) |
 | `PHASESHIFT_MAX_API_CALLS` | no | `40` | Per-investigation call budget (5–60) |
 | `PHASESHIFT_MAX_RUNTIME_MS` | no | `55000` | Per-investigation time budget |
-| `CRON_SECRET` | for autonomous mode | – | Bearer secret for `/api/cron/scan` |
-| `PUBLIC_BASE_URL` | no | – | Used in alert links |
-| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | no | – | Persistent case archive; in-memory otherwise |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | – | Telegram alerts for autonomous cases |
-| `DISCORD_WEBHOOK_URL` | no | – | Discord alerts for autonomous cases (discord.com webhook URLs only) |
+| `CRON_SECRET` | for autonomous mode | n/a | Bearer secret for `/api/cron/scan` |
+| `PUBLIC_BASE_URL` | no | n/a | Used in alert links |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | no | n/a | Persistent case archive; in-memory otherwise |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | n/a | Telegram alerts for autonomous cases |
+| `DISCORD_WEBHOOK_URL` | no | n/a | Discord alerts for autonomous cases (discord.com webhook URLs only) |
 
 ### API
 
@@ -168,9 +186,9 @@ Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 ## Architecture
 
 ```
-src/engine/      pure TypeScript, no I/O — agent, quant methods, timeline, evidence store, hypotheses
-src/lib/         server-only adapters — CoinGecko client, Solana RPC client, budgeted fetch
-src/app/         Next.js app — investigation workspace UI and API routes
+src/engine/      pure TypeScript, no I/O: agent, quant methods, timeline, evidence store, hypotheses
+src/lib/         server-only adapters: CoinGecko client, Solana RPC client, budgeted fetch
+src/app/         Next.js app: investigation workspace UI and API routes
 tests/           vitest: quant, timeline, evidence invariants, hypotheses, parsers, end-to-end agent runs
 ```
 

@@ -42,7 +42,9 @@ async function main() {
 
   const mcp = await get("/api/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
   const mj = mcp.res.status === 200 ? ((await mcp.res.json()) as { result?: { tools?: unknown[] } }) : null;
-  add("MCP tools/list", (mj?.result?.tools?.length ?? 0) === 4, `${mj?.result?.tools?.length ?? 0} tools`);
+  add("MCP tools/list", (mj?.result?.tools?.length ?? 0) === 5, `${mj?.result?.tools?.length ?? 0} tools`);
+  const fc = await get("/api/fill-check?address=So11111111111111111111111111111111111111112&side=buy&quotePrice=0");
+  add("Fill check input validation", fc.res.status === 400, `HTTP ${fc.res.status}`);
 
   const cron = await get("/api/cron/scan");
   add("Cron endpoint protected", cron.res.status === 401, `HTTP ${cron.res.status} without secret${cron.res.status === 503 ? "" : ""}`);

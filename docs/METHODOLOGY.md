@@ -40,10 +40,10 @@ This is an approximation: it ignores price-driven changes to the reserve's USD v
 |---|---|---|
 | Same-block share | Σ directional volume in blocks with ≥ 2 distinct wallets on the same side / directional volume | busy slots mix unrelated traders; never used alone |
 | Funding ancestry | oldest signature (≤ 1000) → that tx's account with the largest lamport decrease while the wallet's balance rose | one hop only; exchange-funded wallets share a funder legitimately |
-| Fresh wallets | first seen ≤ 7 days before the anomalous candle | – |
+| Fresh wallets | first seen ≤ 7 days before the anomalous candle | n/a |
 | Round-trip share | Σ 2·min(bought, sold) per wallet / window volume | market makers also round-trip |
 | Burstiness | B = (σ − μ)/(σ + μ) of inter-arrival seconds (Goh & Barabási) | small samples are noisy |
-| Follow-on share | directional volume after the first ≥ p90 trade from wallets not seen before it | – |
+| Follow-on share | directional volume after the first ≥ p90 trade from wallets not seen before it | n/a |
 | CP counterfactual | price ratio (H/(H+V))² for net sell V into quote reserve H = reserve/2; amplification = ln(ratio after LP change) / ln(ratio with LP kept) | fee-less; constant-product pools only (PumpSwap) |
 
 ## 4b-2. Token-2022 extensions (`classifyExtensions` in `src/lib/solana/rpc.ts`)

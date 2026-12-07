@@ -1,4 +1,4 @@
-# Submission pack (draft — owner reviews every answer)
+# Submission pack (draft: the owner reviews every answer)
 
 Deadline: 15 Dec 2026, 23:59 UTC (16 Dec 06:59 WIB). Track: AI Agents with CoinGecko Data.
 
@@ -11,7 +11,7 @@ Deadline: 15 Dec 2026, 23:59 UTC (16 Dec 06:59 WIB). Track: AI Agents with CoinG
 **Demo video:** _URL (pending, ≤ 3 min, public)_
 
 **Project name and one-line pitch:**
-PHASESHIFT — an autonomous forensics agent for Solana long-tail pools: it finds sudden moves, rebuilds them from block-timestamped trades and liquidity events, traces who funded the wallets behind them, and tests eight competing explanations against the evidence.
+PHASESHIFT: an autonomous forensics agent for Solana long-tail pools: it finds sudden moves, rebuilds them from block-timestamped trades and liquidity events, traces who funded the wallets behind them, and tests eight competing explanations against the evidence.
 
 **What role does CoinGecko API play?**
 It is the evidence base. The agent discovers candidate pools with the onchain megafilter, scores anomalies on 5-minute pool OHLCV against each pool's own baseline, then pulls trades within the event window (trades/range) and liquidity add/remove events (liquidity_events) to measure who moved the price, whether LPs left first, and how much the removed liquidity amplified the move on the pool's curve. Token pools give a cross-venue comparison and a SOL benchmark; holders_chart, token info (developer address, authorities) and top_traders feed the insider test. Every number in a report links to the call that produced it, and every call is in the exported log. _(Add live verification results here once /api/verify has run.)_

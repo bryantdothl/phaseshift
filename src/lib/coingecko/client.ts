@@ -170,6 +170,25 @@ export function parseHolders(raw: unknown): { ts: number; holders: number }[] | 
   return out.sort((a, b) => a.ts - b.ts);
 }
 
+/** /onchain/simple/networks/solana/token_price/{address} response for one address. */
+export function parseTokenPrice(raw: unknown, address: string): { priceUsd: number | null; reserveUsd: number | null; volume24hUsd: number | null; lastTradeTs: number | null } | null {
+  const a = (raw as { data?: { attributes?: Record<string, Record<string, unknown> | undefined> } })?.data?.attributes;
+  if (!a || typeof a.token_prices !== "object" || a.token_prices === null) return null;
+  const pick = (m: Record<string, unknown> | undefined) => {
+    if (!m) return undefined;
+    const k = Object.keys(m).find((x) => x.toLowerCase() === address.toLowerCase());
+    return k ? m[k] : undefined;
+  };
+  const ts = pick(a.last_trade_timestamp);
+  const tsNum = num(ts);
+  return {
+    priceUsd: num(pick(a.token_prices)),
+    reserveUsd: num(pick(a.total_reserve_in_usd)),
+    volume24hUsd: num(pick(a.h24_volume_usd)),
+    lastTradeTs: tsNum !== null ? (tsNum > 1e12 ? Math.floor(tsNum / 1000) : tsNum) : typeof ts === "string" && !Number.isNaN(Date.parse(ts)) ? Math.floor(Date.parse(ts) / 1000) : null,
+  };
+}
+
 export interface CoinGeckoConfig {
   apiKey: string;
   baseUrl: string;
@@ -300,6 +319,16 @@ export class CoinGeckoSource implements MarketDataSource {
   async holdersChart(token: string, purpose: string) {
     const r = await this.get(`/onchain/networks/${NETWORK}/tokens/${token}/holders_chart`, { days: 7 }, purpose, 60);
     return this.wrap(r.call, r.json ? parseHolders(r.json) : null);
+  }
+
+  async tokenPrice(address: string, purpose: string) {
+    const r = await this.get(
+      `/onchain/simple/networks/${NETWORK}/token_price/${address}`,
+      { include_total_reserve_in_usd: "true", include_24hr_vol: "true", include_inactive_source: "true" },
+      purpose,
+      0,
+    );
+    return this.wrap(r.call, r.json ? parseTokenPrice(r.json, address) : null);
   }
 
   async discoverPools(purpose: string) {

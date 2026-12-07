@@ -62,7 +62,7 @@ Manual equivalents:
 | Home page → Discover | stage rail fills live; a case opens |
 | Copy case link → open in a private window | same case loads (needs step 2) |
 | `/cases` | the case is listed; "Archive is persistent" |
-| `curl -X POST <url>/api/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` | three tools |
+| `curl -X POST <url>/api/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` | five tools |
 | `curl <url>/api/cron/scan` without the header | `401` |
 
 ## Troubleshooting

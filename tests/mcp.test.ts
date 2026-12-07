@@ -7,9 +7,9 @@ describe("MCP server", () => {
     expect(r.result.protocolVersion).toBe("2025-03-26");
     expect(r.result.capabilities).toHaveProperty("tools");
   });
-  it("lists four tools with schemas", async () => {
+  it("lists five tools with schemas", async () => {
     const r = (await handleMcp({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as { result: { tools: { name: string; inputSchema: object }[] } };
-    expect(r.result.tools.map((t) => t.name)).toEqual(["phaseshift_investigate", "phaseshift_trade_guard", "phaseshift_get_case", "phaseshift_list_cases"]);
+    expect(r.result.tools.map((t) => t.name)).toEqual(["phaseshift_investigate", "phaseshift_fill_check", "phaseshift_trade_guard", "phaseshift_get_case", "phaseshift_list_cases"]);
   });
   it("ignores notifications and rejects unknown methods", async () => {
     expect(await handleMcp({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();

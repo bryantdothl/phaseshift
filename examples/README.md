@@ -16,11 +16,12 @@
 claude mcp add --transport http phaseshift https://<deployment>/api/mcp
 ```
 
-Any MCP client (Claude, Cursor, Solana Agent Kit's MCP adapter) gets four tools:
+Any MCP client (Claude, Cursor, Solana Agent Kit's MCP adapter) gets five tools:
 
 | Tool | Use |
 |---|---|
-| `phaseshift_trade_guard` | call before buying a token; act on the verdict |
+| `phaseshift_fill_check` | one call before a swap: is the quote worse than market price plus pool impact? |
+| `phaseshift_trade_guard` | full investigation before buying, optionally with the quote; returns `action` allow / review / block |
 | `phaseshift_investigate` | full forensic investigation with hypotheses and brief |
 | `phaseshift_get_case` | fetch an archived case by id |
 | `phaseshift_list_cases` | recent cases, including autonomous ones |

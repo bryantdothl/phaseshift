@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 let last = 0;
 
-/** GET /api/verify — live access check of every endpoint PHASESHIFT uses. Throttled to once per 30s. */
+/** GET /api/verify: live access check of every endpoint PHASESHIFT uses. Throttled to once per 30s. */
 export async function GET() {
   if (Date.now() - last < 30_000) return NextResponse.json({ error: "Verification ran recently; retry in 30s." }, { status: 429 });
   last = Date.now();

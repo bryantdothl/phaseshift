@@ -21,6 +21,18 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Built from 1 Dec, no reskin | IMPLEMENTED | fresh repo, all commits from 7 Dec; `docs/ORIGINALITY.md` |
 | Regional eligibility, team handles | BLOCKED | owner to confirm |
 
+## Track ideas from the official listing
+
+The listing's five ideas are prompts, not requirements. How PHASESHIFT relates to each:
+
+| Listing idea | PHASESHIFT |
+|---|---|
+| Token due-diligence agent | Not the product. PHASESHIFT investigates an event (a move) rather than profiling a token, but every figure links to its source call as the idea asks. |
+| "Why did it move?" agent | Core of the product: anomaly detection, time reconstruction, eight competing explanations, case brief with sources. Uses pool, trade, liquidity and holder data rather than Coin Insights. |
+| Treasury agent for Squads | Not covered. |
+| New-pool scout with Telegram/Discord brief | Covered by the autonomous scan (megafilter discovery, mint authority and extension checks, Telegram/Discord alerts), aimed at sudden moves rather than new listings. |
+| Price check for agent trades (MCP tool) | Covered by Fill Check (`/api/fill-check`, `phaseshift_fill_check`) using CoinGecko's on-chain token price, plus the pool-depth allowance. |
+
 ## Product identity and originality (parts 3, 13)
 
 | Requirement | State | Evidence |
@@ -29,7 +41,7 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Competitor matrix, gap analysis, differentiation with evidence | IMPLEMENTED | `docs/ORIGINALITY.md` (public README text only) |
 | Own terminology, layout, visual system | IMPLEMENTED | `src/app/globals.css`, `Workspace.tsx` |
 
-## Engine A — temporal reconstruction (part 4)
+## Engine A: temporal reconstruction (part 4)
 
 | Requirement | State | Evidence |
 |---|---|---|
@@ -38,7 +50,7 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Missing observations, gaps, duplicates | TESTED | candle continuity check, `data_gap` observations, dedup in evidence store |
 | No causation from precedence | IMPLEMENTED | limitations text; precedence is an edge only |
 
-## Engine B — evidence relationships (part 4)
+## Engine B: evidence relationships (part 4)
 
 | Requirement | State | Evidence |
 |---|---|---|
@@ -47,7 +59,7 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Observed vs computed vs inferred | TESTED | `Observation.basis`, store invariants |
 | Judges can inspect nodes and sources | IMPLEMENTED | Evidence graph + Provenance panel |
 
-## Engine C — hypotheses and falsification (part 4)
+## Engine C: hypotheses and falsification (part 4)
 
 | Requirement | State | Evidence |
 |---|---|---|
@@ -56,7 +68,7 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Statuses SUPPORTED / CONTRADICTED / INCONCLUSIVE / INSUFFICIENT DATA | TESTED | `tests/hypotheses.test.ts` |
 | No invented probabilities | TESTED | rule-based; threshold sensitivity instead of confidence scores (`tests/robustness.test.ts`) |
 
-## Engine D — autonomous investigation (parts 4, 5, 16)
+## Engine D: autonomous investigation (parts 4, 5, 16)
 
 | Requirement | State | Evidence |
 |---|---|---|
@@ -78,6 +90,7 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
 | Security-related token observations with limits | TESTED | authorities + Token-2022 extensions, `tests/parsers.test.ts`, `tests/guard.test.ts` |
 | Monitoring | TESTED | autonomous scan alternating discovery and tripwires, `tests/tripwire.test.ts` |
+| Decisions and actions an agent can take | TESTED | Trade Guard + Fill Check → `action` allow / review / block, `tests/fillcheck.test.ts` |
 
 ## Quantitative methods and validation (part 9)
 

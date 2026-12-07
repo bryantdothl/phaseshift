@@ -32,11 +32,11 @@ api/tripwire                         set / list tripwires (25 max, 7-day expiry)
 | DISCOVER | address, or nothing (autonomous) | token, pool list | invalid input / no pools / all recently scanned → stop |
 | SCREEN | pools | primary pool (≥ $5k liquidity) | none usable → stop (insufficient data) |
 | DETECT | 5m candles (up to `at` in replay) | anomaly, CUSUM onset, window | < 26 candles → stop; no anomaly → stop (evidence sufficient) |
-| RECONSTRUCT | window | interval model | – |
+| RECONSTRUCT | window | interval model | n/a |
 | INVESTIGATE | window + findings so far | trades, LP events, counterfactual, other venue, SOL benchmark, holders, token info, insider test, funding ancestry, RPC confirmations | each failed source → `data_gap` observation, continue |
-| CONNECT | observations | precedes / overlaps / funded_by / provenance edges | – |
-| HYPOTHESIZE / FALSIFY | findings | 8 statuses + supports/contradicts edges | – |
-| VALIDATE | calls, observations | quality table | – |
+| CONNECT | observations | precedes / overlaps / funded_by / provenance edges | n/a |
+| HYPOTHESIZE / FALSIFY | findings | 8 statuses + supports/contradicts edges | n/a |
+| VALIDATE | calls, observations | quality table | n/a |
 | REPORT / REMEMBER | all | report + brief + guard; the server runner compares the case with the archive (evidence-pattern agreement ≥ 75% on decisive explanations, same direction) and archives it | archive unavailable → noted, report still returned |
 
 Planner rules inside INVESTIGATE: counterfactual only when liquidity events and trades exist; second-venue check only if another pool has ≥ $5k liquidity; benchmark only if the token is not SOL; holders only if the window is within 7 days; insider test only when CoinGecko gives a developer address or top traders; funding ancestry for the top 4 wallets on the moving side; RPC timestamp checks for the 2 largest exact-time events.
