@@ -10,8 +10,8 @@ Rules from the form itself:
 ## Form fields, in form order
 
 ### 1. Link to Your Submission (required)
-FILL AFTER DEPLOY: the production URL, e.g. `https://phaseshift.vercel.app`.
-Check first: opens in a private window with no Vercel login, `npm run smoke -- <url>` all PASS.
+FILL AFTER DEPLOY: the production URL, e.g. `https://phaseshift.onrender.com`.
+Check first: opens in a private window with no login, `npm run smoke -- <url>` all PASS.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -102,7 +102,7 @@ The demo token and time come from a real run in `docs/CASES.md`; the narration i
 - [x] README: setup, `.env.example` without keys, "How CoinGecko API is used", "How Solana is used"
 - [x] Attribution "Data provided by CoinGecko" linked to coingecko.com in UI, feed, share cards, reports, API/MCP
 - [x] CI green: typecheck, tests, build, dependency audit, secret scan
-- [ ] Deployment live, production URL public (no Vercel login)
+- [ ] Deployment live, production URL public (no login)
 - [ ] `npm run smoke -- <url>` all PASS
 - [ ] `/api/verify` results recorded in docs/ENDPOINTS.md
 - [ ] `npm run validate` → docs/VALIDATION.md committed

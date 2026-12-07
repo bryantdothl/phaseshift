@@ -1,5 +1,5 @@
-# Runs PHASESHIFT's autonomous scan every 30 minutes (Vercel Hobby crons are limited to once a day).
-# Set repository secrets PHASESHIFT_URL (e.g. https://phaseshift.vercel.app) and CRON_SECRET.
+# Runs PHASESHIFT's autonomous scan every 30 minutes (the host has no built-in scheduler on the free plan, or one limited to once a day).
+# Set repository secrets PHASESHIFT_URL (e.g. https://phaseshift.onrender.com) and CRON_SECRET.
 name: autonomous-scan
 on:
   schedule:

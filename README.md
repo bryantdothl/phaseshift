@@ -68,7 +68,7 @@ The same on-chain mint read that checks authorities also decodes Token-2022 exte
 - **discovery**: find the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, alert;
 - **tripwires**: re-investigate the next token someone set a tripwire on (case page → "set tripwire", or `POST /api/tripwire`). The alert fires only when its Trade Guard verdict gets **worse** (or is RED_FLAGS the first time), so quiet tokens stay quiet. Tripwires expire after 7 days; at most 25 at once.
 
-Alerts go to Telegram and/or Discord when configured. It runs daily on Vercel Cron and every 30 minutes through the included GitHub Actions workflow. All cases, including autonomous ones, appear in the **case feed** at `/cases`.
+Alerts go to Telegram and/or Discord when configured. It runs every 30 minutes through the included GitHub Actions workflow (and once a day on Vercel Cron when deployed there). All cases, including autonomous ones, appear in the **case feed** at `/cases`.
 
 <a id="mcp"></a>
 

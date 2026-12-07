@@ -1,0 +1,29 @@
+# Render Blueprint for PHASESHIFT. Render runs `next start` as a long-lived Node server,
+# so an investigation can use its full 55 s budget (no per-request function limit).
+# Secrets are marked sync: false: Render asks for them in its dashboard and they never enter git.
+services:
+  - type: web
+    name: phaseshift
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: COINGECKO_API_BASE_URL
+        value: https://pro-api.coingecko.com/api/v3
+      - key: SOLANA_RPC_URL
+        value: https://api.mainnet-beta.solana.com
+      - key: CRON_SECRET
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
