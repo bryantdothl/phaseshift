@@ -133,7 +133,7 @@ While the page is open, prices update live from CoinGecko's WebSocket (a green d
 
 ## 7. It runs on its own: case feed and scan status
 
-The server keeps itself current with no person and no outside scheduler: new pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, and live prices every second while a page is open. The strip **AUTONOMOUS SCAN ON** on the home page, the radar and the case feed shows the investigation schedule. A pool that turns ready is investigated within about 5 minutes; on top of that a timer runs every 15 minutes, alternating between discovery (investigate the most unusual new move) and tripwires (re-check tokens someone set a tripwire on). Two investigations are always at least 4 minutes apart, to stay inside the API quota. The **Case feed** lists every case with how it started: by a person, by another agent over MCP, by the schedule, or published in the repository. `GET /api/status` returns the same state as JSON, including the keep-warm pings that stop the free server from sleeping.
+The server keeps itself current with no person and no outside scheduler: new pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, and live prices every second while a page is open. Open pages keep up without a reload: the scan status strip rereads the server every 2 seconds, the case feed every 5 seconds, the Ready list and the radar every 5 seconds, and the live table on /judges every second. The strip **AUTONOMOUS SCAN ON** on the home page, the radar and the case feed shows the investigation schedule. A pool that turns ready is investigated within about 5 minutes; on top of that a timer runs every 15 minutes, alternating between discovery (investigate the most unusual new move) and tripwires (re-check tokens someone set a tripwire on). Two investigations are always at least 4 minutes apart, to stay inside the API quota. The **Case feed** lists every case with how it started: by a person, by another agent over MCP, by the schedule, or published in the repository. `GET /api/status` returns the same state as JSON, including the keep-warm pings that stop the free server from sleeping.
 
 ## 8. Use it as a Solana Blink
 
@@ -193,7 +193,7 @@ Every other setting has a working default; see the environment section of the [R
 
 ## 11. For judges
 
-[/judges](https://phaseshift-2wnj.onrender.com/judges) maps every line of the hackathon brief and every judging criterion to the place it can be checked, and shows a table read from this server every 10 seconds: when each loop last ran (new launches, radar, ready list, autonomous investigation, data-source self-check, keep-warm, live prices) and what it found.
+[/judges](https://phaseshift-2wnj.onrender.com/judges) maps every line of the hackathon brief and every judging criterion to the place it can be checked, and shows a table read from this server every second: when each loop last ran (new launches, radar, ready list, autonomous investigation, data-source self-check, keep-warm, live prices) and what it found.
 
 ## 12. When something looks wrong
 

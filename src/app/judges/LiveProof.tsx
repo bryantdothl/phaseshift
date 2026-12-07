@@ -21,7 +21,7 @@ const ago = (iso: string | null, now: number) => {
   return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 };
 
-/** Live state of every loop on this server, refreshed every 10 seconds from /api/status. */
+/** Live state of every loop on this server, refreshed every second from /api/status. */
 export default function LiveProof() {
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export default function LiveProof() {
       }
     };
     void load();
-    const a = setInterval(load, 10_000);
+    const a = setInterval(load, 1_000);
     const b = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       clearInterval(a);
@@ -82,7 +82,7 @@ export default function LiveProof() {
   return (
     <>
       <p className="mono small dim">
-        server up {Math.round(st.uptimeSec / 60)} min · read {ago(st.now, now)} · this table refreshes every 10 s
+        server up {Math.round(st.uptimeSec / 60)} min · read {ago(st.now, now)} · this table refreshes every second
       </p>
       <div className="scroll-x">
         <table className="table judges-table">

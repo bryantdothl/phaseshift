@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { listCases, listTripwires, storeKind } from "@/lib/server/store";
 import AutoScan from "../AutoScan";
+import LiveRefresh from "../LiveRefresh";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function Cases() {
         {kind === "memory" ? "Live archive is in-memory on this deployment (resets on restart); published cases are stored in the repository and always load." : "Archive is persistent."}
       </p>
       <AutoScan />
+      <LiveRefresh everyMs={5000} />
       {trips.length > 0 && (
         <section className="panel" style={{ marginTop: 16 }}>
           <header>

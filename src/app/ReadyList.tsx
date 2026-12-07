@@ -31,7 +31,7 @@ export default function ReadyList({ initial, compact = false }: { initial: Watch
       } catch {
         /* keep the last list */
       }
-    }, 30_000);
+    }, 5_000);
     return () => {
       clearInterval(tick);
       clearInterval(poll);

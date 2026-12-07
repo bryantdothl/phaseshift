@@ -68,7 +68,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
       } catch {
         /* keep the last snapshot */
       }
-    }, 15_000);
+    }, 5_000);
     return () => {
       clearInterval(tick);
       clearInterval(poll);

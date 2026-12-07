@@ -33,7 +33,7 @@ How it answers each judging criterion of the track, with where to check it:
 | Design and demo | a start page that says what to press, a numbered guide through each case, plain-language explanations of every number | [Tutorial](docs/TUTORIAL.md) |
 | Track lens: acts on its own, grounded in data | screens pools and opens investigations without a person, and posts alerts when a Telegram or Discord channel is configured; marks an explanation INSUFFICIENT DATA instead of stating a cause the data cannot support | [case feed](https://phaseshift-2wnj.onrender.com/cases); [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) |
 
-The same mapping is on the live site at [/judges](https://phaseshift-2wnj.onrender.com/judges), next to a table that reads this server's own state every 10 seconds: when each loop last ran and what it found. Submission answers are kept in [`docs/SUBMISSION.md`](docs/SUBMISSION.md). PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+The same mapping is on the live site at [/judges](https://phaseshift-2wnj.onrender.com/judges), next to a table that reads this server's own state every second: when each loop last ran and what it found. Submission answers are kept in [`docs/SUBMISSION.md`](docs/SUBMISSION.md). PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
 
 ### Review it in six steps
 
