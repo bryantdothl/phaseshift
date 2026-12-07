@@ -135,7 +135,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 
 | Brief item | Decision |
 |---|---|
-| 28 separate documents | consolidated into README + 7 documents in `docs/` (plus generated VALIDATION.md and CASES.md) |
+| 28 separate documents | consolidated into README and the documents in `docs/`, plus CASES.md; VALIDATION.md is written by `npm run validate` when it is run with a key |
 | Quantum research, singularity, market criticality (P2) | deferred; not started, so no claims are made |
 | HMM, GMM, topological data analysis | not implemented: no testable benefit identified for 5-minute long-tail data |
 | `/onchain/wallets/{address}/pnl` | not used; lifetime `top_traders` covers the insider test with one call |

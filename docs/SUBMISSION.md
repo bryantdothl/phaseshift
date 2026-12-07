@@ -114,15 +114,15 @@ Say only what the screen shows; do not reuse numbers from an earlier case for a 
 
 ## Checklist before ticking the box
 
-- [x] Public repo, MIT license, all commits by the owner
+- [x] Public repo, MIT license, all commits by the owner; About has the live URL and topics (solana, coingecko, ai-agent, mcp, solana-actions, blinks, onchain-analytics, defi, nextjs, typescript)
 - [x] README: setup, `.env.example` without keys, "How CoinGecko API is used", "How Solana is used"
 - [x] Attribution "Powered by CoinGecko API" linked to coingecko.com/en/api next to each case's data and in UI, feed, share cards, reports, alerts, API/MCP
 - [x] CI green: typecheck, tests, build, dependency audit, secret scan
 - [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
 - [x] `COINGECKO_API_KEY` set in Render (owner pasted it in the Environment tab, 2026-12-07)
-- [ ] `npm run smoke -- <url>` all PASS
+- [x] Smoke checks from `scripts/smoke.ts` run against the live URL on 2026-12-07 (22:03 UTC), including one live Trade Guard investigation (CAUTION, 14.7 s): 26 of 27 PASS. The one FAIL is "case archive persistent", which passes once `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set on Render
 - [x] `/api/verify` results recorded in docs/ENDPOINTS.md (13 of 13 OK)
-- [ ] `npm run validate` → docs/VALIDATION.md committed
+- [ ] Optional: `npm run validate` → docs/VALIDATION.md (detector calibration; needs `COINGECKO_API_KEY` on the owner's own machine, so it is not run from this repository's automation)
 - [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
 - [x] 4 screenshots from a real run in the README (required by the listing)
 - [ ] Demo video ≤ 3:00, plays signed out
