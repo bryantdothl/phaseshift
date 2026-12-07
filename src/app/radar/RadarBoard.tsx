@@ -95,7 +95,8 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
   const tokenKey = (data.boards[board]?.rows ?? [])
     .map((r) => r.token)
     .filter((t): t is string => !!t)
-    .slice(0, 40)
+    // the top 20 rows on screen stream live; the rest keep the 2-minute snapshot (each live tick costs API credit)
+    .slice(0, 20)
     .join(",");
   useEffect(() => {
     if (!tokenKey || typeof EventSource === "undefined") return;
