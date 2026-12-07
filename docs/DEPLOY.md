@@ -28,8 +28,8 @@ PHASESHIFT runs on Render's free plan as a normal Node server (`next start`). Un
 3. **Apply**. The first build takes a few minutes. Every push to `main` redeploys.
 
    Without a card on file, Render's Blueprint flow is unavailable; the live service was created as a plain Web Service from the public repo URL with the same settings. That route has no built-in auto-deploy, so `.github/workflows/deploy.yml` does it: after CI passes on `main` it calls the service's Deploy Hook and waits until `/api/status` answers. Set it up once: Render → service → Settings → Deploy Hook → copy, then GitHub → Settings → Secrets and variables → Actions → New repository secret `RENDER_DEPLOY_HOOK_URL`. Until then, use **Manual Deploy → Deploy latest commit**.
-4. Scheduling: nothing to set up. The server starts its own scan every 30 minutes when it boots (`src/instrumentation.ts`; change it with `PHASESHIFT_SCAN_EVERY_MIN`, turn it off with `PHASESHIFT_AUTOSCAN=0`). Check it at `/api/status` or on `/cases`.
-5. Staying awake: a free server sleeps after 15 idle minutes, which would also pause the schedule. `.github/workflows/keepalive.yml` calls `/api/status` every 10 minutes. It uses the live URL by default, so it needs no secret; set the repository variable `PHASESHIFT_URL` only if the URL changes.
+4. Scheduling: nothing to set up. The server starts its own scan every 15 minutes when it boots, the first one a minute after boot (`src/instrumentation.ts`; change it with `PHASESHIFT_SCAN_EVERY_MIN`, turn it off with `PHASESHIFT_AUTOSCAN=0`). Check it at `/api/status` or on `/cases`.
+5. Staying awake: a free server sleeps after 15 idle minutes, which would also pause the schedule. The server pings its own public URL every 5 minutes (Render sets `RENDER_EXTERNAL_URL` itself; `PHASESHIFT_KEEPWARM_MIN=0` turns it off). As a backup, `.github/workflows/keepalive.yml` calls `/api/status` every 10 minutes. It uses the live URL by default, so it needs no secret; set the repository variable `PHASESHIFT_URL` only if the URL changes.
 
 ## 3b. Vercel (alternative)
 
@@ -60,7 +60,7 @@ GitHub repo → Settings → Secrets and variables → Actions → New repositor
 - `PHASESHIFT_URL` = the production URL
 - `CRON_SECRET` = the same value as in Vercel
 
-The `autonomous-scan` workflow then triggers a scan every 30 minutes. Run it once by hand from the Actions tab to confirm.
+The `autonomous-scan` workflow then triggers a scan every 30 minutes (optional; the in-process schedule already runs every 15). Run it once by hand from the Actions tab to confirm.
 
 ## 5. Check it
 

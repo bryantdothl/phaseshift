@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
@@ -31,7 +31,7 @@ function fmtValue(o: Observation): string {
 type LiveStage = { stage: StageName; status: string };
 type Phase = { kind: "idle" } | { kind: "running"; startedAt: number } | { kind: "error"; message: string; status?: number } | { kind: "done"; report: InvestigationReport };
 
-export default function Workspace({ initial, featured }: { initial?: InvestigationReport; featured?: InvestigationReport }) {
+export default function Workspace({ initial, featured, status }: { initial?: InvestigationReport; featured?: InvestigationReport; status?: ReactNode }) {
   const [address, setAddress] = useState(initial?.target.input ?? "");
   const [phase, setPhase] = useState<Phase>(initial ? { kind: "done", report: initial } : { kind: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -180,6 +180,7 @@ export default function Workspace({ initial, featured }: { initial?: Investigati
       </div>
 
       {phase.kind === "idle" && <Intro />}
+      {phase.kind === "idle" && status}
       {phase.kind === "idle" && featured && (
         <>
           <div className="featured" role="note">

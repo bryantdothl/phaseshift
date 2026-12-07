@@ -1,4 +1,5 @@
 import Workspace from "./Workspace";
+import AutoScan from "./AutoScan";
 import { getCase, listCases } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
@@ -12,5 +13,5 @@ export default async function Home() {
   } catch {
     featured = undefined;
   }
-  return <Workspace featured={featured} />;
+  return <Workspace featured={featured} status={<AutoScan />} />;
 }

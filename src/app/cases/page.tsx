@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { listCases, listTripwires, storeKind } from "@/lib/server/store";
-import { scanState } from "@/lib/server/scan";
+import AutoScan from "../AutoScan";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 export const dynamic = "force-dynamic";
@@ -96,32 +96,3 @@ export default async function Cases() {
   );
 }
 
-const utc = (iso: string | null) => (iso ? `${iso.replace("T", " ").slice(0, 16)} UTC` : "n/a");
-
-/** Live state of the in-process schedule, read from this server process. */
-function AutoScan() {
-  const st = scanState;
-  if (!st.enabled) {
-    return (
-      <p className="autoscan mono">
-        <span data-s="off">AUTONOMOUS SCAN OFF</span> on this server
-      </p>
-    );
-  }
-  return (
-    <p className="autoscan mono">
-      <span data-s={st.lastError ? "warn" : st.running ? "run" : "on"}>{st.running ? "SCANNING NOW" : "AUTONOMOUS SCAN ON"}</span>
-      every {st.everyMin} min · runs since start {st.runs}
-      {st.lastRunAt ? ` · last ${utc(st.lastRunAt)}${st.lastMode ? ` (${st.lastMode})` : ""}` : ""}
-      {st.lastCaseId ? (
-        <>
-          {" · "}
-          <a href={`/case/${st.lastCaseId}`}>{st.lastCaseId}</a>
-          {st.lastSymbol ? ` ${st.lastSymbol}` : ""}
-        </>
-      ) : null}
-      {st.nextRunAt && !st.running ? ` · next ${utc(st.nextRunAt)}` : ""}
-      {st.lastError ? ` · last error: ${st.lastError}` : ""}
-    </p>
-  );
-}

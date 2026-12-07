@@ -1,6 +1,7 @@
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 import { NextResponse } from "next/server";
 import { scanState } from "@/lib/server/scan";
+import { keepWarmState } from "@/lib/server/keepwarm";
 import { storeKind } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ export async function GET() {
       dataSource: process.env.COINGECKO_API_KEY ? "configured" : "missing COINGECKO_API_KEY",
       archive: storeKind(),
       autonomousScan: scanState,
+      keepWarm: { enabled: keepWarmState.enabled, everyMin: keepWarmState.everyMin, pings: keepWarmState.pings, lastPingAt: keepWarmState.lastPingAt, lastStatus: keepWarmState.lastStatus, lastError: keepWarmState.lastError },
       attribution: { text: ATTRIBUTION_TEXT, url: ATTRIBUTION_URL },
     },
     { headers: { "cache-control": "no-store" } },

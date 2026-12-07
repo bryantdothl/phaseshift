@@ -52,7 +52,7 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
 
 ## Running without a person
 
-- `src/instrumentation.ts` starts the scan schedule when the server boots: every 30 minutes (`PHASESHIFT_SCAN_EVERY_MIN`), alternating discovery and tripwires. `runScan` refuses to start a second scan while one runs or within ten minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
+- `src/instrumentation.ts` starts the scan schedule when the server boots: every 15 minutes, first run one minute after boot (`PHASESHIFT_SCAN_EVERY_MIN`); `src/lib/server/keepwarm.ts` pings the public URL every 5 minutes so a free instance never sleeps, alternating discovery and tripwires. `runScan` refuses to start a second scan while one runs or within ten minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
 - The in-memory archive and scan state live on `globalThis`, because Next.js bundles the startup hook separately from the routes; both see the same cases.
 - `/api/status` reports health and the scan state without calling any data source. The `keepalive` workflow calls it every 10 minutes so a free host does not sleep, and the `deploy` workflow redeploys after CI passes and waits for it to answer.
 - Published cases in `docs/cases/` load when the live archive does not hold them, so case links survive restarts.

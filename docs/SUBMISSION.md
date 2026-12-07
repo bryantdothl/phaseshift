@@ -74,7 +74,7 @@ Mainnet now carries version 1 transactions; worth a note in any guide that pairs
 ### 10. Anything Else? (optional)
 ```
 For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for Claude Code, Cursor and stdio clients, and the allow / review / block contract)
-It runs on its own: the server scans every 30 minutes and keeps a live log at https://phaseshift-2wnj.onrender.com/cases
+It runs on its own: the server scans every 15 minutes and keeps itself awake and keeps a live log at https://phaseshift-2wnj.onrender.com/cases
 Live case with its full report and call log: https://github.com/bryantdothl/phaseshift/blob/main/docs/CASES.md
 Brief compliance matrix: https://github.com/bryantdothl/phaseshift/blob/main/docs/BRIEF_COMPLIANCE.md
 Methodology and thresholds: https://github.com/bryantdothl/phaseshift/blob/main/docs/METHODOLOGY.md
@@ -97,7 +97,7 @@ Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-
 | 1:35–1:55 | Evidence graph, hover Inflated activity; counterfactual bars | "Sources, observations and explanations in one graph. Replaying the flow through the pool's curve shows liquidity changes did not amplify this move." |
 | 1:55–2:20 | Paste a fresh token, press Investigate, stage rail fills | "Paste any token or pool and it runs live, in seconds, calls in parallel." |
 | 2:20–2:45 | /mcp page, then the curl tools/list call returning five tools | "Other agents call it over MCP before they trade and get allow, review or block." |
-| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every thirty minutes. Powered by CoinGecko API." |
+| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every fifteen minutes. Powered by CoinGecko API." |
 
 If a live run in the 1:55 scene shows a different verdict, say what it shows; do not reuse the case numbers for it.
 

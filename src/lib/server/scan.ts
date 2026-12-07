@@ -102,9 +102,11 @@ export async function runScan(trigger: ScanTrigger): Promise<ScanOutcome> {
  * Starts the in-process schedule. Render runs `next start` as one long-lived process, so a timer keeps scanning
  * around the clock while the server is awake; the keepalive workflow keeps the free instance awake.
  */
+const FIRST_RUN_MS = 60_000;
+
 export function startScheduler(): void {
   if (scanState.enabled) return;
-  const everyMin = Math.min(Math.max(Number(process.env.PHASESHIFT_SCAN_EVERY_MIN) || 30, 10), 24 * 60);
+  const everyMin = Math.min(Math.max(Number(process.env.PHASESHIFT_SCAN_EVERY_MIN) || 15, 10), 24 * 60);
   scanState.enabled = true;
   scanState.everyMin = everyMin;
   scanState.startedAt = new Date().toISOString();
@@ -121,10 +123,10 @@ export function startScheduler(): void {
       console.error(`[phaseshift] scheduled scan failed: ${scanState.lastError}`);
     }
   };
-  // First run two minutes after boot, so a deploy or a wake-up is not slowed by an investigation.
-  scanState.nextRunAt = new Date(Date.now() + 120_000).toISOString();
+  // First run one minute after boot, so a deploy or a wake-up is not slowed by an investigation.
+  scanState.nextRunAt = new Date(Date.now() + FIRST_RUN_MS).toISOString();
   setTimeout(() => {
     void tick();
     setInterval(() => void tick(), everyMin * 60_000).unref?.();
-  }, 120_000).unref?.();
+  }, FIRST_RUN_MS).unref?.();
 }
