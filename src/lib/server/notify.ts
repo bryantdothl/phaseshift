@@ -17,7 +17,7 @@ function caseText(c: CaseSummary): string {
     c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : "No explanation supported without contradiction",
     c.contradicted.length ? `Ruled out: ${c.contradicted.join(", ")}` : "",
     base ? `${base}/case/${c.id}` : "",
-    "Data provided by CoinGecko",
+    "Powered by CoinGecko API (coingecko.com/en/api)",
   ].filter(Boolean);
   return lines.join("\n");
 }

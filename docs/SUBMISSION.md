@@ -41,7 +41,7 @@ Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC 
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling).
 Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
 
-All calls are server-side with the Analyst key; attribution "Data provided by CoinGecko" is shown wherever data appears. Verified live on 2026-12-07: /api/verify returned 11 of 11 checks OK, including every Analyst-only endpoint used.
+All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 11 of 11 checks OK, including every Analyst-only endpoint used.
 ```
 
 ### 7. How does your project use Solana? (required)
@@ -97,7 +97,7 @@ Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-
 | 1:35–1:55 | Evidence graph, hover Inflated activity; counterfactual bars | "Sources, observations and explanations in one graph. Replaying the flow through the pool's curve shows liquidity changes did not amplify this move." |
 | 1:55–2:20 | Paste a fresh token, press Investigate, stage rail fills | "Paste any token or pool and it runs live, in seconds, calls in parallel." |
 | 2:20–2:45 | /mcp page, then the curl tools/list call returning five tools | "Other agents call it over MCP before they trade and get allow, review or block." |
-| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every thirty minutes. Data provided by CoinGecko." |
+| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every thirty minutes. Powered by CoinGecko API." |
 
 If a live run in the 1:55 scene shows a different verdict, say what it shows; do not reuse the case numbers for it.
 
@@ -105,7 +105,7 @@ If a live run in the 1:55 scene shows a different verdict, say what it shows; do
 
 - [x] Public repo, MIT license, all commits by the owner
 - [x] README: setup, `.env.example` without keys, "How CoinGecko API is used", "How Solana is used"
-- [x] Attribution "Data provided by CoinGecko" linked to coingecko.com in UI, feed, share cards, reports, API/MCP
+- [x] Attribution "Powered by CoinGecko API" linked to coingecko.com/en/api next to each case's data and in UI, feed, share cards, reports, alerts, API/MCP
 - [x] CI green: typecheck, tests, build, dependency audit, secret scan
 - [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
 - [x] `COINGECKO_API_KEY` set in Render (owner pasted it in the Environment tab, 2026-12-07)

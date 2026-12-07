@@ -44,7 +44,7 @@ describe("alerts", () => {
     const body = JSON.parse(String(f.mock.calls[0]![1].body));
     expect(body.allowed_mentions).toEqual({ parse: [] });
     expect(body.content).toContain("RED FLAGS");
-    expect(body.content).toContain("Data provided by CoinGecko");
+    expect(body.content).toContain("Powered by CoinGecko API");
     process.env.DISCORD_WEBHOOK_URL = "https://evil.example.com/hook";
     expect((await notifyCase(c)).discord).toBe("skipped");
   });

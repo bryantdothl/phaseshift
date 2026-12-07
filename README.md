@@ -20,7 +20,7 @@
    ```
 5. Check the claims against the code: [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps each requirement of the brief to the file that implements it and the test that covers it.
 
-Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data provided by [CoinGecko](https://www.coingecko.com).
+Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Powered by [CoinGecko API](https://www.coingecko.com/en/api/).
 
 ---
 
@@ -220,6 +220,9 @@ curl -N -X POST 'localhost:3000/api/investigate?stream=1' -H 'content-type: appl
 # archived case as Markdown
 curl 'localhost:3000/api/cases/<case id>?format=md'
 
+# what happened next: price and liquidity now against the values in the case
+curl 'localhost:3000/api/cases/<case id>/followup'
+
 # pre-trade guard verdict for bots
 curl 'localhost:3000/api/guard?address=<token mint>'
 
@@ -267,7 +270,7 @@ All code in this repository was written from 1 December 2026 onward for this hac
 
 ## Attribution
 
-Data provided by [CoinGecko](https://www.coingecko.com), following CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide): shown in the app footer, case feed, share cards, Markdown reports and every API/MCP response. On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+Every number PHASESHIFT shows comes from CoinGecko's on-chain endpoints, so it follows the on-chain section of CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide): "Powered by [CoinGecko API](https://www.coingecko.com/en/api/)", placed next to the data (the agent call log of every case) and repeated in the footer, case feed, share cards, Markdown reports, alerts and every API/MCP response. On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
 
 ## License
 

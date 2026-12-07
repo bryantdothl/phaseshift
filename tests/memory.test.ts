@@ -46,6 +46,6 @@ describe("markdown export", () => {
     expect(md).toContain("## Calculations");
     expect(md).toContain("| C1 | coingecko | 200 |");
     expect(md).toContain("https://x.app/case/PS-TEST");
-    expect(md.trim().endsWith("Data provided by CoinGecko (https://www.coingecko.com)")).toBe(true);
+    expect(md.trim().endsWith("Powered by CoinGecko API (https://www.coingecko.com/en/api/)")).toBe(true);
   });
 });

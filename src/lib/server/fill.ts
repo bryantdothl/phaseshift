@@ -49,6 +49,6 @@ export async function runFillCheck(token: string, input: FillInput): Promise<Fil
     sizeUsd: input.sizeUsd ?? null,
     reserveUsd: market.reserveUsd,
     call: { endpoint: r.call.endpoint, httpStatus: r.call.httpStatus, retrievedAt: r.call.retrievedAt, ok: r.call.ok },
-    attribution: "Data provided by CoinGecko",
+    attribution: "Powered by CoinGecko API",
   };
 }

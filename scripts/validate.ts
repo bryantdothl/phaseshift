@@ -76,7 +76,7 @@ async function main() {
     "",
     `API calls used: ${budget.callsUsed}.`,
     "",
-    "Data provided by CoinGecko.",
+    "Powered by CoinGecko API.",
     "",
   ].join("\n");
   writeFileSync("docs/VALIDATION.md", md);

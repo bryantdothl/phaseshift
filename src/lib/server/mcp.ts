@@ -18,7 +18,7 @@ export const MCP_TOOLS = [
     name: "phaseshift_investigate",
     title: "Investigate a Solana token or pool move",
     description:
-      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal or injection, concentrated wallet flow, coordinated actors, insider or early-holder exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data provided by CoinGecko.",
+      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal or injection, concentrated wallet flow, coordinated actors, insider or early-holder exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Powered by CoinGecko API.",
     inputSchema: {
       type: "object",
       properties: {

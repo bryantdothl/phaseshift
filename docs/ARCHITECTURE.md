@@ -4,7 +4,7 @@
 
 ```
 Browser (Workspace.tsx)              untrusted; never sees any key
-   │  POST /api/investigate[?stream=1]   GET /api/cases, /api/cases/{id}, /api/verify
+   │  POST /api/investigate[?stream=1]   GET /api/cases, /api/cases/{id}[/followup], /api/verify
    │  POST /api/mcp (other agents)       GET /api/cron/scan (scheduler, Bearer CRON_SECRET)
 Next.js route handlers (server)      input validation, per-client rate limits, NDJSON streaming
    │

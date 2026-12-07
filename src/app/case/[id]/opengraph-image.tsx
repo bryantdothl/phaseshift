@@ -39,7 +39,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         ) : (
           <div style={{ display: "flex", marginTop: 80, fontSize: 48 }}>Case not found</div>
         )}
-        <div style={{ display: "flex", marginTop: "auto", fontSize: 22, color: "#8c887e" }}>Data provided by CoinGecko (coingecko.com) · on-chain checks via Solana RPC</div>
+        <div style={{ display: "flex", marginTop: "auto", fontSize: 22, color: "#8c887e" }}>Powered by CoinGecko API (coingecko.com/en/api) · on-chain checks via Solana RPC</div>
       </div>
     ),
     size,

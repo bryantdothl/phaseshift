@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
+import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 const STAGES: StageName[] = ["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"];
 const STATUS_LABEL: Record<HypothesisResult["status"], string> = {
@@ -224,9 +225,9 @@ export default function Workspace({ initial, featured }: { initial?: Investigati
 
       <footer className="attr">
         <span>
-          Data provided by{" "}
-          <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">
-            CoinGecko
+          On-chain market data:{" "}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
           </a>{" "}
           · on-chain checks via Solana JSON-RPC
         </span>
@@ -282,6 +283,74 @@ const GUARD_PLAIN: Record<string, string> = {
 };
 
 /** Plain-language reading of the key numbers, built only from this report's own observations. */
+type FollowUpView = {
+  state: "ok" | "too_soon" | "no_data";
+  priceChangePct: number | null;
+  liquidityChangePct: number | null;
+  read: string[];
+  checkedAt: string;
+};
+
+/** Price and liquidity now against the values in the case, fetched from /api/cases/{id}/followup. */
+function WhatHappenedNext({ report }: { report: InvestigationReport }) {
+  const [f, setF] = useState<FollowUpView | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const eligible = !!report.target.pool && !!report.window && report.hypotheses.length > 0;
+  useEffect(() => {
+    if (!eligible) return;
+    let live = true;
+    setF(null);
+    setErr(null);
+    fetch(`/api/cases/${encodeURIComponent(report.id)}/followup`)
+      .then(async (r) => {
+        const j = await r.json();
+        if (!live) return;
+        if (!r.ok) setErr(j?.error ?? `HTTP ${r.status}`);
+        else setF(j as FollowUpView);
+      })
+      .catch(() => live && setErr("could not reach the server"));
+    return () => {
+      live = false;
+    };
+  }, [report.id, eligible]);
+  if (!eligible) return null;
+  if (f?.state === "too_soon") return null;
+  const chip = (label: string, v: number | null) =>
+    v === null ? null : (
+      <span className="fu-chip" data-dir={v >= 0 ? "up" : "down"}>
+        {label} <b>{`${v >= 0 ? "+" : ""}${v.toFixed(Math.abs(v) < 10 ? 1 : 0)}%`}</b>
+      </span>
+    );
+  return (
+    <section className="panel followup">
+      <header>
+        <h2>What happened next</h2>
+        <small>
+          {f ? `checked ${f.checkedAt.slice(11, 16)} UTC · ` : ""}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
+          </a>
+        </small>
+      </header>
+      <div className="body">
+        {!f && !err && <p className="dim">Fetching the pool's current price and liquidity…</p>}
+        {err && <p className="dim">Follow-up unavailable: {err}</p>}
+        {f && (
+          <>
+            <div className="fu-chips">
+              {chip("price since window", f.priceChangePct)}
+              {chip("liquidity since case", f.liquidityChangePct)}
+            </div>
+            {f.read.map((t, i) => (
+              <p key={i}>{t}</p>
+            ))}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function PlainReading({ report }: { report: InvestigationReport }) {
   const anom = report.observations.find((o) => o.kind === "price_anomaly");
   const ret = report.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
@@ -431,6 +500,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
       )}
 
       <PlainReading report={report} />
+      <WhatHappenedNext report={report} />
 
       <div className="grid">
         <div className="col">
@@ -833,7 +903,12 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
     <section className="panel">
       <header>
         <h2>Agent call log</h2>
-        <small>{calls.length} calls, in order</small>
+        <small>
+          {calls.length} calls, in order ·{" "}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
+          </a>
+        </small>
       </header>
       <div className="body" style={{ maxHeight: 340, overflow: "auto" }}>
         <table className="table">

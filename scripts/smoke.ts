@@ -23,7 +23,7 @@ async function main() {
   const home = await get("/");
   const html = await home.res.text();
   add("Home page public", home.res.status === 200 && html.includes("PHASE"), `HTTP ${home.res.status}${home.res.status === 401 || home.res.status === 302 ? " (deployment protection is on)" : ""}`);
-  add("CoinGecko attribution on page", /Data provided by(<!-- -->)?\s*(<!-- -->)?\s*<a[^>]*coingecko\.com[^>]*>CoinGecko<\/a>/.test(html), "\"Data provided by CoinGecko\" linked to coingecko.com");
+  add("CoinGecko attribution on page", /<a[^>]*coingecko\.com\/en\/api[^>]*>Powered by CoinGecko API<\/a>/.test(html), "\"Powered by CoinGecko API\" linked to coingecko.com/en/api");
   add("Security headers", home.res.headers.get("x-content-type-options") === "nosniff", home.res.headers.get("x-frame-options") ?? "missing");
 
   const v = await get("/api/verify");

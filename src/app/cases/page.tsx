@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { listCases, listTripwires, storeKind } from "@/lib/server/store";
 import { scanState } from "@/lib/server/scan";
+import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "PHASESHIFT case feed" };
@@ -84,9 +85,9 @@ export default async function Cases() {
       )}
       <footer className="attr">
         <span>
-          Data provided by{" "}
-          <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">
-            CoinGecko
+          On-chain market data:{" "}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
           </a>
         </span>
         <span>Findings describe what the data supports. Not financial advice.</span>

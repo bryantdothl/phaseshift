@@ -53,7 +53,7 @@ async function main() {
     console.log(r.id, r.target.symbol, r.guard.verdict, `${r.calls.length} calls`);
     done++;
   }
-  out.push("", "Full reports with call logs: `docs/cases/*.json`.", "", "Data provided by CoinGecko.", "");
+  out.push("", "Full reports with call logs: `docs/cases/*.json`.", "", "Powered by CoinGecko API.", "");
   writeFileSync("docs/CASES.md", out.join("\n"));
 }
 

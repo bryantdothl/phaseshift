@@ -102,7 +102,7 @@ describe("investigate()", () => {
     for (const o of r.observations.filter((x) => x.basis === "observed")) expect(o.sourceCallIds.every((c) => callIds.has(c))).toBe(true);
     for (const e of r.edges) expect(e.basis.length).toBeGreaterThan(0);
     expect(r.quality.find((q) => q.check.startsWith("Block timestamps"))?.status).toBe("pass");
-    expect(r.attribution).toBe("Data provided by CoinGecko");
+    expect(r.attribution).toBe("Powered by CoinGecko API");
     expect(r.calls.some((c) => /key/i.test(c.endpoint))).toBe(false);
   });
 

@@ -13,7 +13,7 @@ Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com
 | Meaningful Solana integration | VERIFIED | getAccountInfo, getTransaction and getSignaturesForAddress used in live case PS-MXDF0MI4SV0; block times agree with CoinGecko within 2 s |
 | Public GitHub repo, MIT | VERIFIED | github.com/bryantdothl/phaseshift |
 | README with setup, `.env.example` without keys, CoinGecko + Solana sections | IMPLEMENTED | `README.md`, `.env.example` |
-| Attribution wherever data is shown | TESTED | "Data provided by CoinGecko" linked to coingecko.com: footer, feed, share card, Markdown, API/MCP; `npm run smoke` checks the page |
+| Attribution wherever data is shown | VERIFIED | On-chain wording from the attribution guide: "Powered by CoinGecko API" linked to coingecko.com/en/api, next to the call log of every case, plus footer, feed, share card, Markdown, alerts, API/MCP; `npm run smoke` checks the page |
 | No committed keys | TESTED | CI secret scan over tree and full history |
 | Live app link | VERIFIED | https://phaseshift-2wnj.onrender.com (Render, public, no login) |
 | Demo video ≤ 3 min | PLANNED | `docs/SUBMISSION.md` script |

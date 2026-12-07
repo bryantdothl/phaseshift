@@ -3,11 +3,12 @@ import CopyBlock from "./CopyBlock";
 import { MCP_PROTOCOL_VERSIONS, MCP_TOOLS, handleMcp } from "@/lib/server/mcp";
 import { scanState } from "@/lib/server/scan";
 import { GUARD_RULES } from "@/engine/guard";
+import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "PHASESHIFT for agents: MCP server and API",
-  description: "Connect an AI agent or trading bot to PHASESHIFT over MCP or HTTP. Tools, setup, limits and the allow / review / block contract. Data provided by CoinGecko.",
+  description: "Connect an AI agent or trading bot to PHASESHIFT over MCP or HTTP. Tools, setup, limits and the allow / review / block contract. Powered by CoinGecko API.",
 };
 
 const EXAMPLE_CASE = "PS-MXDF0MI4SV0";
@@ -233,7 +234,7 @@ export default async function McpPage() {
             <tr>
               <td className="mono">GET /api/guard?address=&lt;mint&gt;</td>
               <td>Trade Guard verdict, reasons, evidence ids, action. Add side, quotePrice and sizeUsd to include the Fill Check.</td>
-              <td className="mono">20 to 60 s</td>
+              <td className="mono">8 to 15 s measured live, 55 s at most</td>
             </tr>
             <tr>
               <td className="mono">GET /api/fill-check?address=&amp;side=&amp;quotePrice=&amp;sizeUsd=</td>
@@ -243,12 +244,17 @@ export default async function McpPage() {
             <tr>
               <td className="mono">POST /api/investigate</td>
               <td>The full report as JSON. Body {"{"}&quot;address&quot;{"}"}, or empty to let the agent pick a pool. Add ?stream=1 for stage-by-stage NDJSON.</td>
-              <td className="mono">20 to 60 s</td>
+              <td className="mono">8 to 15 s measured live, 55 s at most</td>
             </tr>
             <tr>
               <td className="mono">GET /api/cases, /api/cases/&lt;id&gt;</td>
               <td>Archived cases; add ?format=md for Markdown.</td>
               <td className="mono">instant</td>
+            </tr>
+            <tr>
+              <td className="mono">GET /api/cases/&lt;id&gt;/followup</td>
+              <td>What happened next: the pool's price and liquidity now against the values in the case. Up to 3 CoinGecko calls, cached 5 minutes.</td>
+              <td className="mono">under 2 s</td>
             </tr>
             <tr>
               <td className="mono">GET /api/status</td>
@@ -278,9 +284,9 @@ export default async function McpPage() {
 
       <footer className="attr">
         <span>
-          Data provided by{" "}
-          <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">
-            CoinGecko
+          On-chain market data:{" "}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
           </a>{" "}
           · on-chain checks via Solana JSON-RPC
         </span>

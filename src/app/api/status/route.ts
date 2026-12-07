@@ -1,3 +1,4 @@
+import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 import { NextResponse } from "next/server";
 import { scanState } from "@/lib/server/scan";
 import { storeKind } from "@/lib/server/store";
@@ -15,7 +16,7 @@ export async function GET() {
       dataSource: process.env.COINGECKO_API_KEY ? "configured" : "missing COINGECKO_API_KEY",
       archive: storeKind(),
       autonomousScan: scanState,
-      attribution: { text: "Data provided by CoinGecko", url: "https://www.coingecko.com" },
+      attribution: { text: ATTRIBUTION_TEXT, url: ATTRIBUTION_URL },
     },
     { headers: { "cache-control": "no-store" } },
   );
