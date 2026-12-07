@@ -547,3 +547,4 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .ready-others .mono { font-size: 10.5px; color: var(--ink-3); display: inline-block; min-width: 76px; }
 .ready > p.small { margin: 8px 14px 12px; }
 @media (max-width: 860px) { .ready-item { grid-template-columns: 1fr 1fr; } .ready-main, .ready-move { grid-column: 1 / -1; } .ready-act { justify-content: flex-start; } }
+.rd-fresh { color: var(--signal); }

@@ -122,7 +122,7 @@ The same on-chain mint read that checks authorities also decodes Token-2022 exte
 
 ### Autonomous mode and tripwires
 
-**Radar** (`/radar`, `GET /api/radar`): every 2 minutes the server reads CoinGecko's on-chain megafilter for Solana on three boards (1-hour trending, 24h volume, pools under a day old; 5 calls, about 60 pools) and turns each pool into one line: price change over 5 minutes, 1 hour and 24 hours, volume and turnover, liquidity and the modelled price move of a $1,000 buy, and the last hour's buy and sell count. Flags mark what is unusual (a 10% move in 5 minutes, a pool under a day old, thin liquidity, one-sided flow, volume above ten times liquidity, few distinct traders); each comes with its reason. Rows link to a full investigation or show the verdict of the pool's latest case. The radar shows activity, not quality.
+**Radar** (`/radar`, `GET /api/radar`): every 2 minutes the server reads CoinGecko's on-chain megafilter for Solana on three boards (1-hour trending, 24h volume, pools under a day old; 5 calls, about 100 pools), and every 60 seconds it reads CoinGecko's `new_pools` for a fourth board, **Just launched**: the newest Solana pools, newest first, with how many minutes old each is and when PHASESHIFT first saw it (1 call a minute). Each pool becomes one line: price change over 5 minutes, 1 hour and 24 hours, volume and turnover, liquidity and the modelled price move of a $1,000 buy, and the last hour's buy and sell count. Flags mark what is unusual (a 10% move in 5 minutes, a pool under a day old, thin liquidity, one-sided flow, volume above ten times liquidity, few distinct traders); each comes with its reason. Rows link to a full investigation or show the verdict of the pool's latest case. The radar shows activity, not quality.
 
 **Ready to analyse** (home page, top of `/radar`, `GET /api/watchlist`): every 5 minutes, around the clock, the agent takes the radar's 8 top movers and 4 newest pools, pulls each pool's 5-minute candles from CoinGecko (12 calls) and screens them with the same detector the investigation uses: enough history for a baseline, and a move in the last 24 hours with a robust z-score of 4 or more against the pool's own past. Ready pools are listed strongest move first, with the move, its z-score and age, live price and an **Analyse** button; the others are listed with the reason they were left out (quiet, too new, no trades). The autonomous scan investigates the strongest ready pool it has not covered in the last 6 hours, so the list and the case feed stay in step.
 
@@ -189,6 +189,7 @@ CoinGecko's onchain (GeckoTerminal) data is the investigation's primary evidence
 | `/onchain/networks/solana/tokens/{token}/holders_chart` | Holder count before and after the window |
 | `/onchain/networks/solana/tokens/{token}/info` | GT score, mint/freeze authority flags, holder distribution, developer address |
 | `/onchain/networks/solana/tokens/{token}/top_traders` | Lifetime top-profit traders, to test whether early holders did the selling |
+| `/onchain/networks/solana/new_pools` | Radar **Just launched** board: the newest Solana pools, read every 60 seconds |
 | `/onchain/networks/solana/tokens/{token}/top_holders` | The 40 largest current holders: supply concentration (pool accounts excluded) and whether large holders moved the price |
 | `/onchain/simple/networks/solana/token_price/{token}` | Fill Check: live market price, total reserve and last trade time for a swap quote |
 
@@ -241,6 +242,7 @@ Only one variable is needed: the CoinGecko key. Everything else already has a wo
 | `PHASESHIFT_SCAN_EVERY_MIN` | `15` | Autonomous scan interval in minutes (10 to 1440) |
 | `PHASESHIFT_AUTOSCAN` | `1` | `0` turns the autonomous scan off |
 | `PHASESHIFT_RADAR_EVERY_MIN` | `2` | Radar refresh interval in minutes (1 to 60) |
+| `PHASESHIFT_NEWPOOLS_EVERY_SEC` | `60` | How often the Just launched board reads CoinGecko's new pools, in seconds (30 to 600) |
 | `PHASESHIFT_WATCHLIST_EVERY_MIN` | `5` | How often the Ready to analyse list is re-screened, in minutes (2 to 60; 12 CoinGecko calls each time) |
 | `PHASESHIFT_STREAM_DAILY_MAX` | `50000` | Live-price WebSocket responses allowed per UTC day (0.1 credit each); `0` turns live prices off |
 | `PHASESHIFT_KEEPWARM_MIN` | `5` | Self-ping interval that keeps a free host awake (0 to 14, `0` = off) |

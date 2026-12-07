@@ -364,6 +364,13 @@ export class CoinGeckoSource implements MarketDataSource {
     return this.wrap(r.call, Array.isArray(data) ? data.map(parsePool).filter((p): p is PoolSummary => p !== null) : null);
   }
 
+  /** Pools created in the last 48 hours on Solana (CoinGecko new_pools), up to 20 per page. */
+  async newPools(purpose: string) {
+    const r = await this.get(`/onchain/networks/${NETWORK}/new_pools`, { include: "base_token,dex", page: 1 }, purpose);
+    const data = (r.json as { data?: unknown[] } | null)?.data;
+    return this.wrap(r.call, Array.isArray(data) ? data.map(parsePool).filter((p): p is PoolSummary => p !== null) : null);
+  }
+
   async discoverPools(purpose: string) {
     const r = await this.get(
       `/onchain/pools/megafilter`,

@@ -20,7 +20,7 @@ export async function GET() {
       dataSource: process.env.COINGECKO_API_KEY ? "configured" : "missing COINGECKO_API_KEY",
       archive: storeKind(),
       autonomousScan: scanState,
-      radar: { enabled: radarState.enabled, everyMin: radarState.everyMin, refreshes: radarState.refreshes, updatedAt: radarState.updatedAt, lastError: radarState.lastError },
+      radar: { enabled: radarState.enabled, everyMin: radarState.everyMin, justLaunchedEverySec: radarState.justEverySec, justLaunchedUpdatedAt: radarState.justUpdatedAt, justLaunched: radarState.boards.just.length, refreshes: radarState.refreshes, updatedAt: radarState.updatedAt, lastError: radarState.lastError },
       watchlist: { enabled: watchState.enabled, everyMin: watchState.everyMin, runs: watchState.runs, updatedAt: watchState.updatedAt, ready: watchState.items.filter((i) => i.screen.state === "ready").length, screened: watchState.items.length, lastError: watchState.lastError },
       livePrices: streamState(),
       keepWarm: { enabled: keepWarmState.enabled, everyMin: keepWarmState.everyMin, pings: keepWarmState.pings, lastPingAt: keepWarmState.lastPingAt, lastStatus: keepWarmState.lastStatus, lastError: keepWarmState.lastError },

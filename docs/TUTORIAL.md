@@ -92,7 +92,8 @@ Open **Radar** from the top menu or card 03. Every 2 minutes, around the clock, 
 
 - **Moving now**: CoinGecko's 1-hour trending rank, pools with at least $20k liquidity and $50k 24h volume;
 - **Most volume**: highest 24h volume, at least $50k liquidity;
-- **New pools**: created in the last 24 hours, at least $10k liquidity and $20k 24h volume.
+- **New pools**: created in the last 24 hours, at least $10k liquidity and $20k 24h volume;
+- **Just launched**: the newest Solana pools from CoinGecko, read every 60 seconds, newest first, with each pool's age in minutes and when PHASESHIFT first saw it.
 
 Each row shows the price and its change over 5 minutes, 1 hour and 24 hours; volume over 24 hours and 1 hour and how many times the pool turned over; liquidity and how far a $1,000 buy would move the price (constant-product model, before fees); and the last hour's buys against sells. Flags mark what is unusual; hover a flag to read why it is there:
 

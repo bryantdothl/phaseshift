@@ -12,6 +12,8 @@ export async function GET() {
     {
       updatedAt: st.updatedAt,
       everyMin: st.everyMin,
+      justUpdatedAt: st.justUpdatedAt,
+      justEverySec: st.justEverySec,
       refreshes: st.refreshes,
       lastError: st.lastError,
       boards: Object.fromEntries(Object.entries(BOARDS).map(([k, b]) => [k, { title: b.title, about: b.about, rows: st.boards[k as keyof typeof BOARDS] }])),

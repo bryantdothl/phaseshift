@@ -29,4 +29,8 @@ describe("radar rows", () => {
     expect(r.flags.map((f) => f.code).sort()).toEqual(["CHURN", "FEW_TRADERS", "NEW", "ONE_SIDED", "SPIKE", "THIN"]);
     expect(r.flags.find((f) => f.code === "SPIKE")!.label).toBe("-14% in 5m");
   });
+  it("labels pools under an hour old in minutes", () => {
+    const r = toRadarRow(pool({ createdAt: "2026-12-07T23:40:00Z" }), now);
+    expect(r.flags.find((f) => f.code === "NEW")!.label).toBe("20m old");
+  });
 });

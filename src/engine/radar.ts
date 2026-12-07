@@ -4,7 +4,7 @@ import type { PoolSummary } from "./ports";
  * Market radar: turns one CoinGecko megafilter snapshot into rows a person can read at a glance.
  * Every flag is a plain fact computed from the snapshot; none of them is a buy or sell signal.
  */
-export type Board = "moving" | "volume" | "new";
+export type Board = "moving" | "volume" | "new" | "just";
 
 export interface RadarFlag {
   code: "SPIKE" | "NEW" | "THIN" | "ONE_SIDED" | "CHURN" | "FEW_TRADERS";
@@ -31,6 +31,8 @@ export interface RadarRow {
   /** price move of a $1,000 buy on a fee-less constant-product pool with this liquidity (model) */
   impact1kPct: number | null;
   flags: RadarFlag[];
+  /** when PHASESHIFT first saw this pool on the Just launched feed */
+  firstSeenAt?: string | null;
 }
 
 export const IMPACT_SIZE_USD = 1000;
@@ -55,7 +57,7 @@ export function toRadarRow(p: PoolSummary, nowMs: number): RadarRow {
   const flags: RadarFlag[] = [];
   const m5 = p.priceChangePct.m5 ?? null;
   if (m5 !== null && Math.abs(m5) >= 10) flags.push({ code: "SPIKE", label: `${m5 > 0 ? "+" : ""}${m5.toFixed(0)}% in 5m`, why: "The price moved 10% or more in the last five minutes." });
-  if (ageHours !== null && ageHours < 24) flags.push({ code: "NEW", label: `${ageHours < 1 ? "<1" : Math.floor(ageHours)}h old`, why: "The pool was created less than 24 hours ago, so it has little history to compare against." });
+  if (ageHours !== null && ageHours < 24) flags.push({ code: "NEW", label: ageHours < 1 ? `${Math.max(1, Math.round(ageHours * 60))}m old` : `${Math.floor(ageHours)}h old`, why: "The pool was created less than 24 hours ago, so it has little history to compare against." });
   if (impact !== null && impact >= 5) flags.push({ code: "THIN", label: `$1k moves ${impact.toFixed(0)}%`, why: `Only ${usd(liq!)} of liquidity: a $1,000 buy would move the price about ${impact.toFixed(0)}% (constant-product model, before fees).` });
   if (t1 && t1.buys + t1.sells >= 20) {
     const share = t1.buys / (t1.buys + t1.sells);

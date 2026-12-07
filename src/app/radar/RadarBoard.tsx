@@ -8,6 +8,8 @@ type CaseMark = { id: string; guard?: string; createdAt: string };
 export type RadarPayload = {
   updatedAt: string | null;
   everyMin: number;
+  justUpdatedAt?: string | null;
+  justEverySec?: number;
   refreshes: number;
   lastError: string | null;
   boards: Record<Board, { title: string; about: string; rows: RadarRow[] }>;
@@ -34,7 +36,7 @@ const price = (x: number | null) => {
   return `$${x.toFixed(digits)}`;
 };
 const pct = (x: number | null) => (x === null ? "n/a" : `${x > 0 ? "+" : ""}${Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)}%`);
-const age = (h: number | null) => (h === null ? "age n/a" : h < 1 ? "<1h old" : h < 48 ? `${Math.floor(h)}h old` : `${Math.floor(h / 24)}d old`);
+const age = (h: number | null) => (h === null ? "age n/a" : h < 1 ? `${Math.max(1, Math.round(h * 60))}m old` : h < 48 ? `${Math.floor(h)}h old` : `${Math.floor(h / 24)}d old`);
 const VERDICT: Record<string, string> = { RED_FLAGS: "red flags", CAUTION: "caution", INCOMPLETE: "incomplete", NO_RED_FLAGS_FOUND: "no red flags" };
 
 function Change({ v, k }: { v: number | null; k: string }) {
@@ -66,7 +68,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
       } catch {
         /* keep the last snapshot */
       }
-    }, 30_000);
+    }, 15_000);
     return () => {
       clearInterval(tick);
       clearInterval(poll);
@@ -118,7 +120,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
       <div className="rd-status mono" role="status">
         <span data-s={data.updatedAt ? "on" : "warn"}>{data.updatedAt ? "RADAR LIVE" : "WAITING FOR FIRST SNAPSHOT"}</span>
         {ageSec !== null && <span>updated {ageSec < 90 ? `${ageSec}s` : `${Math.round(ageSec / 60)} min`} ago</span>}
-        <span>board refreshes every {data.everyMin} min, around the clock</span>
+        <span>boards refresh every {data.everyMin} min, new launches every {data.justEverySec ?? 60}s, around the clock</span>
         <span data-s={liveStatus?.connected && lastLive ? "on" : "warn"} title="Prices stream from CoinGecko's WebSocket while this page is open">
           {liveStatus?.connected
             ? lastLive
@@ -182,6 +184,12 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
                     <b>{r.symbol}</b>{r.name.includes("/") && <span className="dim small"> / {r.name.split("/").slice(1).join("/").trim()}</span>}
                     <div className="dim small mono">
                       {r.dex ?? "dex n/a"} · {age(r.ageHours)} · {r.pool.slice(0, 4)}…{r.pool.slice(-4)}
+                      {r.firstSeenAt && (
+                        <span className={now - Date.parse(r.firstSeenAt) < 5 * 60_000 ? "rd-fresh" : undefined}>
+                          {" "}
+                          · seen {Math.round((now - Date.parse(r.firstSeenAt)) / 60_000) < 1 ? "just now" : `${Math.round((now - Date.parse(r.firstSeenAt)) / 60_000)} min ago`}
+                        </span>
+                      )}
                     </div>
                     {r.flags.length > 0 && (
                       <div className="rd-flags">

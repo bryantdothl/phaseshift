@@ -17,6 +17,12 @@ export const BOARDS: Record<Board, { title: string; about: string; params: Recor
     params: { sort: "h24_volume_usd_desc", reserve_in_usd_min: 50_000 },
     pages: 2,
   },
+  just: {
+    title: "Just launched",
+    about: "The newest Solana pools CoinGecko lists, checked every minute, newest first. Most are minutes old with thin liquidity; the flags say so.",
+    params: {},
+    pages: 0,
+  },
   new: {
     title: "New pools",
     about: "Pools created in the last 24 hours with at least $10k liquidity and $20k 24h volume, by 1-hour trending rank.",
@@ -33,6 +39,8 @@ export interface RadarState {
   updatedAt: string | null;
   lastError: string | null;
   boards: Record<Board, RadarRow[]>;
+  justUpdatedAt: string | null;
+  justEverySec: number;
   calls: { endpoint: string; httpStatus: number | null; ok: boolean; latencyMs: number | null }[];
 }
 
@@ -44,9 +52,35 @@ export const radarState: RadarState = (g.__psRadar ??= {
   refreshes: 0,
   updatedAt: null,
   lastError: null,
-  boards: { moving: [], volume: [], new: [] },
+  boards: { moving: [], volume: [], new: [], just: [] },
+  justUpdatedAt: null,
+  justEverySec: 60,
   calls: [],
 });
+radarState.boards.just ??= [];
+
+const firstSeen: Map<string, string> = ((globalThis as unknown as { __psSeen?: Map<string, string> }).__psSeen ??= new Map());
+
+/** Every minute: the newest Solana pools from CoinGecko, newest first, with when PHASESHIFT first saw each. */
+export async function refreshJustLaunched(nowMs = Date.now()): Promise<void> {
+  const cfg = coingeckoConfigFromEnv();
+  if (!cfg) return;
+  let n = 0;
+  const cg = new CoinGeckoSource(cfg, new Budget(2, 15_000), () => `J${++n}`, () => {});
+  const r = await cg.newPools("Just launched: newest Solana pools");
+  if (!r.data) return;
+  const nowIso = new Date(nowMs).toISOString();
+  const rows = r.data
+    .filter((p) => p.createdAt)
+    .sort((a, b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!))
+    .map((p) => {
+      if (!firstSeen.has(p.address)) firstSeen.set(p.address, nowIso);
+      return { ...toRadarRow(p, nowMs), firstSeenAt: firstSeen.get(p.address) ?? nowIso };
+    });
+  if (firstSeen.size > 2000) for (const k of [...firstSeen.keys()].slice(0, 1000)) firstSeen.delete(k);
+  radarState.boards.just = rows;
+  radarState.justUpdatedAt = nowIso;
+}
 
 export async function refreshRadar(nowMs = Date.now()): Promise<RadarState> {
   if (radarState.refreshing) return radarState;
@@ -60,11 +94,11 @@ export async function refreshRadar(nowMs = Date.now()): Promise<RadarState> {
   let n = 0;
   const cg = new CoinGeckoSource(cfg, new Budget(8, 25_000), () => `R${++n}`, (c) => calls.push({ endpoint: c.endpoint, httpStatus: c.httpStatus, ok: c.ok, latencyMs: c.latencyMs ?? null }));
   try {
-    const jobs = (Object.keys(BOARDS) as Board[]).flatMap((b) =>
+    const jobs = (Object.keys(BOARDS) as Board[]).filter((b) => BOARDS[b].pages > 0).flatMap((b) =>
       Array.from({ length: BOARDS[b].pages }, (_, i) => cg.megafilter({ ...BOARDS[b].params, page: i + 1 }, `Radar: ${BOARDS[b].title}, page ${i + 1}`).then((r) => ({ b, r }))),
     );
     const results = await Promise.all(jobs);
-    const next: Record<Board, RadarRow[]> = { moving: [], volume: [], new: [] };
+    const next: Record<Board, RadarRow[]> = { moving: [], volume: [], new: [], just: radarState.boards.just };
     let anyOk = false;
     for (const { b, r } of results) {
       if (!r.data) continue;
@@ -101,6 +135,10 @@ export function startRadar(): void {
   radarState.everyMin = Number.isFinite(raw) && raw > 0 ? Math.min(Math.max(raw, 1), 60) : 2;
   radarState.enabled = true;
   setTimeout(() => void refreshRadar(), 5_000).unref?.();
+  const js = Number(process.env.PHASESHIFT_NEWPOOLS_EVERY_SEC);
+  radarState.justEverySec = Number.isFinite(js) && js > 0 ? Math.min(Math.max(js, 30), 600) : 60;
+  setTimeout(() => void refreshJustLaunched().catch(() => {}), 2_000).unref?.();
+  setInterval(() => void refreshJustLaunched().catch(() => {}), radarState.justEverySec * 1000).unref?.();
   setInterval(() => void refreshRadar(), radarState.everyMin * 60_000).unref?.();
 }
 
