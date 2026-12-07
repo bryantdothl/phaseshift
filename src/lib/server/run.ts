@@ -55,6 +55,7 @@ export async function runInvestigation(input: { address?: string; at?: number },
     now: () => Math.floor(Date.now() / 1000),
     onStage: hooks.onStage,
     skipPool: hooks.skipPool,
+    remainingMs: () => budget.remainingMs(),
   });
   report.fingerprint = fingerprint(report);
   if (report.stopReason !== "invalid_input") {

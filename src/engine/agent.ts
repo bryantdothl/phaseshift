@@ -54,7 +54,12 @@ export interface AgentDeps {
   onStage?: (s: StageRecord) => void;
   /** Discovery only: return true to skip a candidate pool (e.g. investigated recently). */
   skipPool?: (pool: string) => Promise<boolean>;
+  /** Milliseconds left in the run's time budget. Optional on-chain enrichment stops early so the explanation tests always run. */
+  remainingMs?: () => number;
 }
+
+/** Time kept back for CONNECT through REPORT, which make no network calls but must always run. */
+const RESERVE_FOR_TESTS_MS = 15_000;
 
 export interface InvestigateInput {
   /** Token mint or pool address. Empty = autonomous discovery. */
@@ -840,7 +845,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       const top = [...vol.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
       const origins: WalletOrigin[] = [];
       const originObs: string[] = [];
+      let traced = 0;
       for (const w of top) {
+        if (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 8_000) {
+          note(`Funding trace stopped after ${traced} of ${top.length} wallets to keep time for the explanation tests (slow RPC)`);
+          limitations.push(`Funding ancestry traced for ${traced} of ${top.length} top wallets; the Solana RPC was too slow to finish within the time budget.`);
+          break;
+        }
+        traced++;
         const r = await chain.walletOrigin(w, `Trace who first funded top ${side} wallet ${w.slice(0, 4)}…`);
         track(r);
         if (!r.data) continue;
@@ -918,6 +930,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       for (const k of key) {
         const sig = String(k.details?.txHash ?? "");
         if (!sig) continue;
+        if (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 4_000) {
+          lookupErrors.push("skipped to keep time for the explanation tests");
+          continue;
+        }
         const cf = await chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`);
         track(cf);
         if (!cf.data || cf.data.blockTime === null) lookupErrors.push(cf.call.error ?? "no block time returned");

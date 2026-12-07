@@ -183,3 +183,21 @@ describe("investigate() venue and benchmark selection", () => {
     expect(r.stages.find((s) => s.stage === "INVESTIGATE")?.notes.join(" ")).toMatch(/recent trading/);
   });
 });
+
+describe("investigate() under a slow chain source", () => {
+  it("stops optional wallet tracing and still tests every explanation", async () => {
+    const { market, chain } = makeFake();
+    let left = 50_000;
+    const slowChain = {
+      ...chain!,
+      walletOrigin: async (w: string, purpose: string) => {
+        left -= 20_000;
+        return chain!.walletOrigin(w, purpose);
+      },
+    };
+    const r = await investigate({ address: TOKEN }, { market, chain: slowChain, store: new EvidenceStore(), now: () => NOW, remainingMs: () => left });
+    expect(r.hypotheses).toHaveLength(8);
+    expect(r.limitations.join(" ")).toMatch(/Funding ancestry traced for \d of \d/);
+    expect(r.quality.find((q) => q.check.startsWith("Block timestamps"))?.detail ?? "").toMatch(/skipped to keep time|Not checked/);
+  });
+});
