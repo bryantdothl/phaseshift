@@ -22,7 +22,7 @@ export default async function Cases() {
       </div>
       <p className="dim" style={{ marginTop: 16 }}>
         Investigations opened by people, by other agents over MCP, and by PHASESHIFT itself on its scheduled scan.{" "}
-        {kind === "memory" ? "Archive is in-memory on this deployment (resets on restart)." : "Archive is persistent."}
+        {kind === "memory" ? "Live archive is in-memory on this deployment (resets on restart); published cases are stored in the repository and always load." : "Archive is persistent."}
       </p>
       {trips.length > 0 && (
         <section className="panel" style={{ marginTop: 16 }}>
@@ -59,8 +59,8 @@ export default async function Cases() {
                 <div className="mono" style={{ fontSize: 12 }}>
                   {c.id}
                 </div>
-                <div className="origin" data-o={c.origin}>
-                  {c.origin.toUpperCase()}
+                <div className="origin" data-o={c.published ? "published" : c.origin}>
+                  {c.published ? "PUBLISHED" : c.origin.toUpperCase()}
                 </div>
               </div>
               <div>

@@ -227,6 +227,7 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 .origin { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; }
 .origin[data-o="autonomous"] { color: var(--signal); }
 .origin[data-o="mcp"] { color: var(--inconc); }
+.origin[data-o="published"] { color: var(--support); }
 @media (max-width: 720px) {
   .nav { justify-content: flex-start; }
   .cf-row { grid-template-columns: 1fr 60px; }

@@ -1,4 +1,6 @@
 import "server-only";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { InvestigationReport } from "@/engine/types";
 import { signatureOf, type Signature } from "@/engine/memory";
 
@@ -20,6 +22,8 @@ export interface CaseSummary {
   stopReason: string;
   guard?: string;
   signature?: Signature;
+  /** Committed to the repository under docs/cases, not only in the live archive. */
+  published?: boolean;
 }
 
 const TTL = 60 * 60 * 24 * 30;
@@ -79,20 +83,48 @@ export async function saveCase(r: InvestigationReport, origin: CaseSummary["orig
   }
 }
 
+/**
+ * Published cases: reports committed to the repository under docs/cases/<id>.json.
+ * They survive restarts and redeploys, so case links in the README and the submission keep working
+ * on a host without a persistent store, and anyone can audit them from git history.
+ */
+const CASE_DIR = join(process.cwd(), "docs", "cases");
+
+async function publishedCase(id: string): Promise<{ report: InvestigationReport; summary: CaseSummary } | null> {
+  try {
+    const report = JSON.parse(await readFile(join(CASE_DIR, `${id}.json`), "utf8")) as InvestigationReport;
+    if (report?.id !== id) return null;
+    return { report, summary: summarize(report, "user") };
+  } catch {
+    return null;
+  }
+}
+
+async function publishedIds(): Promise<string[]> {
+  try {
+    return (await readdir(CASE_DIR)).filter((f) => /^PS-[A-Z0-9]{4,20}\.json$/.test(f)).map((f) => f.slice(0, -5));
+  } catch {
+    return [];
+  }
+}
+
 export async function getCase(id: string): Promise<{ report: InvestigationReport; summary: CaseSummary } | null> {
   if (!/^PS-[A-Z0-9]{4,20}$/.test(id)) return null;
   const raw = storeKind() === "redis" ? ((await redis(["GET", `case:${id}`])) as string | null) : (mem.cases.get(id) ?? null);
-  return raw ? JSON.parse(raw) : null;
+  return raw ? JSON.parse(raw) : publishedCase(id);
 }
 
 export async function listCases(limit = 50): Promise<CaseSummary[]> {
   const ids = storeKind() === "redis" ? ((await redis(["LRANGE", "cases", 0, limit - 1])) as string[]) : mem.list.slice(0, limit);
   const out: CaseSummary[] = [];
-  for (const id of ids) {
+  const seen = new Set<string>();
+  for (const id of [...ids, ...(await publishedIds())]) {
+    if (seen.has(id) || out.length >= limit) continue;
+    seen.add(id);
     const c = await getCase(id);
-    if (c) out.push(c.summary);
+    if (c) out.push({ ...c.summary, published: !ids.includes(id) || undefined });
   }
-  return out;
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Returns true if this pool was investigated autonomously within the cooldown, and marks it otherwise. */
