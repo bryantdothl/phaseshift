@@ -102,7 +102,7 @@ PHASESHIFT runs around the clock with no human input. When the server starts, it
 
 Alerts go to Telegram and/or Discord when configured. All cases, including autonomous ones, appear in the **case feed** at `/cases`, which also shows the scan state: when it last ran, what it found and when it runs next. `GET /api/status` returns the same state as JSON.
 
-How it stays up on a free host: Render's free plan sleeps after 15 idle minutes, which would pause the schedule. The `keepalive` workflow calls `/api/status` every 10 minutes (no data-source calls, no CoinGecko credits), so the server stays awake and the Actions tab doubles as an uptime log. `/api/cron/scan` remains as an optional external trigger with `CRON_SECRET`; a trigger that arrives within ten minutes of the last scan is ignored, so the two never investigate twice.
+How it stays up and current on a free host: Render's free plan sleeps after 15 idle minutes, which would pause the schedule. The `keepalive` workflow calls `/api/status` every 10 minutes (no data-source calls, no CoinGecko credits), so the server stays awake and the Actions tab doubles as an uptime log. `/api/cron/scan` remains as an optional external trigger with `CRON_SECRET`; a trigger that arrives within ten minutes of the last scan is ignored, so the two never investigate twice. The `deploy` workflow redeploys the server after every push to `main` that passes CI, through the host's deploy hook, and waits until `/api/status` answers.
 
 <a id="mcp"></a>
 

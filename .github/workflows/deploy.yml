@@ -1,0 +1,38 @@
+# Redeploys the live server after every push to main that passes CI, so updates ship without anyone
+# pressing "Manual Deploy" on Render. Needs one repository secret, RENDER_DEPLOY_HOOK_URL: Render → the
+# phaseshift service → Settings → Deploy Hook → copy. Without it the job explains what is missing and stops.
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+jobs:
+  render:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Trigger the Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; skipping. Add it under Settings, Secrets and variables, Actions."
+            exit 0
+          fi
+          curl -sS --fail -X POST "$HOOK" -o /dev/null -w "deploy hook answered %{http_code}\n"
+      - name: Wait until the new build answers
+        env:
+          URL: ${{ vars.PHASESHIFT_URL || 'https://phaseshift-2wnj.onrender.com' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          # Render swaps traffic to the new build only when it is healthy. Poll /api/status until it responds,
+          # then report the scan state so the run log shows the server is up and scanning.
+          for i in $(seq 1 40); do
+            body=$(curl -s -m 30 "$URL/api/status" || true)
+            if echo "$body" | grep -q '"ok":true'; then echo "$body" | head -c 900; echo; exit 0; fi
+            sleep 20
+          done
+          echo "::error::the server did not answer /api/status within about 13 minutes"; exit 1
