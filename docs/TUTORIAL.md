@@ -1,0 +1,180 @@
+# PHASESHIFT tutorial
+
+A walk through everything PHASESHIFT does, in the order a first-time user meets it. Every step works on the live site, https://phaseshift-2wnj.onrender.com, with nothing to install. Only step 8 (recording a verdict on Solana) needs a wallet, and only step 10 needs a CoinGecko key.
+
+PHASESHIFT is an entry in the CoinGecko × Superteam Long Tail Hackathon (December 2026), AI Agents track. It describes what the data supports; it is not financial advice.
+
+## Contents
+
+1. [Your first investigation](#1-your-first-investigation)
+2. [Reading a case in 30 seconds](#2-reading-a-case-in-30-seconds)
+3. [Every panel on a case page](#3-every-panel-on-a-case-page)
+4. [Let the agent pick: Discover](#4-let-the-agent-pick-discover)
+5. [Look back: Past time](#5-look-back-past-time)
+6. [Watch the market: Radar](#6-watch-the-market-radar)
+7. [It runs on its own: case feed and scan status](#7-it-runs-on-its-own-case-feed-and-scan-status)
+8. [Use it as a Solana Blink](#8-use-it-as-a-solana-blink)
+9. [Connect a trading agent or bot](#9-connect-a-trading-agent-or-bot)
+10. [Run it yourself](#10-run-it-yourself)
+11. [When something looks wrong](#11-when-something-looks-wrong)
+
+## 1. Your first investigation
+
+1. Open the home page. The latest finished case is already on screen, so you can read a real result before typing anything.
+2. In the card **01 Investigate a token**, press **Try it on a real token**. This investigates CALLOOOR, a PumpSwap token. To use your own, paste a Solana token mint or pool address into the bar at the top and press **Investigate**.
+3. Watch the stage rail fill in: DISCOVER, SCREEN, DETECT, RECONSTRUCT, INVESTIGATE, CONNECT, HYPOTHESIZE, FALSIFY, VALIDATE, REPORT, REMEMBER. The line under it shows each source call as it happens.
+4. A full investigation takes about 10 to 20 seconds and uses at most 40 source calls.
+
+What the agent did in that time:
+
+- found the pools of the token and picked the deepest one with at least $5,000 liquidity;
+- scored every 5-minute candle against the pool's own history and picked the most unusual move (robust z-score of 4 or more);
+- pulled the trades and liquidity events inside that move, the SOL price over the same window, the token's other pools, holder history, lifetime top traders and token info from CoinGecko;
+- read the mint account on Solana (mint and freeze authority, Token-2022 extensions), confirmed key transactions on-chain and traced who first funded the wallets that moved the price;
+- tested eight explanations against all of it and turned the result into a Trade Guard verdict.
+
+## 2. Reading a case in 30 seconds
+
+Above every case there is a row called **Read a case in 30 seconds**. Each numbered link jumps to one part:
+
+| Step | What you learn |
+|---|---|
+| 1 Verdict | the Trade Guard result and what a bot would do |
+| 2 In plain words | the key numbers explained without jargon |
+| 3 Explanations | the eight possible causes, each supported, ruled out or untestable |
+| 4 Evidence | how each observation connects to its source call and to the explanations |
+| 5 Sources | every CoinGecko and Solana call, in order, with its latency |
+
+The verdict box has four possible values:
+
+| Trade Guard | Meaning | A bot calling the guard gets |
+|---|---|---|
+| RED FLAGS | a live mint or freeze authority, a Token-2022 extension that lets the issuer take, freeze or block tokens, or a liquidity pull together with coordinated or insider selling | `block` |
+| CAUTION | at least one risk pattern is supported by the evidence, or an extension changes transfers (fee, hook, pause) | `review` |
+| INCOMPLETE | the run stopped early or could not test the risk patterns | `review` |
+| NO RED FLAGS FOUND | none of the risk patterns is supported and the on-chain checks passed; not a safety guarantee | `allow` |
+
+When a pool shows no unusual move, the case stops early with the reason "no anomaly", but the mint is still read on-chain first, so the verdict is never given without the authority check.
+
+## 3. Every panel on a case page
+
+| Panel | What it shows | What you can do |
+|---|---|---|
+| Case header | token, pool, event window, the anomalous candle, the move over the window, the verdict and the three lists (consistent with, ruled out, could not be tested) | **copy case link**, **reproduce** (re-run the same moment), **set tripwire** (re-check this token on every scan for 7 days and alert only if the verdict gets worse) |
+| Case brief | one sentence per finding; each sentence is an observation label | click a sentence to inspect it |
+| In plain words | the anomaly, the window move and the verdict in everyday language, plus a glossary of every term | open the glossary |
+| What happened next | the pool's price now against the end of the event window, and liquidity now against when the case was opened | appears once the case is 30 minutes old; it reports movement and does not grade the verdict |
+| Counterfactual replay | the net flow replayed through the pool's constant-product curve with and without the liquidity that was removed or added (a model, labelled as such) | click to see the inputs |
+| Event sequence | trades, liquidity events, candles and on-chain confirmations in time order; events whose order cannot be proven share a rank | click a row |
+| Evidence relationships | source call → observation → explanation | hover to trace, click a node |
+| Competing explanations | the eight explanations with the checks that support or contradict each, and whether the status holds with every threshold moved by ±25% | click an evidence chip |
+| Provenance | for the selected item: its value, method, the source calls behind it, and event, retrieval and processing times | follow the call |
+| Actors | the wallets that moved the price, their role (large buyer or seller, developer) and the first funder traced on-chain, with shared funders marked | click a wallet |
+| Data quality & limits | each check passed or warned (freshness, candle continuity, CoinGecko against on-chain agreement) and what the run could not see | |
+| Agent call log | every call in order: source name, provider, latency, purpose and endpoint | |
+| Case memory | earlier cases with the same evidence pattern | open a related case |
+| Export | **Export report (Markdown)** and **Export data (JSON + call log)** | download |
+
+## 4. Let the agent pick: Discover
+
+Press **Discover** (top bar or card 02) with an empty address. The agent takes the top four Solana pools on CoinGecko's 1-hour trending list (on-chain megafilter), checks their 5-minute history in parallel, skips pools that are too new or show no move above the threshold (it names them and says why), and investigates the first one that qualifies. It takes about 8 to 15 seconds.
+
+## 5. Look back: Past time
+
+Press **Past time**, pick a UTC date and time, then **Investigate**. The agent uses only data up to that moment and investigates the unusual move nearest to it. **Latest** switches back to live data. Every case also has **reproduce**, which re-runs its own moment.
+
+## 6. Watch the market: Radar
+
+Open **Radar** from the top menu or card 03. Every 2 minutes, around the clock, the server reads CoinGecko's on-chain megafilter for Solana and shows about 100 pools on three tabs:
+
+- **Moving now**: CoinGecko's 1-hour trending rank, pools with at least $20k liquidity and $50k 24h volume;
+- **Most volume**: highest 24h volume, at least $50k liquidity;
+- **New pools**: created in the last 24 hours, at least $10k liquidity and $20k 24h volume.
+
+Each row shows the price and its change over 5 minutes, 1 hour and 24 hours; volume over 24 hours and 1 hour and how many times the pool turned over; liquidity and how far a $1,000 buy would move the price (constant-product model, before fees); and the last hour's buys against sells. Flags mark what is unusual; hover a flag to read why it is there:
+
+| Flag | Raised when |
+|---|---|
+| ±X% in 5m | the price moved 10% or more in five minutes |
+| Xh old | the pool is under a day old |
+| $1k moves X% | a $1,000 buy would move the price 5% or more |
+| X% buys 1h | at least 80% of the last hour's trades went one way (20 trades or more) |
+| vol X× liquidity | 24h volume is ten times liquidity or more |
+| X traders | at least $50k of 24h volume came from fewer than 100 wallets |
+
+Use the search box, the sort menu and **only pools with flags** to narrow the list. The last column either starts a full investigation (**Investigate**) or shows the verdict of the pool's latest case. The radar shows activity, not quality.
+
+## 7. It runs on its own: case feed and scan status
+
+The strip **AUTONOMOUS SCAN ON** on the home page, the radar and the case feed shows the schedule: a scan every 15 minutes, alternating between discovery (investigate the most unusual new move) and tripwires (re-check tokens someone set a tripwire on). The **Case feed** lists every case with how it started: by a person, by another agent over MCP, by the schedule, or published in the repository. `GET /api/status` returns the same state as JSON, including the keep-warm pings that stop the free server from sleeping.
+
+## 8. Use it as a Solana Blink
+
+Open **Blink** from the top menu or card 04.
+
+1. Paste a token mint into the Blink card and press **Check before trading**. Nothing is signed; after about 10 to 20 seconds the card shows the token, the verdict, the bot action and the reasons.
+2. **Open the evidence** opens the full case page.
+3. **Record verdict on Solana** asks your wallet (Phantom, Solflare or Backpack) to sign one transaction with a single SPL Memo instruction: `PHASESHIFT <case> <verdict> <token> <case link>`. You pay the network fee only; no tokens move. After it confirms, the card links to the transaction on Solscan, a public record that you checked before trading.
+
+The same Action works in any Blink client from `solana-action:https://phaseshift-2wnj.onrender.com/api/actions/guard`.
+
+## 9. Connect a trading agent or bot
+
+The **For agents (MCP)** page lists the tools, their arguments, setup lines and a real response, generated from the running server.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/api/mcp
+```
+
+Then ask, for example: "Use phaseshift_trade_guard on A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump and tell me whether a bot should trade it."
+
+**Cursor** (`.cursor/mcp.json`)
+
+```json
+{ "mcpServers": { "phaseshift": { "url": "https://phaseshift-2wnj.onrender.com/api/mcp" } } }
+```
+
+**Any HTTP client: the pre-trade gate**
+
+```bash
+curl -s 'https://phaseshift-2wnj.onrender.com/api/guard?address=<token mint>'
+# with a swap quote, also checks the quote against the live market price
+curl -s 'https://phaseshift-2wnj.onrender.com/api/guard?address=<token mint>&side=buy&quotePrice=<USD per token>&sizeUsd=250'
+```
+
+The answer carries `verdict`, `reasons`, `evidence` and one `action`: `allow`, `review` or `block`. A bot should trade only on `allow`. A complete example is in [`examples/pre-trade-guard.ts`](../examples/pre-trade-guard.ts).
+
+Other endpoints: `POST /api/investigate` (full report, `?stream=1` for stage-by-stage progress), `GET /api/cases/<id>` (`?format=md` for Markdown), `GET /api/cases/<id>/followup`, `GET /api/radar`, `GET /api/fill-check`, `POST /api/tripwire`, `GET /api/status`, `GET /api/verify` (checks every data source the agent uses).
+
+## 10. Run it yourself
+
+Needs Node.js 20 or newer and a CoinGecko key on the Analyst plan or above.
+
+```bash
+git clone https://github.com/bryantdothl/phaseshift
+cd phaseshift
+npm install
+cp .env.example .env.local      # put your key in COINGECKO_API_KEY
+npm run dev                     # http://localhost:3000
+npm test                        # 114 tests, no network
+curl -s localhost:3000/api/verify   # checks every CoinGecko and Solana endpoint the agent uses, with your key
+```
+
+Every other setting has a working default; see the environment section of the [README](../README.md#environment-variables). Deployment to Render or Vercel is in [`DEPLOY.md`](DEPLOY.md).
+
+## 11. When something looks wrong
+
+| You see | Why | What to do |
+|---|---|---|
+| "Too many investigations; wait a minute." | the server allows 4 investigations per minute per connection | wait a minute |
+| "COINGECKO_API_KEY is not configured" | the server has no key (only on a self-hosted copy) | set the key and restart |
+| stopped: no anomaly | no 5-minute candle stood out against the pool's own history; often a very young or always-volatile pool | the verdict still reflects the on-chain mint check; try Discover or a pool with more history |
+| stopped: insufficient data | the pool has too little candle history or no pool with $5,000 liquidity | pick an older or deeper pool |
+| INCOMPLETE | the risk patterns could not be tested, or the run hit its time or call budget (usually a slow public Solana RPC) | press **reproduce**, or set `SOLANA_RPC_URL` to a faster provider on a self-hosted copy |
+| No "What happened next" panel | the case is less than 30 minutes old, so a comparison would be noise | check back later |
+| "Follow-up unavailable" | CoinGecko returned no recent candles or reserve for the pool | check back later |
+| Blink: "No Solana wallet found" | the browser has no wallet extension | install Phantom, Solflare or Backpack, or use another Blink client |
+
+Powered by [CoinGecko API](https://www.coingecko.com/en/api/). On-chain checks via Solana JSON-RPC.

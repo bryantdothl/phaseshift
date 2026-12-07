@@ -21,7 +21,7 @@ Mintseer was reviewed on 2026-12-07 for capability gaps only. Two gaps were clos
 | Unit of analysis is an **event**, not a token profile | detects the anomalous move first, then investigates that window | `agent.ts` DETECT |
 | **Time uncertainty** modelled explicitly | interval ordering; candle vs block timestamp; equal rank when unorderable | `timeline.ts` |
 | **Liquidity events and trades inside the event window** | LP removals and wallet flow measured only where the move happened | `agent.ts` INVESTIGATE |
-| **Competing explanations with contradiction** | five fixed hypotheses, each can be CONTRADICTED by data | `hypotheses.ts` |
+| **Competing explanations with contradiction** | eight fixed hypotheses, each can be CONTRADICTED by data | `hypotheses.ts` |
 | **Evidence graph with enforced provenance** | store rejects un-sourced observations and basis-less edges | `evidence.ts`, tests |
 | **Cross-source check** | CoinGecko timestamps and authority flags compared with Solana RPC | `agent.ts` step 6–7 |
 | **Replay** of a past moment | `at` parameter, reproducible windows, evidence fingerprint | `agent.ts`, `run.ts` |

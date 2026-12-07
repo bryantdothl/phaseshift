@@ -6,11 +6,28 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
-**Live:** https://phaseshift-2wnj.onrender.com · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp`
+**Live:** https://phaseshift-2wnj.onrender.com · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
+
+### Hackathon entry
+
+PHASESHIFT is an entry in the **CoinGecko × Superteam Long Tail Hackathon** (December 2026), track **[AI Agents with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/)**. Built from 1 December 2026 for this hackathon, with the complimentary CoinGecko Analyst API access given to registered builders. Submission deadline 15 December 2026, 23:59 UTC; winners announced 22 December 2026.
+
+How it answers each judging criterion of the track, with where to check it:
+
+| Criterion | What PHASESHIFT does | Check it |
+|---|---|---|
+| Usefulness for a specific user | a trader or trading bot asks "why did this Solana pool move, and should I trade it?" and gets allow, review or block with the evidence | home page → **Try it on a real token**; [`examples/pre-trade-guard.ts`](examples/pre-trade-guard.ts) |
+| CoinGecko data at work | every investigation is built from CoinGecko on-chain endpoints (megafilter, pools, OHLCV, trades, liquidity events, holders chart, top traders, token info, token price); every number links to the call that produced it | [How CoinGecko API is used](#how-coingecko-api-is-used); the **Agent call log** on any case |
+| Execution | live 24/7 with an autonomous scan every 15 minutes, a 2-minute market radar, 114 automated tests and CI; runs from this README with one key | [`/api/status`](https://phaseshift-2wnj.onrender.com/api/status); [Setup](#setup) |
+| Solana integration | mint and Token-2022 checks, transaction confirmations and wallet funding traced over Solana RPC; a Solana Action/Blink with an optional user-signed SPL Memo that records the verdict on-chain | [How Solana is used](#how-solana-is-used); [/blink](https://phaseshift-2wnj.onrender.com/blink) |
+| Design and demo | a start page that says what to press, a numbered guide through each case, plain-language explanations of every number | [Tutorial](docs/TUTORIAL.md) |
+| Track lens: acts on its own, grounded in data | scans, investigates and alerts without a person; refuses to state a cause the data cannot support | [case feed](https://phaseshift-2wnj.onrender.com/cases); [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) |
+
+Submission answers are kept in [`docs/SUBMISSION.md`](docs/SUBMISSION.md). PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
 
 ### Review it in six steps
 
-1. Open the [Radar](https://phaseshift-2wnj.onrender.com/radar): Solana pools moving right now, refreshed every 2 minutes, with plain flags. Press **Investigate** on any row, or go to the [live app](https://phaseshift-2wnj.onrender.com) and press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
+1. Open the [live app](https://phaseshift-2wnj.onrender.com): the four cards say what each button does. Then open the [Radar](https://phaseshift-2wnj.onrender.com/radar): Solana pools moving right now, refreshed every 2 minutes, with plain flags. Press **Investigate** on any row, or go to the [live app](https://phaseshift-2wnj.onrender.com) and press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
 2. Click a row in the event sequence, a node in the evidence graph or an evidence chip. The provenance panel shows the CoinGecko or Solana call behind it, with event, retrieval and processing times.
 3. Read the competing explanations. Each one lists the checks that support it, the checks that contradict it, and whether its status survives thresholds moved ±25%.
 4. Call it as another agent would. No install needed:
