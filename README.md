@@ -343,7 +343,11 @@ All code in this repository was written from 1 December 2026 onward for this hac
 
 ## Attribution
 
-Every number PHASESHIFT shows comes from CoinGecko's on-chain endpoints, so it follows the on-chain section of CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide): "Powered by [CoinGecko API](https://www.coingecko.com/en/api/)", placed next to the data (the agent call log of every case) and repeated in the footer, case feed, share cards, Markdown reports, alerts and every API/MCP response. On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+Every market number PHASESHIFT shows comes from CoinGecko API (the on-chain endpoints, plus Coin Insights as context), so it follows the on-chain section of CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide): "Powered by [CoinGecko API](https://www.coingecko.com/en/api/)", placed next to the data (the agent call log of every case) and repeated in the footer, case feed, share cards, Markdown reports, alerts and every API/MCP response. On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+
+## Author
+
+Built by Bryant ([github.com/bryantdothl](https://github.com/bryantdothl)), who designed, wrote and deployed PHASESHIFT for this hackathon. Questions and case disputes: open an issue in this repository.
 
 ## License
 

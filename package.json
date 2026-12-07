@@ -1,5 +1,6 @@
 {
   "name": "phaseshift",
+  "author": "Bryant (https://github.com/bryantdothl)",
   "version": "1.0.0",
   "private": true,
   "description": "Autonomous market-forensics agent for Solana long-tail pools, powered by CoinGecko API",
