@@ -38,7 +38,12 @@ a { color: var(--signal); }
 .mark b i { font-style: normal; color: var(--signal); }
 .mark span { color: var(--ink-3); font-size: 12px; }
 
-.query { flex: 1; display: flex; gap: 8px; }
+.query { flex: 1; display: flex; gap: 8px; min-width: 0; }
+/* below a wide desktop the search row gets its own line so Discover and the time toggle never spill off screen */
+@media (max-width: 1240px) {
+  .top { flex-wrap: wrap; row-gap: 12px; }
+  .query { flex: 1 1 100%; order: 3; }
+}
 .query input {
   flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r);
   padding: 10px 12px; font-family: var(--mono); font-size: 13px;
@@ -222,7 +227,7 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 .cf-bar { height: 100%; border-radius: 3px; animation: grow 0.8s ease-out both; transform-origin: left; }
 .shared { color: var(--signal); }
 .feed { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
-.feed a.item { display: grid; grid-template-columns: 120px 1fr 110px; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
+.feed a.item { display: grid; grid-template-columns: 150px 1fr 110px; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
 .feed a.item:hover { border-color: var(--line-strong); }
 .origin { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; }
 .origin[data-o="autonomous"] { color: var(--signal); }

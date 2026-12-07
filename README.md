@@ -54,7 +54,7 @@ PHASESHIFT does the investigation and, just as important, says what the data **d
 DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → HYPOTHESIZE → FALSIFY → VALIDATE → REPORT
 ```
 
-1. **Discover / screen**: resolves the input as a token or pool (or picks the pool with the largest 1h move from CoinGecko's megafilter), then selects the deepest pool with at least $5k liquidity.
+1. **Discover / screen**: resolves the input as a token or pool (or, with no input, shortlists the four pools with the largest 1h move from CoinGecko's megafilter, pulls their 5-minute candles in parallel and takes the first one that has enough history and a move above the robust z threshold; pools it passes over are named in the report with the reason), then selects the deepest pool with at least $5k liquidity.
 2. **Detect**: scores 5-minute log returns and volume against each pool's own trailing baseline with robust z-scores (median/MAD), so a thin pool is judged against itself. CUSUM estimates when the shift began.
 3. **Reconstruct**: anchors an event window (2h before, 1h after) and orders everything by **time intervals**: a candle covers 5 minutes, a block timestamp is exact. Two events that the data cannot order are shown at the same rank instead of being forced into a sequence.
 4. **Investigate**: chooses its next calls from what it has found: trades inside the window, liquidity adds/removes, the token's other pools, a SOL benchmark, holder history, token authorities. It works within a fixed call and time budget and stops early if a source is unavailable.

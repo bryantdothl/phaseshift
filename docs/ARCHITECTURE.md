@@ -29,7 +29,7 @@ api/tripwire                         set / list tripwires (25 max, 7-day expiry)
 
 | Stage | Input | Output | On failure |
 |---|---|---|---|
-| DISCOVER | address, or nothing (autonomous) | token, pool list | invalid input / no pools / all recently scanned → stop |
+| DISCOVER | address, or nothing (autonomous) | token, pool list; with no input a shortlist of 4 movers screened in parallel for candle history and a real anomaly | invalid input / no pools / all recently scanned → stop |
 | SCREEN | pools | primary pool (≥ $5k liquidity) | none usable → stop (insufficient data) |
 | DETECT | 5m candles (up to `at` in replay) | anomaly, CUSUM onset, window | < 26 candles → stop; no anomaly → stop (evidence sufficient) |
 | RECONSTRUCT | window | interval model | n/a |
