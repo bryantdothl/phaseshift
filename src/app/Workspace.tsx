@@ -1095,7 +1095,7 @@ function CoinContext({ report }: { report: InvestigationReport }) {
   const ctx = report.context;
   if (!ctx) return null;
   const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
-  const range = report.window ? `${day(report.window.start - 86400)} to ${day(report.window.end + 86400)}` : "the days around the move";
+  const range = report.window ? `${day(report.window.start - 86400)} to ${day(report.window.end)}` : "the days around the move";
   const tokenChecked = ctx.checked.find((c) => c.scope === "token");
   /** Where the note sits against the event window: only notes from before or during the move could bear on why it happened. */
   const timing = (iso: string) => {

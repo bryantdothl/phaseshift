@@ -65,7 +65,7 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 | Case brief | one sentence per finding; each sentence is an observation label | click a sentence to inspect it |
 | In plain words | the anomaly, the window move and the verdict in everyday language, plus a glossary of every term | open the glossary |
 | What happened next | the pool's price now against the end of the event window, and liquidity now against when the case was opened | appears once the case is 30 minutes old; it reports movement and does not grade the verdict |
-| CoinGecko Coin Insights around the move | CoinGecko's AI-written notes for Solana and, when the token has a coin page, for that coin, from the day before to the day after the move, each marked before, during or after the move | context only: the explanation tests and the verdict never read it |
+| CoinGecko Coin Insights around the move | CoinGecko's AI-written notes for Solana and, when the token has a coin page, for that coin, from the day before the move to the day it ended, notes written before or during the move first, each marked before, during or after the move | context only: the explanation tests and the verdict never read it |
 | Counterfactual replay | the net flow replayed through the pool's constant-product curve with and without the liquidity that was removed or added (a model, labelled as such) | click to see the inputs |
 | Event sequence | trades, liquidity events, candles and on-chain confirmations in time order; events whose order cannot be proven share a rank | click a row |
 | Evidence relationships | source call → observation → explanation | hover to trace, click a node |

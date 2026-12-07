@@ -471,7 +471,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     const preTopHolders = token && market.topHolders ? early(market.topHolders(token, "Largest current holders, to see whether they moved the price and how concentrated supply is")) : null;
     // Context only: CoinGecko's AI-written Coin Insights for Solana in the days around the move. Never an input to the tests.
     const dayOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
-    const insightRange = { from: dayOf(wStart - 86400), to: dayOf(wEnd + 86400) };
+    const insightRange = { from: dayOf(wStart - 86400), to: dayOf(wEnd) };
     const preSolInsights = market.insights
       ? early(market.insights({ coinId: "solana", ...insightRange }, "CoinGecko Coin Insights on Solana around the move (context, not evidence)"))
       : null;
@@ -1004,7 +1004,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       const id = coinId ?? "";
       context ??= { insights: [], checked: [] };
       context.checked.push({ scope, coinId: id, callId: r.call.id, ok: r.call.ok });
-      for (const it of (r.data ?? []).slice(0, scope === "token" ? 5 : 3)) {
+      // Notes from before or during the move come first: a note written after it cannot be why it happened.
+      const late = (iso: string) => Date.parse(iso) / 1000 > wEnd;
+      const ranked = [...(r.data ?? [])].sort((a, b) => Number(late(a.postedAt)) - Number(late(b.postedAt)) || b.postedAt.localeCompare(a.postedAt));
+      for (const it of ranked.slice(0, scope === "token" ? 5 : 3)) {
         context.insights.push({ scope, coinId: id, callId: r.call.id, ...it });
       }
     }
@@ -1261,7 +1264,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         (!window || (o.time.end >= window.start - 3600 && o.time.start <= window.end + 3600)),
     ),
   );
-  if (context) context.insights.sort((x, y) => y.postedAt.localeCompare(x.postedAt));
+  if (context && window) {
+    const late = (iso: string) => Date.parse(iso) / 1000 > window.end;
+    context.insights.sort((x, y) => Number(late(x.postedAt)) - Number(late(y.postedAt)) || y.postedAt.localeCompare(x.postedAt));
+  }
   return {
     context,
     id: `PS-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 36 ** 3).toString(36).toUpperCase().padStart(3, "0")}`,
