@@ -24,7 +24,7 @@ const SUBMIT: [string, string, string, string][] = [
 
 const RULES: [string, string, string][] = [
   ["Built during the hackathon", "all code written from 1 December 2026; no earlier project", `${GH}#built-during-the-hackathon`],
-  ["CoinGecko data is core", "12 CoinGecko on-chain endpoints plus the WebSocket; nothing works without them", `${GH}#how-coingecko-api-is-used`],
+  ["CoinGecko data is core", "12 CoinGecko on-chain endpoints, Coin Insights and the price WebSocket; nothing works without them", `${GH}#how-coingecko-api-is-used`],
   ["Uses Solana", "on-chain reads of mint, transactions and wallets; a Blink; a user-signed memo", "/blink"],
   ["Never commit API keys", "full git history scanned; GitHub secret scanning and push protection on", `${GH}/blob/main/SECURITY.md`],
   ["No fabricated results", "every number links to the API call that produced it", CASE],
@@ -33,8 +33,8 @@ const RULES: [string, string, string][] = [
 ];
 
 const CRITERIA: [string, string, string, string][] = [
-  ["Usefulness", "A trader or a trading bot asks, before acting, why a Solana pool moved and whether to trade it. It gets allow, review or block with the reasons.", "Home → Try it on a real token", "/"],
-  ["CoinGecko data at work", "Trades, liquidity events, candles, holders, top holders, top traders, token info, prices and new pools drive every step; the call log of each case lists them.", "Sources on any case", `${CASE}#read-sources`],
+  ["Usefulness", "A trader or a trading bot asks, before acting, why a Solana pool moved and whether to trade it. It gets allow, review or block with the reasons.", "Home → Try it on …, moving now", "/"],
+  ["CoinGecko data at work", "Trades, liquidity events, candles, holders, top holders, top traders, token info, prices and new pools drive every step, with CoinGecko Coin Insights as context; the call log of each case lists them.", "Sources on any case", `${CASE}#read-sources`],
   ["Execution", "Works end to end, live, around the clock; the automated test suite runs in CI; a judge can run it from the README with one key, or run the three examples with none.", "examples/", `${GH}/blob/main/examples/README.md`],
   ["Solana integration", "Mint and Token-2022 checks, transaction confirmations and wallet funding read from Solana; a Solana Action / Blink; an SPL Memo signed by the user's own wallet.", "Blink", "/blink"],
   ["Design and demo", "Start cards that say what to press, a five-step guide through every case, plain-language panels, live prices.", "Tutorial", `${GH}/blob/main/docs/TUTORIAL.md`],
