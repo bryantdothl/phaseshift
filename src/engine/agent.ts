@@ -367,6 +367,41 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     let flowObsId: string | null = null;
     const pre = candles.filter((c) => c.t < wStart);
 
+    // Every call below that does not depend on another one starts now and runs in parallel; each step awaits its own
+    // result where it used to make the call. The evidence and the order of reasoning are unchanged, only the waiting is.
+    // A rejected prefetch is observed here so it never surfaces as an unhandled rejection; the await below rethrows it.
+    const early = <T,>(p: Promise<T>): Promise<T> => {
+      p.catch(() => undefined);
+      return p;
+    };
+    const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+    const venueCandidates = pools
+      .filter((p) => p.address !== primary!.address && (p.reserveUsd ?? 0) >= 5_000 && (p.volumeUsd.h24 ?? 0) > 0)
+      .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
+      .slice(0, 2);
+    const preLiq = early(market.poolLiquidityEvents(primary.address, "Liquidity adds/removes to test whether LPs moved around the event", 4));
+    const preVenue = venueCandidates.map((cand) =>
+      early(market.poolOhlcv(cand.address, "minute", 5, 300, `Compare the same window on ${cand.name} (${cand.dexId ?? "other DEX"})`, wEnd)),
+    );
+    const preSolPools = token !== WSOL ? early(market.tokenPools(WSOL, "Find the deepest SOL pool as a market benchmark")) : null;
+    const benchPick = (sp: Awaited<NonNullable<typeof preSolPools>>) =>
+      (sp.data ?? [])
+        .filter((p) => STABLES.has(p.baseTokenAddress ?? "") || STABLES.has(p.quoteTokenAddress ?? ""))
+        .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
+        .slice(0, 2);
+    const preBench0 = preSolPools
+      ? early(
+          preSolPools.then((sp) => {
+            const b0 = benchPick(sp)[0];
+            return b0 ? market.poolOhlcv(b0.address, "minute", 5, 300, `SOL benchmark over the same window (${b0.name})`, wEnd) : null;
+          }),
+        )
+      : null;
+    const preHolders = token && realNow - wStart <= 7 * 86400 ? early(market.holdersChart(token, "Holder count around the window")) : null;
+    const preInfo = token ? early(market.tokenInfo(token, "Token metadata and authority flags")) : null;
+    const preMint = token && chain ? early(chain.mintAccount(token, "Read mint account on-chain to verify authorities independently")) : null;
+    const preTop = token ? early(market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price")) : null;
+
     // 1. Trades in window: who was on the moving side?
     const tr = await market.poolTradesRange(primary.address, wStart, wEnd, "Trades inside the event window to measure who moved the price");
     track(tr);
@@ -466,7 +501,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     }
 
     // 2. Liquidity events: did LPs leave before or during the move?
-    const le = await market.poolLiquidityEvents(primary.address, "Liquidity adds/removes to test whether LPs moved around the event", 4);
+    const le = await preLiq;
     track(le);
     let lpEvents: LiquidityEvent[] = [];
     if (!le.data) {
@@ -590,15 +625,12 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 3. Cross-venue: did other pools of the token move too?
     // Candidates need liquidity and recent trading: a graduated launchpad curve keeps a reserve figure but no candles.
-    const venueCandidates = pools
-      .filter((p) => p.address !== primary!.address && (p.reserveUsd ?? 0) >= 5_000 && (p.volumeUsd.h24 ?? 0) > 0)
-      .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
-      .slice(0, 2);
+    // Both candidates were requested in parallel above.
     let secondary: (typeof pools)[number] | undefined;
     let so: Awaited<ReturnType<typeof market.poolOhlcv>> | undefined;
     let sr: number | null = null;
-    for (const cand of venueCandidates) {
-      const r = await market.poolOhlcv(cand.address, "minute", 5, 300, `Compare the same window on ${cand.name} (${cand.dexId ?? "other DEX"})`, wEnd);
+    for (const [ci, cand] of venueCandidates.entries()) {
+      const r = await preVenue[ci]!;
       track(r);
       const ret = r.data ? cumulativeReturn(r.data, wStart, wEnd) : null;
       secondary = cand;
@@ -634,17 +666,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 4. Benchmark: was this the whole market?
     if (token !== WSOL) {
-      const sp = await market.tokenPools(WSOL, "Find the deepest SOL pool as a market benchmark");
+      const sp = await preSolPools!;
       track(sp);
       // SOL priced against a USD stablecoin, most traded first. Reserve alone can point at a pool that barely trades.
-      const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
-      const benchCandidates = (sp.data ?? [])
-        .filter((p) => STABLES.has(p.baseTokenAddress ?? "") || STABLES.has(p.quoteTokenAddress ?? ""))
-        .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
-        .slice(0, 2);
+      const benchCandidates = benchPick(sp);
       if (!benchCandidates.length) note("No SOL / USD stablecoin pool found; market benchmark skipped");
-      for (const bench of benchCandidates) {
-        const bo = await market.poolOhlcv(bench.address, "minute", 5, 300, `SOL benchmark over the same window (${bench.name})`, wEnd);
+      for (const [bi, bench] of benchCandidates.entries()) {
+        const first = bi === 0 ? await preBench0 : null;
+        const bo = first ?? (await market.poolOhlcv(bench.address, "minute", 5, 300, `SOL benchmark over the same window (${bench.name})`, wEnd));
         track(bo);
         const br = bo.data ? cumulativeReturn(bo.data, wStart, wEnd) : null;
         if (br === null) {
@@ -672,7 +701,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 5. Holders: did the holder base change across the window? (Only meaningful if the window is recent.)
     if (token && realNow - wStart <= 7 * 86400) {
-      const hc = await market.holdersChart(token, "Holder count around the window");
+      const hc = await preHolders!;
       track(hc);
       const pts = hc.data ?? [];
       const before = [...pts].filter((p) => p.ts <= wStart).at(-1);
@@ -699,7 +728,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 6. Token security context: CoinGecko view, independently checked on-chain.
     if (token) {
-      const ti = await market.tokenInfo(token, "Token metadata and authority flags");
+      const ti = await preInfo!;
       track(ti);
       if (ti.data) {
         target.symbol = ti.data.symbol || target.symbol;
@@ -747,7 +776,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         }
       }
       if (chain) {
-        const mint = await chain.mintAccount(token, "Read mint account on-chain to verify authorities independently");
+        const mint = await preMint!;
         track(mint);
         if (mint.data) {
           const o = store.addObservation({
@@ -813,7 +842,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         });
         findings.developerActed = { value: acted ? 1 : 0, obsId: o.id };
       }
-      const tt = await market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price");
+      const tt = await preTop!;
       track(tt);
       if (tt.data && tt.data.length) {
         const profitable = new Set(tt.data.filter((t) => (t.realizedPnlUsd ?? 0) > 0).map((t) => t.address));
@@ -846,15 +875,16 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       const top = [...vol.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
       const origins: WalletOrigin[] = [];
       const originObs: string[] = [];
-      let traced = 0;
-      for (const w of top) {
-        if (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 8_000) {
-          note(`Funding trace stopped after ${traced} of ${top.length} wallets to keep time for the explanation tests (slow RPC)`);
-          limitations.push(`Funding ancestry traced for ${traced} of ${top.length} top wallets; the Solana RPC was too slow to finish within the time budget.`);
-          break;
-        }
-        traced++;
-        const r = await chain.walletOrigin(w, `Trace who first funded top ${side} wallet ${w.slice(0, 4)}…`);
+      // All wallets are traced at once; results are read back in volume order so the report is deterministic.
+      const canTrace = !deps.remainingMs || deps.remainingMs() >= RESERVE_FOR_TESTS_MS + 8_000;
+      if (!canTrace) {
+        note(`Funding trace skipped to keep time for the explanation tests (slow data sources)`);
+        limitations.push(`Funding ancestry traced for 0 of ${top.length} top wallets; earlier calls used the time budget.`);
+      }
+      const traces = canTrace ? top.map((w) => early(chain.walletOrigin(w, `Trace who first funded top ${side} wallet ${w.slice(0, 4)}…`))) : [];
+      for (const [wi, w] of top.entries()) {
+        if (!traces[wi]) break;
+        const r = await traces[wi]!;
         track(r);
         if (!r.data) continue;
         origins.push(r.data);
@@ -928,14 +958,19 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       let agreeCount = 0;
       let checked = 0;
       const lookupErrors: string[] = [];
-      for (const k of key) {
+      const lookups = key.map((k) => {
+        const sig = String(k.details?.txHash ?? "");
+        if (!sig || (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 4_000)) return null;
+        return early(chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`));
+      });
+      for (const [ki, k] of key.entries()) {
         const sig = String(k.details?.txHash ?? "");
         if (!sig) continue;
-        if (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 4_000) {
+        if (!lookups[ki]) {
           lookupErrors.push("skipped to keep time for the explanation tests");
           continue;
         }
-        const cf = await chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`);
+        const cf = await lookups[ki]!;
         track(cf);
         if (!cf.data || cf.data.blockTime === null) lookupErrors.push(cf.call.error ?? "no block time returned");
         if (cf.data && cf.data.blockTime !== null) {

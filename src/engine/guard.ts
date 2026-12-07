@@ -17,8 +17,8 @@ export interface GuardResult {
 }
 
 export const GUARD_RULES =
-  "RED_FLAGS if on-chain mint or freeze authority is live, a Token-2022 extension lets the issuer take, freeze or block holders' tokens (permanent delegate, frozen default state, paused, non-transferable), or Liquidity withdrawal is SUPPORTED together with Coordinated actors or Insider exit. " +
-  "CAUTION if any of Liquidity withdrawal, Coordinated actors, Insider exit, Concentrated wallet flow or Inflated activity is SUPPORTED, or a Token-2022 extension changes transfers (fee, hook, pausable, closable mint). " +
+  "RED_FLAGS if on-chain mint or freeze authority is live, a Token-2022 extension lets the issuer take, freeze or block holders' tokens (permanent delegate, frozen default state, paused, non-transferable), or the liquidity explanation (H-LIQ: withdrawal on a drop, injection on a rise) is SUPPORTED together with Coordinated actors or Insider exit. " +
+  "CAUTION if any of the liquidity explanation, Coordinated actors, Insider exit, Concentrated wallet flow or Inflated activity is SUPPORTED, or a Token-2022 extension changes transfers (fee, hook, pausable, closable mint). " +
   "INCOMPLETE if the investigation stopped early or could not test those explanations. Otherwise NO_RED_FLAGS_FOUND.";
 
 const RISKY = ["H-LIQ", "H-CRD", "H-INS", "H-CON", "H-WSH"] as const;
@@ -44,7 +44,7 @@ export function evaluateGuard(r: Pick<InvestigationReport, "hypotheses" | "obser
   }
   const pull = sup("H-LIQ") && (sup("H-CRD") || sup("H-INS"));
   if (pull) {
-    reasons.push(`Liquidity withdrawal together with ${[sup("H-CRD") ? "coordinated actors" : "", sup("H-INS") ? "insider exit" : ""].filter(Boolean).join(" and ")}`);
+    reasons.push(`${h.get("H-LIQ")?.title ?? "Liquidity change"} together with ${[sup("H-CRD") ? "coordinated actors" : "", sup("H-INS") ? "insider exit" : ""].filter(Boolean).join(" and ")}`);
     evidence.push("H-LIQ", ...(sup("H-CRD") ? ["H-CRD"] : []), ...(sup("H-INS") ? ["H-INS"] : []));
   }
   if (authLive || pull || extRed.length) return { verdict: "RED_FLAGS", reasons, evidence, rules: GUARD_RULES };

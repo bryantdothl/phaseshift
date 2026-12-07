@@ -118,9 +118,7 @@ export default function Workspace({ initial, featured }: { initial?: Investigati
         <nav className="nav">
           <a href="/">Investigate</a>
           <a href="/cases">Case feed</a>
-          <a href="https://github.com/bryantdothl/phaseshift#mcp" target="_blank" rel="noreferrer">
-            MCP
-          </a>
+          <a href="/mcp">For agents (MCP)</a>
         </nav>
         <form
           className="query"
@@ -276,6 +274,80 @@ function Intro() {
   );
 }
 
+const GUARD_PLAIN: Record<string, string> = {
+  RED_FLAGS: "Red flags: an on-chain control or a liquidity move together with coordinated or insider activity. A bot calling the guard gets action = block.",
+  CAUTION: "Caution: at least one risk pattern is supported by the evidence. A bot gets action = review.",
+  INCOMPLETE: "Incomplete: the run stopped early or could not test the risk patterns, so no clean result. A bot gets action = review.",
+  NO_RED_FLAGS_FOUND: "No red flags found in this move. That is not a safety guarantee. A bot gets action = allow, unless a quote check says otherwise.",
+};
+
+/** Plain-language reading of the key numbers, built only from this report's own observations. */
+function PlainReading({ report }: { report: InvestigationReport }) {
+  const anom = report.observations.find((o) => o.kind === "price_anomaly");
+  const ret = report.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
+  const z = anom ? Number(/robust z (-?[\d.]+)/.exec(anom.label)?.[1]) : NaN;
+  const base = anom ? Number(/trailing (\d+) candles/.exec(anom.method ?? "")?.[1]) : NaN;
+  const pct = (v: unknown) => (typeof v === "number" ? `${((Math.exp(v) - 1) * 100).toFixed(1)}%` : "n/a");
+  const count = (st: HypothesisResult["status"]) => report.hypotheses.filter((h) => h.status === st).length;
+  const lines: string[] = [];
+  if (anom && Number.isFinite(z)) {
+    lines.push(
+      `The most unusual 5-minute candle moved ${/return (-?[\d.]+%)/.exec(anom.label)?.[1] ?? "an unusual amount"}. Its robust z-score of ${z.toFixed(1)} means it sat ${Math.abs(z).toFixed(1)} typical deviations away from this pool's usual 5-minute change${Number.isFinite(base) ? ` over its previous ${base} candles` : ""}; PHASESHIFT treats 4 or more as unusual.`,
+    );
+  } else if (report.hypotheses.length === 0) {
+    lines.push("No 5-minute candle in the recent history was unusual enough (robust z-score of 4 or more) to investigate.");
+  }
+  if (ret && report.window) lines.push(`Across the event window, ${fmtDate(report.window.start)} to ${fmtDate(report.window.end)}, the pool moved ${pct(ret.value)} in total.`);
+  if (report.hypotheses.length) {
+    lines.push(
+      `Of the eight explanations, ${count("SUPPORTED")} are supported by the data, ${count("CONTRADICTED")} are ruled out, ${count("INCONCLUSIVE")} have evidence both ways and ${count("INSUFFICIENT_DATA")} could not be tested with the data available.`,
+    );
+  }
+  if (report.guard) lines.push(GUARD_PLAIN[report.guard.verdict] ?? "");
+  return (
+    <section className="panel plain-reading">
+      <header>
+        <h2>In plain words</h2>
+        <small>what the numbers above mean</small>
+      </header>
+      <div className="body">
+        {lines.filter(Boolean).map((l, i) => (
+          <p key={i}>{l}</p>
+        ))}
+        <details className="glossary">
+          <summary>How to read every label in this report</summary>
+          <dl>
+            <dt>Robust z-score</dt>
+            <dd>How far a 5-minute price change sits from the pool's own normal, measured with the median and the median absolute deviation so one earlier spike cannot hide the next. 4 or more is flagged.</dd>
+            <dt>Event window</dt>
+            <dd>From two hours before the move started (or before the unusual candle) to one hour after it. Trades, liquidity and wallets are examined only inside it.</dd>
+            <dt>C016, O023, H-WSH</dt>
+            <dd>C = a source call to CoinGecko or Solana RPC. O = an observation built from calls. H = one of the eight explanations. Click any of them to see where it came from.</dd>
+            <dt>Observed, computed, inferred</dt>
+            <dd>Observed values are read straight from a response. Computed values are arithmetic on observed ones, with the method shown. Inferred values are interpretations and list the observations they rest on.</dd>
+            <dt>Supported, contradicted, inconclusive, insufficient data</dt>
+            <dd>Supported: at least one check agrees and none disagrees. Contradicted: at least one check disagrees and none agrees. Inconclusive: checks point both ways. Insufficient data: no check could give an answer with the data available. None of these is proof of cause.</dd>
+            <dt>Stable, sensitive</dt>
+            <dd>Every explanation is re-tested with all thresholds 25% stricter and 25% looser. Stable means the status did not change; sensitive means it did, so treat it as borderline.</dd>
+            <dt>Live, historical, cached</dt>
+            <dd>Live: retrieved just now. Historical: a replay of a past moment. Cached: an archived case, with the values as they were when retrieved.</dd>
+            <dt>Counterfactual replay</dt>
+            <dd>The window's net buying or selling is pushed through the pool's constant-product curve twice, with and without the liquidity changes. The ratio shows how much liquidity changes amplified the move. It is a model, not an observation.</dd>
+            <dt>Round-trip volume</dt>
+            <dd>The share of window volume that wallets traded back: for each wallet, twice the smaller of what it bought and what it sold, summed and divided by all volume. High values mean activity looks bigger than real demand.</dd>
+            <dt>Shared blocks</dt>
+            <dd>The share of the moving side's volume that landed in Solana blocks where two or more different wallets traded. Weak on its own; stronger together with a shared funder or fresh wallets.</dd>
+            <dt>Top-3 share, HHI</dt>
+            <dd>How concentrated the moving side was: the share of volume from the three largest wallets, and the Herfindahl index (0 = spread out, 1 = one wallet).</dd>
+            <dt>Data quality: pass, warn</dt>
+            <dd>Checks on the data itself, such as candle gaps, trade coverage and whether CoinGecko and the chain agree. A warning limits what a result can claim; it is never hidden.</dd>
+          </dl>
+        </details>
+      </div>
+    </section>
+  );
+}
+
 function LabelBadge({ l }: { l: DataLabel }) {
   return (
     <span className="dlabel" data-l={l}>
@@ -357,6 +429,8 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           </div>
         </section>
       )}
+
+      <PlainReading report={report} />
 
       <div className="grid">
         <div className="col">
@@ -452,6 +526,28 @@ function Timeline({ report, obs, selected, onSelect }: { report: InvestigationRe
   );
 }
 
+/** A short, human name for a source call: what was asked, not the raw URL. */
+function sourceName(c: SourceCall): string {
+  const e = c.endpoint.split("?")[0]!;
+  if (c.provider !== "coingecko") {
+    if (e.includes("getAccountInfo")) return "Mint account";
+    if (e.includes("getSignaturesForAddress")) return "Wallet history";
+    if (e.includes("getTransaction")) return "Transaction";
+    return "Solana RPC";
+  }
+  if (e.includes("/megafilter")) return "Pool discovery";
+  if (e.includes("/trades/range")) return "Trades in window";
+  if (e.includes("/liquidity_events")) return "Liquidity events";
+  if (e.includes("/holders_chart")) return "Holder history";
+  if (e.includes("/top_traders")) return "Top traders";
+  if (e.includes("/token_price")) return "Live token price";
+  if (e.endsWith("/info")) return "Token info";
+  if (e.includes("/ohlcv/")) return /SOL benchmark/.test(c.purpose) ? "SOL / USD candles" : /Compare the same window/.test(c.purpose) ? "Other pool candles" : "5-minute candles";
+  if (/\/tokens\/[^/]+\/pools$/.test(e)) return /benchmark/.test(c.purpose) ? "SOL pools" : "Token pools";
+  if (/\/pools\/[^/]+$/.test(e)) return "Pool details";
+  return e.split("/").slice(-2).join("/");
+}
+
 function EvidenceGraph({ report, obs, selected, onSelect }: { report: InvestigationReport; obs: Map<string, Observation>; selected: string | null; onSelect: (id: string) => void }) {
   const [hover, setHover] = useState<string | null>(null);
   const hypIds = report.hypotheses.map((h) => h.id);
@@ -468,11 +564,11 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
       </section>
     );
   }
-  const W = 820;
+  const W = 900;
   const nodeH = 34;
   const gap = 8;
-  const cols = [20, 300, 600];
-  const colW = [200, 230, 200];
+  const cols = [16, 236, 672];
+  const colW = [176, 372, 212];
   const top = 30;
   const pos = new Map<string, { x: number; y: number; w: number }>();
   callIds.forEach((id, i) => pos.set(id, { x: cols[0]!, y: top + i * (nodeH + gap), w: colW[0]! }));
@@ -503,8 +599,9 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
           {kind}
         </text>
         <text x={p.x + 8} y={p.y + 27}>
-          {label.length > 32 ? label.slice(0, 31) + "…" : label}
+          {label.length > Math.floor((p.w - 16) / 6.1) ? label.slice(0, Math.floor((p.w - 16) / 6.1) - 1) + "…" : label}
         </text>
+        <title>{`${kind} ${sub ?? ""}\n${label}`}</title>
         {sub && (
           <text className="k" x={p.x + p.w - 8} y={p.y + 13} textAnchor="end">
             {sub}
@@ -533,7 +630,7 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
           ))}
         {callIds.map((id) => {
           const c = callById.get(id)!;
-          return node(id, c.provider === "coingecko" ? "COINGECKO" : "SOLANA RPC", c.endpoint.split("?")[0]!.split("/").slice(-2).join("/"), id);
+          return node(id, c.provider === "coingecko" ? "COINGECKO" : "SOLANA RPC", sourceName(c), id);
         })}
         {obsIds.map((id) => {
           const o = obs.get(id)!;
@@ -748,7 +845,15 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
                   {c.httpStatus ?? "ERR"}
                 </td>
                 <td>
-                  <div>{c.purpose}</div>
+                  <div>
+                    <b>{sourceName(c)}</b>
+                    <span className="dim mono" style={{ fontSize: 10.5 }}>
+                      {" "}
+                      · {c.provider === "coingecko" ? "CoinGecko" : "Solana RPC"}
+                      {typeof c.latencyMs === "number" ? ` · ${c.latencyMs} ms` : ""}
+                    </span>
+                  </div>
+                  <div className="dim">{c.purpose}</div>
                   <div className="mono dim" style={{ fontSize: 10.5 }}>
                     {c.endpoint}
                   </div>
@@ -774,11 +879,11 @@ function Export({ report, archived }: { report: InvestigationReport; archived: b
     URL.revokeObjectURL(url);
   }
   return (
-    <div style={{ display: "flex", gap: 8 }}>
-      <button className="btn" style={{ flex: 1 }} onClick={() => download("md")}>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <button className="btn" style={{ flex: "1 1 200px", whiteSpace: "normal" }} onClick={() => download("md")}>
         Export report (Markdown)
       </button>
-      <button className="btn" style={{ flex: 1 }} onClick={() => download("json")}>
+      <button className="btn" style={{ flex: "1 1 200px", whiteSpace: "normal" }} onClick={() => download("json")}>
         Export data (JSON + call log)
       </button>
     </div>

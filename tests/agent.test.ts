@@ -187,17 +187,32 @@ describe("investigate() venue and benchmark selection", () => {
 describe("investigate() under a slow chain source", () => {
   it("stops optional wallet tracing and still tests every explanation", async () => {
     const { market, chain } = makeFake();
-    let left = 50_000;
-    const slowChain = {
-      ...chain!,
-      walletOrigin: async (w: string, purpose: string) => {
-        left -= 20_000;
-        return chain!.walletOrigin(w, purpose);
-      },
-    };
+    const left = 15_000; // less than the time kept back for the tests plus one RPC round
+    const slowChain = { ...chain! };
     const r = await investigate({ address: TOKEN }, { market, chain: slowChain, store: new EvidenceStore(), now: () => NOW, remainingMs: () => left });
     expect(r.hypotheses).toHaveLength(8);
-    expect(r.limitations.join(" ")).toMatch(/Funding ancestry traced for \d of \d/);
+    expect(r.limitations.join(" ")).toMatch(/Funding ancestry traced for 0 of \d/);
     expect(r.quality.find((q) => q.check.startsWith("Block timestamps"))?.detail ?? "").toMatch(/skipped to keep time|Not checked/);
+  });
+});
+
+describe("investigate() runs independent calls in parallel", () => {
+  it("finishes in about the time of the slowest chain of calls, not their sum", async () => {
+    const { market, chain } = makeFake();
+    const slow = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A) => {
+      await new Promise((r) => setTimeout(r, 150));
+      return f(...a);
+    };
+    const m = { ...market };
+    for (const k of ["poolLiquidityEvents", "tokenInfo", "holdersChart", "topTraders", "tokenPools", "poolOhlcv"] as const) {
+      (m as Record<string, unknown>)[k] = slow((market as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[k]!.bind(market));
+    }
+    const c = { ...chain!, walletOrigin: slow(chain!.walletOrigin.bind(chain)), confirmTx: slow(chain!.confirmTx.bind(chain)), mintAccount: slow(chain!.mintAccount.bind(chain)) };
+    const t0 = Date.now();
+    const r = await investigate({ address: TOKEN }, { market: m, chain: c, store: new EvidenceStore(), now: () => NOW });
+    const ms = Date.now() - t0;
+    const delayed = r.calls.length; // upper bound on how many 150 ms waits a sequential run would add up
+    expect(r.hypotheses).toHaveLength(8);
+    expect(ms).toBeLessThan(delayed * 150 * 0.6);
   });
 });

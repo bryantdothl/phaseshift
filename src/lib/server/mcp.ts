@@ -10,14 +10,15 @@ import { parseFillParams, runFillCheck } from "./fill";
 // Minimal Model Context Protocol server (JSON-RPC 2.0 over Streamable HTTP, JSON responses).
 // Lets other agents call PHASESHIFT as a tool before acting on a Solana token.
 
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED = MCP_PROTOCOL_VERSIONS;
 
-const TOOLS = [
+export const MCP_TOOLS = [
   {
     name: "phaseshift_investigate",
     title: "Investigate a Solana token or pool move",
     description:
-      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal, concentrated flow, coordinated actors, insider exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data provided by CoinGecko.",
+      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal or injection, concentrated wallet flow, coordinated actors, insider or early-holder exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data provided by CoinGecko.",
     inputSchema: {
       type: "object",
       properties: {
@@ -50,7 +51,7 @@ const TOOLS = [
     name: "phaseshift_trade_guard",
     title: "Pre-trade guard for a Solana token",
     description:
-      "Call before buying a Solana long-tail token. Investigates its latest unusual move and returns RED_FLAGS, CAUTION, NO_RED_FLAGS_FOUND or INCOMPLETE with the exact reasons and evidence ids. RED_FLAGS = live mint/freeze authority on-chain, or a liquidity pull together with coordinated or insider selling. Deterministic rules; not a price prediction or financial advice.",
+      "Call before buying a Solana long-tail token. Investigates its latest unusual move and returns RED_FLAGS, CAUTION, NO_RED_FLAGS_FOUND or INCOMPLETE with the exact reasons and evidence ids. RED_FLAGS = live mint or freeze authority on-chain, a high-risk Token-2022 extension (for example a permanent delegate), or a liquidity move together with coordinated or insider activity. Deterministic rules; not a price prediction or financial advice.",
     inputSchema: {
       type: "object",
       properties: {
@@ -124,7 +125,7 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
     case "ping":
       return ok(msg.id, {});
     case "tools/list":
-      return ok(msg.id, { tools: TOOLS });
+      return ok(msg.id, { tools: MCP_TOOLS });
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
