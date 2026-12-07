@@ -33,7 +33,19 @@ function fmtValue(o: Observation): string {
 type LiveStage = { stage: StageName; status: string };
 type Phase = { kind: "idle" } | { kind: "running"; startedAt: number } | { kind: "error"; message: string; status?: number } | { kind: "done"; report: InvestigationReport };
 
-export default function Workspace({ initial, featured, status }: { initial?: InvestigationReport; featured?: InvestigationReport; status?: ReactNode }) {
+export default function Workspace({
+  initial,
+  featured,
+  featuredBy = null,
+  trySample,
+  status,
+}: {
+  initial?: InvestigationReport;
+  featured?: InvestigationReport;
+  featuredBy?: "agent" | "person" | null;
+  trySample?: { address: string; symbol: string };
+  status?: ReactNode;
+}) {
   const [address, setAddress] = useState(initial?.target.input ?? "");
   const [phase, setPhase] = useState<Phase>(initial ? { kind: "done", report: initial } : { kind: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -194,9 +206,11 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
       {phase.kind === "idle" && (
         <Intro
           busy={busy}
+          trySymbol={trySample?.symbol}
           onTry={() => {
-            setAddress(EXAMPLE_MINT);
-            run(EXAMPLE_MINT);
+            const target = trySample?.address ?? EXAMPLE_MINT;
+            setAddress(target);
+            run(target);
           }}
           onDiscover={() => run(undefined)}
         />
@@ -205,7 +219,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
       {phase.kind === "idle" && featured && (
         <>
           <div className="featured" role="note">
-            <span className="mono">LATEST CASE · {featured.id}</span>
+            <span className="mono">{featuredBy === "agent" ? "LATEST CASE OPENED BY THE AGENT" : "LATEST CASE"} · {featured.id}</span>
             <span>
               {featured.target.symbol ?? "Unknown token"}
               {featured.target.dex ? ` on ${featured.target.dex}` : ""}, retrieved {featured.finishedAt.replace("T", " ").slice(0, 16)} UTC. Values are as they were then.
@@ -298,7 +312,7 @@ function agoText(sec: number): string {
 
 const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
 
-function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () => void; busy: boolean }) {
+function Intro({ onTry, onDiscover, busy, trySymbol }: { onTry: () => void; onDiscover: () => void; busy: boolean; trySymbol?: string }) {
   return (
     <section className="intro">
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
@@ -312,7 +326,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
           <h2>Investigate a token</h2>
           <p>Paste a mint or pool address in the bar above. You get the verdict, what the data supports and rules out, and the evidence behind it: at once if the token was investigated in the last 10 minutes, otherwise in about 10 to 20 seconds.</p>
           <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
-            Try it on a real token
+            {trySymbol ? `Try it on ${trySymbol}, moving now` : "Try it on a real token"}
           </button>
         </article>
         <article className="start-card">

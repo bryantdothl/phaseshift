@@ -92,7 +92,7 @@ export default function JudgesPage() {
         <ol className="steps">
           <li>
             <a href="/">Home</a>: the <b>Ready to analyse</b> box lists the pools the agent screened in the last few minutes, with live prices. Press <b>Analyse</b> on the top one, or{" "}
-            <b>Try it on a real token</b>.
+            the <b>Try it on …, moving now</b> button, which takes the strongest ready pool at that moment.
           </li>
           <li>Watch the stage rail fill in about 10 to 20 seconds, then follow <b>Read a case in 30 seconds</b>: verdict, plain words, explanations, evidence, sources.</li>
           <li>Click any number: the provenance panel shows the exact CoinGecko or Solana call behind it.</li>
