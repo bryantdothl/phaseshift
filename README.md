@@ -6,6 +6,8 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
+**Live:** https://phaseshift-2wnj.onrender.com · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp`
+
 Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data provided by [CoinGecko](https://www.coingecko.com).
 
 ---

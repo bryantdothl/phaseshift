@@ -10,8 +10,9 @@ Rules from the form itself:
 ## Form fields, in form order
 
 ### 1. Link to Your Submission (required)
-FILL AFTER DEPLOY: the production URL, e.g. `https://phaseshift.onrender.com`.
-Check first: opens in a private window with no login, `npm run smoke -- <url>` all PASS.
+https://phaseshift-2wnj.onrender.com
+
+Live since 2026-12-07 on Render (free plan). Before submitting: the data routes need `COINGECKO_API_KEY` set in Render, then `npm run smoke -- https://phaseshift-2wnj.onrender.com` must pass in full.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -102,7 +103,8 @@ The demo token and time come from a real run in `docs/CASES.md`; the narration i
 - [x] README: setup, `.env.example` without keys, "How CoinGecko API is used", "How Solana is used"
 - [x] Attribution "Data provided by CoinGecko" linked to coingecko.com in UI, feed, share cards, reports, API/MCP
 - [x] CI green: typecheck, tests, build, dependency audit, secret scan
-- [ ] Deployment live, production URL public (no login)
+- [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
+- [ ] `COINGECKO_API_KEY` set in Render (owner pastes it in the Environment tab)
 - [ ] `npm run smoke -- <url>` all PASS
 - [ ] `/api/verify` results recorded in docs/ENDPOINTS.md
 - [ ] `npm run validate` → docs/VALIDATION.md committed

@@ -2,6 +2,16 @@
 
 Facts below are from CoinGecko's reference docs (read 2026-12-07). **Live access status is PENDING** until `GET /api/verify` runs on a deployment with an Analyst key; results will be pasted here.
 
+Deployment check, 2026-12-07, https://phaseshift-2wnj.onrender.com (run from a browser against the live server):
+
+| Route | Result |
+|---|---|
+| `/`, `/cases` | 200, pages render |
+| `GET /api/cases` | 200, `{"store":"memory","cases":[]}` |
+| `POST /api/mcp` `initialize`, `tools/list` | 200, protocol 2025-06-18, five tools listed |
+| `GET /api/cron/scan` without the secret | 401 `unauthorized`, as intended |
+| `GET /api/verify`, `POST /api/investigate` | 503 `COINGECKO_API_KEY is not configured on the server`: expected until the key is set; the CoinGecko columns stay pending until then |
+
 | Endpoint | Plan (docs) | Params used | Pagination / limits | Cache (docs) | Module | Live status |
 |---|---|---|---|---|---|---|
 | `/onchain/pools/megafilter` | Analyst+ | networks=solana, sort=h1_trending, reserve_in_usd_min=20000, h24_volume_usd_min=50000 | 20/page, page 1 only | not stated | DISCOVER | pending |
