@@ -501,6 +501,32 @@ function PlainReading({ report }: { report: InvestigationReport }) {
   );
 }
 
+/** Live price of the case's token from CoinGecko's WebSocket, via /api/stream, while the page is open. */
+function LivePrice({ token }: { token: string }) {
+  const [t, setT] = useState<{ priceUsd: number | null; change24hPct: number | null; receivedAt: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const es = new EventSource(`/api/stream?tokens=${token}`);
+    es.addEventListener("tick", (e) => setT(JSON.parse((e as MessageEvent).data)));
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      es.close();
+      clearInterval(id);
+    };
+  }, [token]);
+  if (!t || t.priceUsd === null) return null;
+  const p = t.priceUsd;
+  const digits = p >= 1 ? 2 : Math.min(10, Math.max(2, -Math.floor(Math.log10(p)) + 2));
+  return (
+    <span className="live-price mono" title="Live price from CoinGecko's WebSocket; the case below keeps the values as they were when it was retrieved">
+      <i>●</i> live ${p.toFixed(digits)}
+      {t.change24hPct !== null && <b data-dir={t.change24hPct >= 0 ? "up" : "down"}> {t.change24hPct >= 0 ? "+" : ""}{t.change24hPct.toFixed(1)}% 24h</b>}
+      <small> · {Math.max(0, Math.round((now - t.receivedAt) / 1000))}s ago</small>
+    </span>
+  );
+}
+
 function LabelBadge({ l }: { l: DataLabel }) {
   return (
     <span className="dlabel" data-l={l}>
@@ -529,7 +555,9 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
                   : `retrieved ${report.finishedAt.replace("T", " ").slice(0, 16)} UTC`}
             </span>
           </div>
-          <h1>{report.target.symbol ?? "Unknown token"}</h1>
+          <h1>
+            {report.target.symbol ?? "Unknown token"} {report.target.token && <LivePrice token={report.target.token} />}
+          </h1>
           <div className="addr">token {report.target.token ?? "n/a"}</div>
           <div className="addr">pool {report.target.pool ?? "n/a"} {report.target.dex ? `· ${report.target.dex}` : ""}</div>
           {report.guard && (

@@ -45,6 +45,8 @@ function Change({ v, k }: { v: number | null; k: string }) {
   );
 }
 
+type LiveTick = { token: string; priceUsd: number | null; change24hPct: number | null; receivedAt: number };
+
 export default function RadarBoard({ initial }: { initial: RadarPayload }) {
   const [data, setData] = useState(initial);
   const [board, setBoard] = useState<Board>("moving");
@@ -52,6 +54,8 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [q, setQ] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [live, setLive] = useState<Record<string, LiveTick>>({});
+  const [liveStatus, setLiveStatus] = useState<{ connected: boolean; reason: string | null; lastTickAt: string | null } | null>(null);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -88,6 +92,23 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
     return list;
   }, [data, board, sort, flaggedOnly, q]);
 
+  const tokenKey = (data.boards[board]?.rows ?? [])
+    .map((r) => r.token)
+    .filter((t): t is string => !!t)
+    .slice(0, 40)
+    .join(",");
+  useEffect(() => {
+    if (!tokenKey || typeof EventSource === "undefined") return;
+    const es = new EventSource(`/api/stream?tokens=${tokenKey}`);
+    es.addEventListener("tick", (e) => {
+      const t = JSON.parse((e as MessageEvent).data) as LiveTick;
+      setLive((m) => ({ ...m, [t.token]: t }));
+    });
+    es.addEventListener("status", (e) => setLiveStatus(JSON.parse((e as MessageEvent).data)));
+    return () => es.close();
+  }, [tokenKey]);
+  const lastLive = Object.values(live).reduce((a, t) => Math.max(a, t.receivedAt), 0);
+
   const ageSec = data.updatedAt ? Math.max(0, Math.round((now - Date.parse(data.updatedAt)) / 1000)) : null;
   const all = data.boards[board]?.rows ?? [];
 
@@ -96,7 +117,16 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
       <div className="rd-status mono" role="status">
         <span data-s={data.updatedAt ? "on" : "warn"}>{data.updatedAt ? "RADAR LIVE" : "WAITING FOR FIRST SNAPSHOT"}</span>
         {ageSec !== null && <span>updated {ageSec < 90 ? `${ageSec}s` : `${Math.round(ageSec / 60)} min`} ago</span>}
-        <span>refreshes every {data.everyMin} min, around the clock</span>
+        <span>board refreshes every {data.everyMin} min, around the clock</span>
+        <span data-s={liveStatus?.connected && lastLive ? "on" : "warn"} title="Prices stream from CoinGecko's WebSocket while this page is open">
+          {liveStatus?.connected
+            ? lastLive
+              ? `LIVE PRICES · last tick ${Math.max(0, Math.round((now - lastLive) / 1000))}s ago`
+              : "LIVE PRICES · connecting to ticks"
+            : liveStatus?.reason
+              ? `live prices paused: ${liveStatus.reason}`
+              : "LIVE PRICES · starting"}
+        </span>
         <span>{Object.values(data.boards).reduce((n, b) => n + b.rows.length, 0)} pools tracked</span>
         {data.lastError && <span data-s="warn">{data.lastError}</span>}
         <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
@@ -164,7 +194,22 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
                   </div>
                 </div>
                 <div role="cell">
-                  <div className="mono">{price(r.priceUsd)}</div>
+                  {(() => {
+                    const lt = r.token ? live[r.token] : undefined;
+                    const fresh = lt && lt.priceUsd !== null;
+                    return (
+                      <div className="mono rd-price">
+                        <span key={fresh ? lt!.receivedAt : "rest"} className={fresh ? "rd-live" : undefined}>
+                          {price(fresh ? lt!.priceUsd : r.priceUsd)}
+                        </span>
+                        {fresh && (
+                          <i className="rd-dot" title={`live tick ${Math.max(0, Math.round((now - lt!.receivedAt) / 1000))}s ago`}>
+                            ●
+                          </i>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="rd-chgs">
                     <Change k="5m" v={r.change.m5} />
                     <Change k="1h" v={r.change.h1} />

@@ -25,6 +25,9 @@ services:
       - key: PHASESHIFT_SCAN_EVERY_MIN
         value: "15"
       # Self-ping interval in minutes (0 to 14, 0 = off) that keeps the free instance awake
+      # Live-price WebSocket responses per UTC day (0.1 credit each); 0 turns live prices off
+      - key: PHASESHIFT_STREAM_DAILY_MAX
+        value: "50000"
       - key: PHASESHIFT_KEEPWARM_MIN
         value: "5"
       - key: PUBLIC_BASE_URL

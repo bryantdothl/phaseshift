@@ -254,6 +254,11 @@ export default async function McpPage() {
               <td className="mono">instant</td>
             </tr>
             <tr>
+              <td className="mono">GET /api/stream?tokens=&lt;mint&gt;,…</td>
+              <td>Live prices for up to 40 tokens as Server-Sent Events, from CoinGecko&apos;s WebSocket, pushed every second while connected.</td>
+              <td className="mono">live</td>
+            </tr>
+            <tr>
               <td className="mono">GET /api/radar</td>
               <td>Market radar: Solana pools on three boards (moving now, most volume, new) with flags, price impact of a $1k buy and the verdict of any existing case. Refreshed every 2 minutes in the background.</td>
               <td className="mono">instant</td>

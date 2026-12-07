@@ -102,7 +102,7 @@ Each row shows the price and its change over 5 minutes, 1 hour and 24 hours; vol
 | vol X× liquidity | 24h volume is ten times liquidity or more |
 | X traders | at least $50k of 24h volume came from fewer than 100 wallets |
 
-Use the search box, the sort menu and **only pools with flags** to narrow the list. The last column either starts a full investigation (**Investigate**) or shows the verdict of the pool's latest case. The radar shows activity, not quality.
+While the page is open, prices update live from CoinGecko's WebSocket (a green dot marks a live price and the status line shows the last tick); case pages show the same live price next to the token name. Use the search box, the sort menu and **only pools with flags** to narrow the list. The last column either starts a full investigation (**Investigate**) or shows the verdict of the pool's latest case. The radar shows activity, not quality.
 
 ## 7. It runs on its own: case feed and scan status
 
