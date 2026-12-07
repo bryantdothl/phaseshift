@@ -5,6 +5,12 @@ import { NotConfigured, runInvestigation } from "./run";
 import { getCase, listCases } from "./store";
 import { limited } from "./ratelimit";
 import { tradeAction } from "@/engine/fillcheck";
+
+/** Absolute case link when the public URL is known (PUBLIC_BASE_URL, or RENDER_EXTERNAL_URL on Render). */
+function caseLink(id: string): string | undefined {
+  const base = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+  return base ? `${base}/case/${id}` : undefined;
+}
 import { parseFillParams, runFillCheck } from "./fill";
 
 // Minimal Model Context Protocol server (JSON-RPC 2.0 over Streamable HTTP, JSON responses).
@@ -153,7 +159,7 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
           const fill = fp ? await runFillCheck(fp.token, fp.input) : null;
           return ok(
             msg.id,
-            toolText({ caseId: r.id, dataState: reportLabel(r), retrievedAt: r.finishedAt, target: r.target, ...r.guard, fill, action: tradeAction(r.guard.verdict, fill?.verdict ?? null), attribution: r.attribution }),
+            toolText({ caseId: r.id, caseUrl: caseLink(r.id), dataState: reportLabel(r), retrievedAt: r.finishedAt, target: r.target, ...r.guard, fill, action: tradeAction(r.guard.verdict, fill?.verdict ?? null), attribution: r.attribution }),
           );
         }
         if (name === "phaseshift_get_case") {

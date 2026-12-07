@@ -24,9 +24,9 @@ How it answers each judging criterion of the track, with where to check it:
 
 | Criterion | What PHASESHIFT does | Check it |
 |---|---|---|
-| Usefulness for a specific user | a trader or trading bot asks "why did this Solana pool move, and should I trade it?" and gets allow, review or block with the evidence | home page → **Try it on a real token**; [`examples/pre-trade-guard.ts`](examples/pre-trade-guard.ts) |
+| Usefulness for a specific user | a trader or trading bot asks "why did this Solana pool move, and should I trade it?" and gets allow, review or block with the evidence | home page → **Try it on a real token**; three runnable use cases in [`examples/`](examples/README.md) |
 | CoinGecko data at work | every investigation is built from CoinGecko on-chain endpoints (megafilter, pools, OHLCV, trades, liquidity events, holders chart, top traders, token info, token price); every number links to the call that produced it | [How CoinGecko API is used](#how-coingecko-api-is-used); the **Agent call log** on any case |
-| Execution | live 24/7 with an autonomous scan every 15 minutes, a 2-minute market radar, 114 automated tests and CI; runs from this README with one key | [`/api/status`](https://phaseshift-2wnj.onrender.com/api/status); [Setup](#setup) |
+| Execution | live 24/7 with an autonomous scan every 15 minutes, a 2-minute market radar, an automated test suite with CI; runs from this README with one key | [`/api/status`](https://phaseshift-2wnj.onrender.com/api/status); [Setup](#setup) |
 | Solana integration | mint and Token-2022 checks, transaction confirmations and wallet funding traced over Solana RPC; a Solana Action/Blink with an optional user-signed SPL Memo that records the verdict on-chain | [How Solana is used](#how-solana-is-used); [/blink](https://phaseshift-2wnj.onrender.com/blink) |
 | Design and demo | a start page that says what to press, a numbered guide through each case, plain-language explanations of every number | [Tutorial](docs/TUTORIAL.md) |
 | Track lens: acts on its own, grounded in data | scans, investigates and alerts without a person; refuses to state a cause the data cannot support | [case feed](https://phaseshift-2wnj.onrender.com/cases); [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) |

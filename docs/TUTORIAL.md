@@ -144,7 +144,7 @@ curl -s 'https://phaseshift-2wnj.onrender.com/api/guard?address=<token mint>'
 curl -s 'https://phaseshift-2wnj.onrender.com/api/guard?address=<token mint>&side=buy&quotePrice=<USD per token>&sizeUsd=250'
 ```
 
-The answer carries `verdict`, `reasons`, `evidence` and one `action`: `allow`, `review` or `block`. A bot should trade only on `allow`. A complete example is in [`examples/pre-trade-guard.ts`](../examples/pre-trade-guard.ts).
+The answer carries `verdict`, `reasons`, `evidence` and one `action`: `allow`, `review` or `block`. A bot should trade only on `allow`. Three ready-to-run use cases (a bot that only buys on `allow`, a new-pool scout with a daily brief, an agent checking over MCP) are in [`examples/`](../examples/README.md); they run against the live site with no key.
 
 Other endpoints: `POST /api/investigate` (full report, `?stream=1` for stage-by-stage progress), `GET /api/cases/<id>` (`?format=md` for Markdown), `GET /api/cases/<id>/followup`, `GET /api/radar`, `GET /api/fill-check`, `POST /api/tripwire`, `GET /api/status`, `GET /api/verify` (checks every data source the agent uses).
 
@@ -158,7 +158,7 @@ cd phaseshift
 npm install
 cp .env.example .env.local      # put your key in COINGECKO_API_KEY
 npm run dev                     # http://localhost:3000
-npm test                        # 114 tests, no network
+npm test                        # full test suite, no network
 curl -s localhost:3000/api/verify   # checks every CoinGecko and Solana endpoint the agent uses, with your key
 ```
 
