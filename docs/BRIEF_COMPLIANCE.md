@@ -2,22 +2,22 @@
 
 Maps every requirement of the PHASESHIFT execution brief to its state and the evidence in this repository. States: **TESTED** (implemented, covered by automated tests on synthetic inputs), **IMPLEMENTED** (code exists, no dedicated test), **VERIFIED** (confirmed on live CoinGecko/Solana data), **PLANNED**, **BLOCKED**, **DECIDED** (scope change approved by the owner).
 
-**Nothing is VERIFIED yet.** Live verification needs the deployment and API key (see `docs/DEPLOY.md`, `npm run smoke`, `npm run validate`, `npm run cases`). Updated 2026-12-07.
+Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com with the hackathon Analyst key: `/api/verify` 11 of 11 OK, Fill Check against `token_price` OK, and live case PS-MXDF0MI4SV0 published with its full call log (`docs/CASES.md`). Rows below are marked VERIFIED only where that run exercised them.
 
 ## Official requirements (brief part 2, 23)
 
 | Requirement | State | Evidence |
 |---|---|---|
 | Track: AI Agents with CoinGecko Data | DECIDED | README header |
-| CoinGecko API as core dependency | TESTED | `src/lib/coingecko/client.ts`, 9 endpoints, `docs/ENDPOINTS.md` |
-| Meaningful Solana integration | TESTED | `src/lib/solana/rpc.ts` (getAccountInfo, getTransaction, getSignaturesForAddress) |
+| CoinGecko API as core dependency | VERIFIED | all 10 endpoints answered on the live deployment; results in `docs/ENDPOINTS.md` |
+| Meaningful Solana integration | VERIFIED | getAccountInfo, getTransaction and getSignaturesForAddress used in live case PS-MXDF0MI4SV0; block times agree with CoinGecko within 2 s |
 | Public GitHub repo, MIT | VERIFIED | github.com/bryantdothl/phaseshift |
 | README with setup, `.env.example` without keys, CoinGecko + Solana sections | IMPLEMENTED | `README.md`, `.env.example` |
 | Attribution wherever data is shown | TESTED | "Data provided by CoinGecko" linked to coingecko.com: footer, feed, share card, Markdown, API/MCP; `npm run smoke` checks the page |
 | No committed keys | TESTED | CI secret scan over tree and full history |
-| Live app link | BLOCKED | owner deploy (`docs/DEPLOY.md`) |
+| Live app link | VERIFIED | https://phaseshift-2wnj.onrender.com (Render, public, no login) |
 | Demo video ≤ 3 min | PLANNED | `docs/SUBMISSION.md` script |
-| 2–4 screenshots | PLANNED | from real runs after deploy |
+| 2–4 screenshots | VERIFIED | 4 screenshots of live case PS-MXDF0MI4SV0 in the README |
 | Built from 1 Dec, no reskin | IMPLEMENTED | fresh repo, all commits from 7 Dec; `docs/ORIGINALITY.md` |
 | Regional eligibility, team handles | BLOCKED | owner to confirm |
 

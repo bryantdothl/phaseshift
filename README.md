@@ -231,7 +231,7 @@ Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Status against the brief
 
-[`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps every requirement to TESTED / IMPLEMENTED / PLANNED / BLOCKED with the file that proves it. Nothing is marked verified until it has run on live data.
+[`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps every requirement to VERIFIED / TESTED / IMPLEMENTED / PLANNED / BLOCKED with the file that proves it. VERIFIED means it ran on live data on the production deployment.
 
 ## Architecture
 
