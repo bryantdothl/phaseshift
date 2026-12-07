@@ -33,4 +33,8 @@ describe("radar rows", () => {
     const r = toRadarRow(pool({ createdAt: "2026-12-07T23:40:00Z" }), now);
     expect(r.flags.find((f) => f.code === "NEW")!.label).toBe("20m old");
   });
+  it("caps the price-impact label for near-empty pools", () => {
+    const r = toRadarRow(pool({ reserveUsd: 100 }), now);
+    expect(r.flags.find((f) => f.code === "THIN")!.label).toBe("$1k moves >1000%");
+  });
 });

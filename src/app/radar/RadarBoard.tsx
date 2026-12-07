@@ -231,7 +231,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
                 </div>
                 <div role="cell" className="mono">
                   <div>{money(r.liquidityUsd)}</div>
-                  <div className="dim small">$1k buy ≈ {r.impact1kPct === null ? "n/a" : `${r.impact1kPct < 1 ? r.impact1kPct.toFixed(2) : r.impact1kPct.toFixed(1)}%`}</div>
+                  <div className="dim small">$1k buy ≈ {r.impact1kPct === null ? "n/a" : r.impact1kPct > 1000 ? ">1000%" : `${r.impact1kPct < 1 ? r.impact1kPct.toFixed(2) : r.impact1kPct.toFixed(1)}%`}</div>
                 </div>
                 <div role="cell">
                   {t && total > 0 ? (
