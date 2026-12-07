@@ -2,7 +2,7 @@
 
 Maps every requirement of the PHASESHIFT execution brief to its state and the evidence in this repository. States: **TESTED** (implemented, covered by automated tests on synthetic inputs), **IMPLEMENTED** (code exists, no dedicated test), **VERIFIED** (confirmed on live CoinGecko/Solana data), **PLANNED**, **BLOCKED**, **DECIDED** (scope change approved by the owner).
 
-Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com with the hackathon Analyst key: `/api/verify` 11 of 11 OK, Fill Check against `token_price` OK, and live case PS-MXDF0MI4SV0 published with its full call log (`docs/CASES.md`). Rows below are marked VERIFIED only where that run exercised them.
+Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com with the hackathon Analyst key: `/api/verify` 12 of 12 OK (11 of 11 at 15:03 UTC, 12 of 12 after top_holders was added at 18:24 UTC), Fill Check against `token_price` OK, and live case PS-MXDF0MI4SV0 published with its full call log (`docs/CASES.md`). Rows below are marked VERIFIED only where that run exercised them.
 
 ## Official requirements (brief part 2, 23)
 
@@ -87,7 +87,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Requirement | State | Evidence |
 |---|---|---|
 | Key server-side only, never logged | TESTED | `tests/client.test.ts` (key absent from URLs, provenance) |
-| Access verification procedure | VERIFIED | `GET /api/verify` returned 11 of 11 OK on 2026-12-07; recorded in `docs/ENDPOINTS.md` |
+| Access verification procedure | VERIFIED | `GET /api/verify` returned 12 of 12 OK on 2026-12-07 (18:24 UTC); recorded in `docs/ENDPOINTS.md` |
 | Endpoint matrix | VERIFIED | `docs/ENDPOINTS.md`, every endpoint answered on the live deployment |
 | Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |

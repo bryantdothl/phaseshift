@@ -12,7 +12,7 @@ Rules from the form itself:
 ### 1. Link to Your Submission (required)
 https://phaseshift-2wnj.onrender.com
 
-Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 11 of 11 checks OK, and live case PS-MXDF0MI4SV0 is published in the repo. The first visit after 15 idle minutes can take about a minute while the free server wakes.
+Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 12 of 12 checks OK (2026-12-07 18:24 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -41,7 +41,7 @@ Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC 
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling), /tokens/{token}/top_holders (how concentrated supply is, and whether the largest holders moved the price).
 Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
 
-All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 11 of 11 checks OK, including every Analyst-only endpoint used.
+All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 12 of 12 checks OK, including every Analyst-only endpoint used.
 ```
 
 ### 7. How does your project use Solana? (required)
@@ -89,17 +89,18 @@ Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-
 
 | Time | On screen | Narration |
 |---|---|---|
-| 0:00–0:12 | The home page, which opens on the latest case | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it." |
-| 0:12–0:30 | Case header: +57% candle, Trade Guard CAUTION, the supported and ruled-out lists | "PHASESHIFT is an agent that investigates the move. Here a PumpSwap pool jumped fifty-seven percent in five minutes." |
-| 0:30–0:50 | "In plain words" panel | "It measures every pool against its own history. This candle sat almost twenty-seven typical deviations from normal." |
-| 0:50–1:15 | Competing explanations: Inflated activity SUPPORTED, Market-wide move CONTRADICTED | "It tests eight explanations against CoinGecko and on-chain data. Eighty-one percent of the volume was wallets trading back and forth. SOL fell seven percent over the same window, so this was not the market." |
-| 1:15–1:35 | Click the 81.5% chip: provenance panel with the trades/range call | "Every number opens the exact call behind it, with its retrieval time." |
-| 1:35–1:55 | Evidence graph, hover Inflated activity; counterfactual bars | "Sources, observations and explanations in one graph. Replaying the flow through the pool's curve shows liquidity changes did not amplify this move." |
-| 1:55–2:20 | Paste a fresh token, press Investigate, stage rail fills | "Paste any token or pool and it runs live, in seconds, calls in parallel." |
-| 2:20–2:45 | /mcp page, then the curl tools/list call returning five tools | "Other agents call it over MCP before they trade and get allow, review or block." |
-| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every fifteen minutes. Powered by CoinGecko API." |
+| 0:00–0:15 | Home page: kicker line and the four start cards | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it. PHASESHIFT is an AI agent that works that out from CoinGecko on-chain data." |
+| 0:15–0:35 | Radar, Moving now tab, hover a flag | "It watches about a hundred Solana pools around the clock, refreshed every two minutes, and flags what is unusual: spikes, thin liquidity, one-sided flow, new pools." |
+| 0:35–0:55 | Press Investigate on a radar row (or **Try it on a real token**); the stage rail fills | "Press Investigate. In about ten to twenty seconds it pulls trades, liquidity events, holders and top traders from CoinGecko and checks the mint on Solana." |
+| 0:55–1:20 | Case header and the "Read a case in 30 seconds" guide; Trade Guard verdict | "Every case ends with one decision a bot can act on: allow, review or block, with the reasons." Read out the verdict on screen. |
+| 1:20–1:45 | Guide step 3: Competing explanations; click an evidence chip; Provenance panel | "It tests eight explanations and keeps the ones the data cannot contradict. Every number opens the exact API call behind it." |
+| 1:45–2:00 | Guide step 2: In plain words; What happened next | "The numbers are explained in plain language, and it checks what the pool did after the case." |
+| 2:00–2:30 | /blink: Check before trading, then Record verdict on Solana, approve in Phantom, Solscan link | "Traders can use it as a Solana Blink, and record the verdict on-chain with their own wallet as proof they checked before trading." |
+| 2:30–2:45 | /mcp page, the Claude Code line | "Trading agents call the same check over MCP before they trade." |
+| 2:45–3:00 | Case feed with AUTONOMOUS SCAN ON, repo URL | "It runs on its own every fifteen minutes. Powered by CoinGecko API." |
 
-If a live run in the 1:55 scene shows a different verdict, say what it shows; do not reuse the case numbers for it.
+Say only what the screen shows; do not reuse numbers from an earlier case for a live run.
+
 
 ## Checklist before ticking the box
 
@@ -110,7 +111,7 @@ If a live run in the 1:55 scene shows a different verdict, say what it shows; do
 - [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
 - [x] `COINGECKO_API_KEY` set in Render (owner pasted it in the Environment tab, 2026-12-07)
 - [ ] `npm run smoke -- <url>` all PASS
-- [x] `/api/verify` results recorded in docs/ENDPOINTS.md (11 of 11 OK)
+- [x] `/api/verify` results recorded in docs/ENDPOINTS.md (12 of 12 OK)
 - [ ] `npm run validate` → docs/VALIDATION.md committed
 - [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
 - [x] 4 screenshots from a real run in the README (required by the listing)
