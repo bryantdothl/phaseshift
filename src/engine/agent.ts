@@ -467,6 +467,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     const preInfo = token ? early(market.tokenInfo(token, "Token metadata and authority flags")) : null;
     const preMint = token && chain ? early(chain.mintAccount(token, "Read mint account on-chain to verify authorities independently")) : null;
     const preTop = token ? early(market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price")) : null;
+    const preTopHolders = token && market.topHolders ? early(market.topHolders(token, "Largest current holders, to see whether they moved the price and how concentrated supply is")) : null;
 
     // 1. Trades in window: who was on the moving side?
     const tr = await market.poolTradesRange(primary.address, wStart, wEnd, "Trades inside the event window to measure who moved the price");
@@ -931,6 +932,49 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         }
       } else if (!tt.call.ok) {
         gap(token, "Top traders unavailable", tt.call.error ?? "no data", tt.call.id);
+      }
+      if (preTopHolders) {
+        const th = await preTopHolders;
+        track(th);
+        const poolAccounts = new Set([primary.address, ...(pools ?? []).map((p) => p.address)]);
+        const isPool = (h: { address: string; label: string | null }) => poolAccounts.has(h.address) || /pool|amm|liquidity|vault|bonding|curve/i.test(h.label ?? "");
+        const holders = (th.data ?? []).filter((h) => !isPool(h));
+        if (holders.length) {
+          const top10 = holders.slice(0, 10).reduce((a, h) => a + (h.percentage ?? 0), 0);
+          const conc = store.addObservation({
+            kind: "holder_concentration",
+            basis: "observed",
+            subject: token,
+            label: `Top 10 holders own ${top10.toFixed(1)}% of supply (pool accounts excluded)`,
+            value: top10 / 100,
+            unit: "fraction",
+            time: { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "snapshot" },
+            sourceCallIds: [th.call.id],
+            derivedFrom: [],
+            details: { holders: holders.slice(0, 10).map((h) => ({ address: h.address, label: h.label, percentage: h.percentage, valueUsd: h.valueUsd })) },
+          });
+          const big = new Set(holders.map((h) => h.address));
+          const dirTot = trades.filter((t) => t.kind === side).reduce((a, t) => a + t.volumeUsd, 0);
+          const movers = new Set(trades.filter((t) => t.kind === side && big.has(t.wallet)).map((t) => t.wallet));
+          const vol = trades.filter((t) => t.kind === side && big.has(t.wallet)).reduce((a, t) => a + t.volumeUsd, 0);
+          if (dirTot > 0) {
+            const o = store.addObservation({
+              kind: "insider_activity",
+              basis: "computed",
+              subject: token,
+              label: `${((vol / dirTot) * 100).toFixed(1)}% of ${side} volume from ${movers.size} of the ${holders.length} largest current holders`,
+              value: vol / dirTot,
+              unit: "fraction",
+              time: windowBound(wStart, wEnd),
+              sourceCallIds: [th.call.id],
+              derivedFrom: [flowObsId, conc.id],
+              method: "directional window volume from wallets in top_holders (pool accounts excluded) / total directional volume; holders who sold out entirely no longer appear",
+            });
+            findings.topHolderShare = measured(o);
+          }
+        } else if (!th.call.ok) {
+          gap(token, "Top holders unavailable", th.call.error ?? "no data", th.call.id);
+        }
       }
     }
 

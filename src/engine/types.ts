@@ -45,6 +45,7 @@ export type ObservationKind =
   | "benchmark_move"
   | "holder_count"
   | "holder_change"
+  | "holder_concentration"
   | "token_security"
   | "onchain_confirmation"
   | "coordination"

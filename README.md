@@ -177,6 +177,7 @@ CoinGecko's onchain (GeckoTerminal) data is the investigation's primary evidence
 | `/onchain/networks/solana/tokens/{token}/holders_chart` | Holder count before and after the window |
 | `/onchain/networks/solana/tokens/{token}/info` | GT score, mint/freeze authority flags, holder distribution, developer address |
 | `/onchain/networks/solana/tokens/{token}/top_traders` | Lifetime top-profit traders, to test whether early holders did the selling |
+| `/onchain/networks/solana/tokens/{token}/top_holders` | The 40 largest current holders: supply concentration (pool accounts excluded) and whether large holders moved the price |
 | `/onchain/simple/networks/solana/token_price/{token}` | Fill Check: live market price, total reserve and last trade time for a swap quote |
 
 Every value in a report links to the call that produced it (endpoint, HTTP status, retrieval time). The full matrix with plan requirements is in [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
@@ -300,6 +301,7 @@ The engine talks to data sources only through interfaces (`src/engine/ports.ts`)
 - Funding ancestry is one hop and only for wallets with ≤ 1000 signatures; funding routed through intermediaries or exchanges is not linked. Shared funders and same-block trading suggest, but do not prove, common control.
 - The counterfactual is a fee-less constant-product model; for concentrated-liquidity pools it is indicative only.
 - "Top-profit traders" come from CoinGecko's beta top_traders endpoint (tokens created after Sep 2023).
+- "Largest holders" come from CoinGecko's beta top_holders endpoint and are current holders: a wallet that sold its whole position no longer appears, so that check can miss a full exit.
 - Liquidity events are available only for PumpSwap and Meteora DAMM v2 pools on Solana, from May 2026 onward. For other pools the liquidity explanation is reported as INSUFFICIENT DATA.
 - Candle-based timing is accurate to 5 minutes; only block timestamps are exact.
 - The pre-event reserve is estimated from the current reserve plus net removals and ignores price-driven revaluation.

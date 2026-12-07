@@ -52,6 +52,8 @@ export interface Findings {
   developerActed?: Measured;
   /** Share of directional volume from wallets that are among the token's lifetime top traders by realized profit. */
   insiderShare?: Measured;
+  /** Share of directional volume from wallets that are among the token's current top 40 holders (pool accounts excluded). */
+  topHolderShare?: Measured;
   /** Share of window volume that is buy/sell round trips by the same wallet. */
   roundTripShare?: Measured;
 }
@@ -373,6 +375,21 @@ function insiderExit(f: Findings, T: Thresholds): HypothesisResult {
       v >= T.insiderMaterial
         ? { id: "H-INS-2", description: `${pct(v)} of ${f.direction === "down" ? "sell" : "buy"} volume came from the token's lifetime top-profit traders`, outcome: "supports", observationIds: [f.insiderShare.obsId] }
         : { id: "H-INS-2", description: `Lifetime top-profit traders made only ${pct(v)} of the moving volume`, outcome: v < 0.05 ? "contradicts" : "missing", observationIds: [f.insiderShare.obsId] },
+    );
+  }
+  if (f.topHolderShare) {
+    const v = f.topHolderShare.value;
+    const verb = f.direction === "down" ? "sell" : "buy";
+    checks.push(
+      v >= T.insiderMaterial
+        ? { id: "H-INS-3", description: `${pct(v)} of ${verb} volume came from wallets that are among the token's largest current holders`, outcome: "supports", observationIds: [f.topHolderShare.obsId] }
+        : {
+            id: "H-INS-3",
+            description: `The token's largest current holders made only ${pct(v)} of the ${verb} volume`,
+            outcome: v < 0.05 ? "contradicts" : "missing",
+            observationIds: [f.topHolderShare.obsId],
+            wouldChangeIf: "Large holders sold their whole position, so they no longer appear among current top holders",
+          },
     );
   }
   return result("H-INS", "Insider or early-holder exit", "People with an information or cost advantage (the developer, early profitable holders) were the ones moving the price.", checks);

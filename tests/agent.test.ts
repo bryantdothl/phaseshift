@@ -56,6 +56,11 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
     topTraders: async () => ok("/top", [{ address: "whale1", label: null, totalBuyUsd: 1000, totalSellUsd: 30000, realizedPnlUsd: 25000 }]),
     holdersChart: async () => ok("/holders", [{ ts: crash - 7200 - 600, holders: 1000 }, { ts: NOW - 60, holders: 950 }]),
     discoverPools: async () => ok("/mega", [pool(POOL, "TST / SOL", 40_000)]),
+    topHolders: async () => ok("/top_holders", [
+      { address: POOL, label: "PumpSwap pool", percentage: 30, valueUsd: 12_000, buyCount: null, sellCount: null },
+      { address: "whale1", label: null, percentage: 9, valueUsd: 4_000, buyCount: 3, sellCount: 5 },
+      { address: "holder2", label: null, percentage: 4, valueUsd: 1_500, buyCount: 1, sellCount: 0 },
+    ]),
   };
   const chain: ChainSource = {
     mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", extensions: [] } }),
@@ -255,5 +260,18 @@ describe("investigate() with no unusual move", () => {
     chain.mintAccount = async () => ({ call: { id: "CM", provider: "solana-rpc", endpoint: "rpc getAccountInfo", purpose: "", requestedAt: "", retrievedAt: "x", httpStatus: 200, latencyMs: 1, ok: true }, data: { mintAuthority: "Issuer1111", freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", extensions: [] } });
     const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
     expect(r.guard.verdict).toBe("RED_FLAGS");
+  });
+});
+
+describe("investigate() top holders", () => {
+  it("measures supply concentration without pool accounts and tests whether large holders moved the price", async () => {
+    const { market, chain } = makeFake();
+    const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    const conc = r.observations.find((o) => o.kind === "holder_concentration")!;
+    expect(conc.label).toBe("Top 10 holders own 13.0% of supply (pool accounts excluded)");
+    const ins = r.hypotheses.find((h) => h.id === "H-INS")!;
+    const c3 = ins.checks.find((c) => c.id === "H-INS-3")!;
+    expect(c3.outcome).toBe("supports");
+    expect(r.calls.some((c) => c.endpoint === "/top_holders")).toBe(true);
   });
 });

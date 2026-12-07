@@ -71,6 +71,16 @@ export interface TopTrader {
   realizedPnlUsd: number | null;
 }
 
+export interface TopHolder {
+  address: string;
+  label: string | null;
+  /** share of supply, percent (0 to 100) */
+  percentage: number | null;
+  valueUsd: number | null;
+  buyCount: number | null;
+  sellCount: number | null;
+}
+
 export type OhlcvTimeframe = "minute" | "hour" | "day";
 
 export interface MarketDataSource {
@@ -88,6 +98,8 @@ export interface MarketDataSource {
   poolTradesRange(pool: string, from: number, to: number, purpose: string, maxPages?: number): Promise<Sourced<Trade[]>>;
   poolLiquidityEvents(pool: string, purpose: string, maxPages?: number): Promise<Sourced<LiquidityEvent[]>>;
   topTraders(token: string, purpose: string): Promise<Sourced<TopTrader[]>>;
+  /** Current largest holders (CoinGecko top_holders, Analyst plan; beta). Optional so other sources can omit it. */
+  topHolders?(token: string, purpose: string): Promise<Sourced<TopHolder[]>>;
   holdersChart(token: string, purpose: string): Promise<Sourced<{ ts: number; holders: number }[]>>;
   /** Discovery: pools on Solana ranked by a trending/volatility sort. */
   discoverPools(purpose: string): Promise<Sourced<PoolSummary[]>>;

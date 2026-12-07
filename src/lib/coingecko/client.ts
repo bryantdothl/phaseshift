@@ -8,6 +8,7 @@ import type {
   PoolSummary,
   Sourced,
   TokenInfo,
+  TopHolder,
   TopTrader,
   Trade,
 } from "@/engine/ports";
@@ -161,6 +162,22 @@ export function parseTopTraders(raw: unknown): TopTrader[] | null {
     }));
 }
 
+export function parseTopHolders(raw: unknown): TopHolder[] | null {
+  const attrs = (raw as { data?: { attributes?: Record<string, unknown> } })?.data?.attributes;
+  const list = attrs?.holders ?? attrs?.top_holders;
+  if (!Array.isArray(list)) return null;
+  return (list as Record<string, unknown>[])
+    .filter((h) => typeof h.address === "string")
+    .map((h) => ({
+      address: h.address as string,
+      label: typeof h.label === "string" ? h.label : null,
+      percentage: num(h.percentage),
+      valueUsd: num(h.value),
+      buyCount: num(h.total_buy_count),
+      sellCount: num(h.total_sell_count),
+    }));
+}
+
 export function parseHolders(raw: unknown): { ts: number; holders: number }[] | null {
   const list = (raw as { data?: { attributes?: { token_holders_list?: unknown } } })?.data?.attributes?.token_holders_list;
   if (!Array.isArray(list)) return null;
@@ -309,6 +326,11 @@ export class CoinGeckoSource implements MarketDataSource {
       cursor = parsed.next;
     }
     return { call: first!, data: all, extraCalls: extra };
+  }
+
+  async topHolders(token: string, purpose: string) {
+    const r = await this.get(`/onchain/networks/${NETWORK}/tokens/${token}/top_holders`, { holders: 40, include_pnl_details: "true" }, purpose, 60);
+    return this.wrap(r.call, r.json ? parseTopHolders(r.json) : null);
   }
 
   async topTraders(token: string, purpose: string) {

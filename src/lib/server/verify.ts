@@ -62,6 +62,8 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
       record("/onchain/networks/solana/tokens/{token}/holders_chart", hc.call, `${hc.data?.length ?? 0} points`);
       const tt = await cg.topTraders(token, "Top traders (Analyst-plan endpoint)");
       record("/onchain/networks/solana/tokens/{token}/top_traders", tt.call, `${tt.data?.length ?? 0} traders`);
+      const th = await cg.topHolders(token, "Top holders (Analyst-plan endpoint, beta)");
+      record("/onchain/networks/solana/tokens/{token}/top_holders", th.call, `${th.data?.length ?? 0} holders`);
       const mint = await rpc.mintAccount(token, "Solana RPC getAccountInfo (mint)");
       record("rpc getAccountInfo(mint)", mint.call, mint.data ? `program ${mint.data.programOwner.slice(0, 6)}…` : "");
     }
