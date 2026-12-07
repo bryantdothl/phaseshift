@@ -1,27 +1,85 @@
-# Submission pack (draft: the owner reviews every answer)
+# Submission pack
 
-Deadline: 15 Dec 2026, 23:59 UTC (16 Dec 06:59 WIB). Track: AI Agents with CoinGecko Data.
+Form: Superteam Earn, "Long Tail: AI Agents with Coingecko Data" → Submit Now. Deadline 15 Dec 2026, 23:59 UTC (16 Dec, 06:59 WIB). Target: submit on 14 Dec.
 
-## Form answers
+Rules from the form itself:
+- "Link to Your Submission" must be accessible by everyone, so the live app, not a login-protected page.
+- Each track is a separate submission. PHASESHIFT goes only to AI Agents.
+- Nothing below may claim more than has run. Lines marked FILL AFTER DEPLOY stay empty until the live check passes.
 
-**Link to submission:** _deployment URL (pending)_
+## Form fields, in form order
 
-**Public GitHub repository:** https://github.com/bryantdothl/phaseshift
+### 1. Link to Your Submission (required)
+FILL AFTER DEPLOY: the production URL, e.g. `https://phaseshift.vercel.app`.
+Check first: opens in a private window with no Vercel login, `npm run smoke -- <url>` all PASS.
 
-**Demo video:** _URL (pending, ≤ 3 min, public)_
+### 2. Tweet Link (optional, recommended)
+FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
 
-**Project name and one-line pitch:**
-PHASESHIFT: an autonomous forensics agent for Solana long-tail pools: it finds sudden moves, rebuilds them from block-timestamped trades and liquidity events, traces who funded the wallets behind them, and tests eight competing explanations against the evidence.
+### 3. Public GitHub repository (required)
+```
+https://github.com/bryantdothl/phaseshift
+```
 
-**What role does CoinGecko API play?**
-It is the evidence base. The agent discovers candidate pools with the onchain megafilter, scores anomalies on 5-minute pool OHLCV against each pool's own baseline, then pulls trades within the event window (trades/range) and liquidity add/remove events (liquidity_events) to measure who moved the price, whether LPs left first, and how much the removed liquidity amplified the move on the pool's curve. Token pools give a cross-venue comparison and a SOL benchmark; holders_chart, token info (developer address, authorities) and top_traders feed the insider test. Every number in a report links to the call that produced it, and every call is in the exported log. _(Add live verification results here once /api/verify has run.)_
+### 4. Demo video, up to 3 minutes (required)
+FILL AFTER RECORDING: YouTube (unlisted is fine), Loom or X link. Check in a private window that it plays without signing in and is ≤ 3:00.
 
-**How does your project use Solana?**
-It investigates Solana pools, wallets and transactions only. Beyond CoinGecko's Solana onchain data, it calls Solana JSON-RPC directly: getAccountInfo reads the mint's authorities from chain and compares them with CoinGecko's flags; getTransaction confirms the key LP removal and largest trade and checks the chain's block time against CoinGecko's; getSignaturesForAddress plus getTransaction trace who first funded the wallets that moved the price and when they were created, which exposes wallets that look independent but share a funder. It is read-only: no wallet connection or transactions.
+### 5. Project name and one-line pitch (required)
+```
+PHASESHIFT: an agent that investigates sudden moves in Solana long-tail pools, traces the wallets and liquidity behind them, tests eight competing explanations against CoinGecko and on-chain data, and gives trading bots an allow, review or block decision.
+```
 
-**Team members' X handles:** _owner to confirm_
+### 6. What role does Coingecko API play in your project? (required)
+```
+CoinGecko's on-chain API is the evidence base. Every investigation starts with it and every number in a report links to the CoinGecko or Solana call that produced it.
 
-**Feedback on building with CoinGecko API:** _write after live integration, from real experience only_
+Discovery: /onchain/pools/megafilter (Solana, sorted by 1h trending) finds pools with unusual moves when no address is given.
+Detection: /pools/{pool}/ohlcv/minute (5-minute candles) gives each pool its own baseline; anomalies are robust z-scores against that baseline, so a thin pool is judged against itself.
+Reconstruction: /pools/{pool}/trades/range returns the trades in the event window (up to 900) with block timestamps and wallets, used for wallet concentration, same-block selling and round trips. /pools/{pool}/liquidity_events shows whether liquidity providers left before the drop (PumpSwap and Meteora DAMM v2).
+Comparison: /tokens/{token}/pools for the token's other venues and a SOL benchmark pool.
+Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling).
+Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
+
+All calls are server-side with the Analyst key; attribution "Data provided by CoinGecko" is shown wherever data appears.
+```
+After deploy, append one line with the live result of `/api/verify`, e.g. "All N endpoints verified live on <date>."
+
+### 7. How does your project use Solana? (required)
+```
+Everything PHASESHIFT investigates is Solana activity: Solana pools, wallets and transactions. On top of CoinGecko's Solana data it reads the chain directly through Solana JSON-RPC:
+
+getAccountInfo on the token mint reads mint and freeze authority and decodes Token-2022 extensions (permanent delegate, frozen default state, pause, transfer fee, transfer hook). A permanent delegate or a live mint authority turns the trade decision to block.
+getTransaction confirms the key liquidity removal and the largest trade on-chain and checks that the chain's block time matches CoinGecko's timestamp.
+getSignaturesForAddress plus getTransaction trace who first funded the wallets that moved the price and when those wallets were created, which exposes sellers that look independent but share a funder.
+
+It is read-only: no wallet connection, signing or fund movement.
+```
+
+### 8. Team members' X handles (required)
+```
+@bryantheden
+```
+Owner: add any teammates; do not leave other names in.
+
+### 9. Any feedback on building with Coingecko API? (optional)
+Write only from real experience. Notes collected so far (keep, cut or extend after the live run):
+```
+trades/range with block timestamps and cursors made exact event reconstruction possible; the 30-day window is plenty.
+liquidity_events is the most useful endpoint for rug forensics, but it covers only PumpSwap and Meteora DAMM v2 on Solana and has no time filter, so reaching an older event means paging back from the newest. A from/to filter would help.
+The attribution wording lives on the brand site, not in the API docs; a link from the docs would save a step.
+```
+After deploy, add anything observed live (latency, missing fields, rate limits).
+
+### 10. Anything Else? (optional)
+```
+Brief compliance matrix: https://github.com/bryantdothl/phaseshift/blob/main/docs/BRIEF_COMPLIANCE.md
+Methodology and thresholds: https://github.com/bryantdothl/phaseshift/blob/main/docs/METHODOLOGY.md
+MCP endpoint for other agents: <url>/api/mcp (5 tools, including phaseshift_fill_check and phaseshift_trade_guard)
+Real cases with replay links: https://github.com/bryantdothl/phaseshift/blob/main/docs/CASES.md (after npm run cases)
+```
+
+### Confirmation checkbox
+Tick only after every line in the checklist below is true.
 
 ## Demo video plan (≤ 3:00, real app footage only)
 
@@ -31,25 +89,25 @@ It investigates Solana pools, wallets and transactions only. Beyond CoinGecko's 
 | 0:15–0:30 | PHASESHIFT home | "PHASESHIFT is an agent that investigates the move and tells you what the evidence supports." |
 | 0:30–0:55 | Paste a real PumpSwap token, press Investigate; stage rail fills live, call log ticks | "It picks the deepest pool, scores five-minute moves against that pool's own baseline, and chooses what to fetch next." |
 | 0:55–1:25 | Event sequence | "Bars are time uncertainty. The LP removal has an exact block time; the drop is a five-minute candle. Same rank means the data can't order them." |
-| 1:25–1:55 | Evidence graph, hover a hypothesis | "Every observation traces back to a CoinGecko or Solana call." |
-| 1:55–2:25 | Counterfactual + actors + hypothesis board | "Replayed through the pool's curve, the same selling would have moved price far less if the liquidity had stayed. Two of the sellers were funded by the same wallet. Eight explanations compete; here the market-wide story is contradicted." |
-| 2:25–2:45 | Case feed with autonomous cases, MCP call from a terminal | "It also runs on its own every 30 minutes, and other agents can call it over MCP before they trade." |
-| 2:45–3:00 | Repo + URL | "PHASESHIFT: from 'it moved' to what the evidence says." |
+| 1:25–1:55 | Evidence graph, hover a hypothesis; Actors table | "Every observation traces back to a CoinGecko or Solana call. Two of the sellers were funded by the same wallet." |
+| 1:55–2:25 | Counterfactual + hypothesis board with STABLE/SENSITIVE | "Replayed through the pool's curve, the same selling would have moved price far less if the liquidity had stayed. Eight explanations compete; here the market-wide story is ruled out." |
+| 2:25–2:45 | Terminal: MCP `phaseshift_trade_guard` with a quote → action block | "Other agents call it before they trade and get allow, review or block." |
+| 2:45–3:00 | Case feed with autonomous cases, repo URL | "It also runs on a schedule and re-checks tokens with tripwires." |
 
-The demo token and time must be chosen from a real live run; the narration is adjusted to what that run actually shows.
+The demo token and time come from a real run in `docs/CASES.md`; the narration is changed to match what that run shows, including any explanation that turned out INSUFFICIENT DATA.
 
-## Checklist
+## Checklist before ticking the box
 
-- [x] Public repo, MIT license
-- [x] README: setup, `.env.example` without keys, CoinGecko and Solana sections
-- [x] Attribution "Data provided by CoinGecko" in UI footer and reports
-- [x] CI: typecheck, tests, build, dependency audit, secret scan on every push
-- [ ] Deployment live with key configured
+- [x] Public repo, MIT license, all commits by the owner
+- [x] README: setup, `.env.example` without keys, "How CoinGecko API is used", "How Solana is used"
+- [x] Attribution "Data provided by CoinGecko" linked to coingecko.com in UI, feed, share cards, reports, API/MCP
+- [x] CI green: typecheck, tests, build, dependency audit, secret scan
+- [ ] Deployment live, production URL public (no Vercel login)
+- [ ] `npm run smoke -- <url>` all PASS
 - [ ] `/api/verify` results recorded in docs/ENDPOINTS.md
 - [ ] `npm run validate` → docs/VALIDATION.md committed
-- [ ] `npm run cases` → docs/CASES.md committed; pick the demo case from it
-- [ ] At least one real investigation reviewed end to end
-- [ ] 2–4 screenshots/GIFs from real runs
-- [ ] Demo video ≤ 3 min, public link
-- [ ] Post on X tagging @coingecko_api and @superteam
-- [ ] Owner approves and submits on Superteam Earn
+- [ ] `npm run cases` → docs/CASES.md committed; demo case picked from it
+- [ ] 2–4 screenshots or GIFs from real runs in the README (required by the listing)
+- [ ] Demo video ≤ 3:00, plays signed out
+- [ ] Launch post on X tagging @coingecko_api and @superteam
+- [ ] Every form answer re-read against what the live app actually does
