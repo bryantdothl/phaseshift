@@ -54,7 +54,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** trac
 
 These are screenshots of case [PS-MXDF0MI4SV0](docs/CASES.md), a +57% candle in a PumpSwap pool, investigated by the production deployment on 2026-12-07. The full report, with all 23 source calls, is committed at [`docs/cases/PS-MXDF0MI4SV0.json`](docs/cases/PS-MXDF0MI4SV0.json).
 
-![Home page: who it is for, four start cards, the live scan status and the latest real case with its Trade Guard verdict](docs/assets/home-latest-case.png)
+![Home page: who it is for, the two ways to start (investigate a token or let the agent pick), and links to the radar, the MCP server and the Blink](docs/assets/home-latest-case.png)
 
 The eight explanations, each with the checks for and against it and whether the status holds when thresholds move ±25%:
 
