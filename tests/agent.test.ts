@@ -1,0 +1,125 @@
+// End-to-end agent runs against an in-memory fake source. The scenario is synthetic test input,
+// built to exercise the pipeline; it is not market data and is never shown in the product.
+import { describe, expect, it } from "vitest";
+import { investigate, WSOL } from "@/engine/agent";
+import { EvidenceStore } from "@/engine/evidence";
+import type { ChainSource, MarketDataSource, PoolSummary, Sourced } from "@/engine/ports";
+import type { Candle } from "@/engine/quant";
+import type { SourceCall } from "@/engine/types";
+
+const TOKEN = "Mint1111111111111111111111111111111111111111".slice(0, 44);
+const POOL = "Poo11111111111111111111111111111111111111111".slice(0, 44);
+const POOL2 = "Poo22222222222222222222222222222222222222222".slice(0, 44);
+const SOLPOOL = "SoLPoo1111111111111111111111111111111111111".slice(0, 43);
+const NOW = 2_000_000_000;
+const CRASH = NOW - 3600 * 3; // crash candle open, 3h ago, aligned below
+
+function candles(n: number, end: number, crashAt: number | null, drop: number): Candle[] {
+  const out: Candle[] = [];
+  let p = 1;
+  for (let i = 0; i < n; i++) {
+    const t = end - (n - 1 - i) * 300;
+    p = p * (1 + 0.002 * Math.sin(i * 1.7));
+    let v = 1000 * (1 + 0.2 * Math.cos(i));
+    if (crashAt !== null && t === crashAt) { p = p * drop; v = 40_000; }
+    out.push({ t, o: p, h: p, l: p, c: p, v });
+  }
+  return out;
+}
+
+function makeFake(opts: { liquidity400?: boolean } = {}) {
+  const calls: SourceCall[] = [];
+  let n = 0;
+  const mk = (endpoint: string, ok = true, status = 200): SourceCall => {
+    const c: SourceCall = { id: `C${++n}`, provider: "coingecko", endpoint, purpose: "", requestedAt: "", retrievedAt: ok ? "x" : null, httpStatus: status, latencyMs: 1, ok };
+    calls.push(c);
+    return c;
+  };
+  const end = Math.floor((NOW - 300) / 300) * 300;
+  const crash = Math.floor(CRASH / 300) * 300;
+  const pool = (address: string, name: string, reserve: number): PoolSummary => ({
+    address, name, dexId: "pumpswap", baseTokenAddress: TOKEN, quoteTokenAddress: WSOL, createdAt: null, reserveUsd: reserve, fdvUsd: null, volumeUsd: {}, priceChangePct: {}, tx24h: null,
+  });
+  const ok = <T,>(endpoint: string, data: T): Sourced<T> => ({ call: mk(endpoint), data });
+  const market: MarketDataSource = {
+    tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, launchpadCompleted: true, launchpadCompletedAt: null, migratedPool: POOL }),
+    tokenPools: async (t) => t === WSOL ? ok("/sol-pools", [{ ...pool(SOLPOOL, "SOL / USDC", 9e7), baseTokenAddress: WSOL }]) : t === TOKEN ? ok("/pools", [pool(POOL, "TST / SOL", 40_000), pool(POOL2, "TST / USDC", 8_000)]) : ok("/pools", []),
+    pool: async () => ({ call: mk("/pool", false, 404), data: null }),
+    poolOhlcv: async (p) => ok(`/ohlcv/${p}`, p === POOL ? candles(400, end, crash, 0.45) : p === POOL2 ? candles(300, end, crash, 0.5) : candles(300, end, null, 1)),
+    poolTradesRange: async (_p, from, to) => ok("/trades", [
+      ...Array.from({ length: 30 }, (_, i) => ({ txHash: `B${i}`, wallet: `buyer${i}`, ts: from + 60 * i, kind: "buy" as const, volumeUsd: 50 })),
+      { txHash: "S1", wallet: "whale1", ts: crash + 10, kind: "sell" as const, volumeUsd: 20_000 },
+      { txHash: "S2", wallet: "whale2", ts: crash + 40, kind: "sell" as const, volumeUsd: 9_000 },
+      ...Array.from({ length: 8 }, (_, i) => ({ txHash: `s${i}`, wallet: `small${i}`, ts: Math.min(to, crash + 100 + i), kind: "sell" as const, volumeUsd: 100 })),
+    ]),
+    poolLiquidityEvents: async () => opts.liquidity400 ? { call: mk("/liq", false, 400), data: null } : ok("/liq", [{ txHash: "LP1", wallet: "lpwallet", ts: crash - 120, kind: "remove" as const, volumeUsd: 30_000 }]),
+    topTraders: async () => ok("/top", []),
+    holdersChart: async () => ok("/holders", [{ ts: crash - 7200 - 600, holders: 1000 }, { ts: NOW - 60, holders: 950 }]),
+    discoverPools: async () => ok("/mega", [pool(POOL, "TST / SOL", 40_000)]),
+  };
+  const chain: ChainSource = {
+    mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } }),
+    confirmTx: async (sig) => ({ call: mk("rpc getTransaction"), data: { signature: sig, slot: 1, blockTime: sig === "LP1" ? crash - 120 : crash + 10, success: true } }),
+  };
+  return { market, chain, calls };
+}
+
+describe("investigate()", () => {
+  it("reconstructs a liquidity-pull-then-dump event end to end", async () => {
+    const { market, chain } = makeFake();
+    const store = new EvidenceStore();
+    const r = await investigate({ address: TOKEN }, { market, chain, store, now: () => NOW });
+    expect(r.stopReason).toBe("evidence_sufficient");
+    expect(r.stages.map((s) => s.stage)).toEqual(["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"]);
+    const h = Object.fromEntries(r.hypotheses.map((x) => [x.id, x.status]));
+    expect(h["H-LIQ"]).toBe("SUPPORTED");
+    expect(h["H-CON"]).toBe("SUPPORTED");
+    expect(h["H-MKT"]).toBe("CONTRADICTED");
+    expect(h["H-VEN"]).toBe("CONTRADICTED");
+    // LP removal (exact time) ranks strictly before the crash candle in the timeline
+    const lp = r.observations.find((o) => o.kind === "liquidity_event")!;
+    const candle = r.observations.find((o) => o.kind === "price_candle")!;
+    const rank = (id: string) => r.timeline.find((t) => t.observationId === id)!.rank;
+    expect(rank(lp.id)).toBeLessThan(rank(candle.id));
+    // provenance: every observed value points at a successful call; every edge has a basis
+    const callIds = new Set(r.calls.filter((c) => c.ok).map((c) => c.id));
+    for (const o of r.observations.filter((x) => x.basis === "observed")) expect(o.sourceCallIds.every((c) => callIds.has(c))).toBe(true);
+    for (const e of r.edges) expect(e.basis.length).toBeGreaterThan(0);
+    expect(r.quality.find((q) => q.check.startsWith("Block timestamps"))?.status).toBe("pass");
+    expect(r.attribution).toBe("Data by CoinGecko API");
+    expect(r.calls.some((c) => /key/i.test(c.endpoint))).toBe(false);
+  });
+
+  it("records a data gap and keeps going when liquidity events are unsupported", async () => {
+    const { market, chain } = makeFake({ liquidity400: true });
+    const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.observations.some((o) => o.kind === "data_gap" && /Liquidity events/.test(o.label))).toBe(true);
+    expect(r.hypotheses.find((x) => x.id === "H-LIQ")?.status).toBe("INSUFFICIENT_DATA");
+    expect(r.hypotheses.find((x) => x.id === "H-CON")?.status).toBe("SUPPORTED");
+  });
+
+  it("rejects invalid input without calling any source", async () => {
+    const { market, chain, calls } = makeFake();
+    const r = await investigate({ address: "not-an-address!" }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.stopReason).toBe("invalid_input");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("stops cleanly when the call budget runs out", async () => {
+    const { market, chain } = makeFake();
+    let used = 0;
+    const limited: MarketDataSource = new Proxy(market, {
+      get(target, prop) {
+        const f = (target as unknown as Record<string, unknown>)[prop as string];
+        if (typeof f !== "function") return f;
+        return async (...args: unknown[]) => {
+          if (++used > 4) throw new Error("calls budget exhausted");
+          return (f as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
+    });
+    const r = await investigate({ address: TOKEN }, { market: limited, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.stopReason).toBe("call_budget_exhausted");
+    expect(r.limitations.some((l) => /Stopped early/.test(l))).toBe(true);
+  });
+});

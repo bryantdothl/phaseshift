@@ -1,0 +1,106 @@
+import type { Candle } from "./quant";
+import type { SourceCall } from "./types";
+
+// The agent only talks to these interfaces. Production wires them to CoinGecko and Solana RPC;
+// tests wire them to in-memory fakes. Each result carries the SourceCall that produced it.
+
+export interface Sourced<T> {
+  call: SourceCall;
+  data: T | null;
+}
+
+export interface PoolSummary {
+  address: string;
+  name: string;
+  dexId: string | null;
+  baseTokenAddress: string | null;
+  quoteTokenAddress: string | null;
+  createdAt: string | null;
+  reserveUsd: number | null;
+  fdvUsd: number | null;
+  volumeUsd: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", number>>;
+  priceChangePct: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", number>>;
+  tx24h: { buys: number; sells: number; buyers: number; sellers: number } | null;
+}
+
+export interface TokenInfo {
+  address: string;
+  name: string;
+  symbol: string;
+  gtScore: number | null;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  holderCount: number | null;
+  holderDistribution: Record<string, number> | null;
+  holdersUpdatedAt: string | null;
+  launchpadCompleted: boolean | null;
+  launchpadCompletedAt: string | null;
+  migratedPool: string | null;
+}
+
+export interface Trade {
+  txHash: string;
+  wallet: string;
+  ts: number; // block timestamp, unix seconds
+  kind: "buy" | "sell";
+  volumeUsd: number;
+}
+
+export interface LiquidityEvent {
+  txHash: string;
+  wallet: string;
+  ts: number;
+  kind: "add" | "remove";
+  volumeUsd: number;
+}
+
+export interface TopTrader {
+  address: string;
+  label: string | null;
+  totalBuyUsd: number;
+  totalSellUsd: number;
+  realizedPnlUsd: number | null;
+}
+
+export type OhlcvTimeframe = "minute" | "hour" | "day";
+
+export interface MarketDataSource {
+  tokenInfo(token: string, purpose: string): Promise<Sourced<TokenInfo>>;
+  tokenPools(token: string, purpose: string): Promise<Sourced<PoolSummary[]>>;
+  pool(pool: string, purpose: string): Promise<Sourced<PoolSummary>>;
+  poolOhlcv(
+    pool: string,
+    tf: OhlcvTimeframe,
+    aggregate: number,
+    limit: number,
+    purpose: string,
+    beforeTs?: number,
+  ): Promise<Sourced<Candle[]>>;
+  poolTradesRange(pool: string, from: number, to: number, purpose: string, maxPages?: number): Promise<Sourced<Trade[]>>;
+  poolLiquidityEvents(pool: string, purpose: string, maxPages?: number): Promise<Sourced<LiquidityEvent[]>>;
+  topTraders(token: string, purpose: string): Promise<Sourced<TopTrader[]>>;
+  holdersChart(token: string, purpose: string): Promise<Sourced<{ ts: number; holders: number }[]>>;
+  /** Discovery: pools on Solana ranked by a trending/volatility sort. */
+  discoverPools(purpose: string): Promise<Sourced<PoolSummary[]>>;
+}
+
+export interface MintAccount {
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  supply: string;
+  decimals: number;
+  programOwner: string;
+}
+
+export interface TxConfirmation {
+  signature: string;
+  slot: number;
+  blockTime: number | null;
+  success: boolean;
+}
+
+export interface ChainSource {
+  mintAccount(mint: string, purpose: string): Promise<Sourced<MintAccount>>;
+  /** Independent check that a transaction exists and when the chain says it happened. */
+  confirmTx(signature: string, purpose: string): Promise<Sourced<TxConfirmation>>;
+}
