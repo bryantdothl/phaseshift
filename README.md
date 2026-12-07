@@ -106,6 +106,7 @@ cp .env.example .env      # then put your key in .env — never commit it
 npm test                  # 62 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
+npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)
 npm run dev               # http://localhost:3000
 ```
 

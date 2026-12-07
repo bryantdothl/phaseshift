@@ -45,6 +45,16 @@ The `autonomous-scan` workflow then triggers a scan every 30 minutes. Run it onc
 
 ## 5. Check it
 
+One command checks everything below and prints PASS/FAIL per item (add `SMOKE_TOKEN=<mint>` to also run one live investigation, case link, share card and Markdown export):
+
+```bash
+npm install
+npm run smoke -- https://<deployment>
+SMOKE_TOKEN=<a PumpSwap token mint> npm run smoke -- https://<deployment>
+```
+
+Manual equivalents:
+
 | Check | Expected |
 |---|---|
 | `GET /api/verify` | every endpoint `ok: true`; copy the output into `docs/ENDPOINTS.md` |
