@@ -56,7 +56,7 @@ export default async function RadarPage() {
       <section className="doc">
         <h1>Which Solana pools are moving right now, and which ones deserve a closer look.</h1>
         <p className="lede">
-          The radar reads CoinGecko&apos;s on-chain megafilter for Solana every few minutes, day and night, and turns each pool into one line: price change over 5 minutes, 1 hour and 24 hours,
+          The radar reads CoinGecko&apos;s on-chain megafilter for Solana every 2 minutes and its newest pools every minute, day and night, and turns each pool into one line: price change over 5 minutes, 1 hour and 24 hours,
           volume, liquidity, how far a $1,000 buy would push the price, and which way the last hour&apos;s trades went. Plain flags mark what is unusual. Press <b>Investigate</b> on any row to
           find out why it moved; pools PHASESHIFT already investigated show their Trade Guard verdict instead.
         </p>

@@ -308,7 +308,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
         <article className="start-card">
           <span className="start-n mono">03</span>
           <h2>Watch the market</h2>
-          <p>The radar tracks about 100 Solana pools, refreshed every 2 minutes, with plain flags for spikes, thin liquidity, one-sided flow and new pools.</p>
+          <p>About 100 Solana pools refreshed every 2 minutes, new launches every minute, prices moving live while you watch, and plain flags for spikes, thin liquidity and one-sided flow.</p>
           <a className="btn" href="/radar">
             Open the radar
           </a>

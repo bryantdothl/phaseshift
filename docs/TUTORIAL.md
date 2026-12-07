@@ -110,7 +110,7 @@ While the page is open, prices update live from CoinGecko's WebSocket (a green d
 
 ## 7. It runs on its own: case feed and scan status
 
-The strip **AUTONOMOUS SCAN ON** on the home page, the radar and the case feed shows the schedule: a scan every 15 minutes, alternating between discovery (investigate the most unusual new move) and tripwires (re-check tokens someone set a tripwire on). The **Case feed** lists every case with how it started: by a person, by another agent over MCP, by the schedule, or published in the repository. `GET /api/status` returns the same state as JSON, including the keep-warm pings that stop the free server from sleeping.
+The server keeps itself current with no person and no outside scheduler: new pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, and live prices every second while a page is open. The strip **AUTONOMOUS SCAN ON** on the home page, the radar and the case feed shows the investigation schedule: a scan every 15 minutes, alternating between discovery (investigate the most unusual new move) and tripwires (re-check tokens someone set a tripwire on). The **Case feed** lists every case with how it started: by a person, by another agent over MCP, by the schedule, or published in the repository. `GET /api/status` returns the same state as JSON, including the keep-warm pings that stop the free server from sleeping.
 
 ## 8. Use it as a Solana Blink
 

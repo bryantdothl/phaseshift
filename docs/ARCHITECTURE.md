@@ -4,8 +4,10 @@
 
 ```
 Browser (Workspace.tsx)              untrusted; never sees any key
-   │  POST /api/investigate[?stream=1]   GET /api/cases, /api/cases/{id}[/followup], /api/radar, /api/verify
-   │  POST /api/mcp (other agents)       GET /api/cron/scan (scheduler, Bearer CRON_SECRET)
+   │  POST /api/investigate[?stream=1]   GET /api/cases, /api/cases/{id}[/followup], /api/radar, /api/watchlist, /api/verify
+   │  GET /api/stream (SSE live prices)  GET /api/guard, /api/fill-check, /api/status
+   │  POST /api/mcp (other agents)       GET|POST /api/actions/* (Solana Actions / Blink), /actions.json
+   │  GET /api/cron/scan (optional external trigger, Bearer CRON_SECRET)
 Next.js route handlers (server)      input validation, per-client rate limits, NDJSON streaming
    │
 lib/server/run.ts                    Budget + adapters from env, SHA-256 fingerprint, case archive
@@ -16,11 +18,21 @@ engine/agent.ts                      pure orchestration; talks only to engine/po
    ├── engine/hypotheses.ts          8 rule-based explanations
    ├── engine/timeline.ts            interval ordering
    ├── engine/evidence.ts            provenance-enforcing store
+   ├── engine/guard.ts               Trade Guard verdict (never answers without the on-chain mint read)
+   ├── engine/radar.ts               radar rows and flags from a megafilter snapshot
+   ├── engine/watchlist.ts           "ready to analyse" screening with the investigation's own detector
+   ├── engine/followup.ts            what happened next: price and liquidity now against the case
    ├── lib/coingecko/client.ts       REST, x-cg-pro-api-key header, cursor paging, shape-checked parsing
-   └── lib/solana/rpc.ts             getAccountInfo, getTransaction, getSignaturesForAddress; host-only provenance
+   ├── lib/solana/rpc.ts             getAccountInfo, getTransaction, getSignaturesForAddress; host-only provenance
+   └── lib/solana/memo.ts            unsigned SPL Memo transaction for the Blink, built without an SDK
 lib/server/store.ts                  Upstash/Vercel KV REST or in-memory archive
 lib/server/mcp.ts                    MCP JSON-RPC (initialize, tools/list, tools/call)
 lib/server/notify.ts                 optional Telegram and Discord alerts
+lib/server/radar.ts                  megafilter boards every 2 min, new_pools (Just launched) every 60 s
+lib/server/watchlist.ts              screens 12 pools every 5 min; feeds the autonomous scan
+lib/server/stream.ts                 CoinGecko WebSocket (OnchainSimpleTokenPrice) opened only while a page watches
+lib/server/keepwarm.ts               self-ping every 5 min so a free host never sleeps
+lib/server/actions.ts                Solana Actions headers and verdict wording
 api/cron/scan                        odd ticks: next tripwire (alert on worse verdict); even ticks: discovery
 api/tripwire                         set / list tripwires (25 max, 7-day expiry)
 ```
@@ -52,7 +64,17 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
 
 ## Running without a person
 
-- `src/instrumentation.ts` starts the scan schedule when the server boots: every 15 minutes, first run one minute after boot (`PHASESHIFT_SCAN_EVERY_MIN`); `src/lib/server/keepwarm.ts` pings the public URL every 5 minutes so a free instance never sleeps, alternating discovery and tripwires. `runScan` refuses to start a second scan while one runs or within ten minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
+- `src/instrumentation.ts` starts every loop when the server boots, with no person and no outside scheduler:
+
+  | Loop | Interval | CoinGecko calls | What it keeps current |
+  |---|---|---|---|
+  | Just launched | 60 s (`PHASESHIFT_NEWPOOLS_EVERY_SEC`) | 1 (`new_pools`) | newest Solana pools, with first-seen time |
+  | Radar boards | 2 min (`PHASESHIFT_RADAR_EVERY_MIN`) | 5 (`megafilter`) | moving now, most volume, new pools |
+  | Ready to analyse | 5 min (`PHASESHIFT_WATCHLIST_EVERY_MIN`) | 12 (5-minute OHLCV) | pools the agent can explain now |
+  | Autonomous scan | 15 min, first one 1 min after boot (`PHASESHIFT_SCAN_EVERY_MIN`) | up to 40 | investigates the strongest ready pool (or discovers one), alternating with tripwires |
+  | Keep-warm | 5 min (`PHASESHIFT_KEEPWARM_MIN`) | 0 | the free host never sleeps |
+  | Live prices | per tick (about 1 s) while a page is open | WebSocket, 0.1 credit per response | prices on the radar, the ready list and case pages; the socket closes 90 s after the last viewer and stops at `PHASESHIFT_STREAM_DAILY_MAX` |
+ `runScan` refuses to start a second scan while one runs or within ten minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
 - The in-memory archive and scan state live on `globalThis`, because Next.js bundles the startup hook separately from the routes; both see the same cases.
 - `/api/status` reports health and the scan state without calling any data source. The `keepalive` workflow calls it every 10 minutes so a free host does not sleep, and the `deploy` workflow redeploys after CI passes and waits for it to answer.
 - Published cases in `docs/cases/` load when the live archive does not hold them, so case links survive restarts.
