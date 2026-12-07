@@ -28,8 +28,8 @@ PHASESHIFT runs on Render's free plan as a normal Node server (`next start`). Un
 3. **Apply**. The first build takes a few minutes. Every push to `main` redeploys.
 
    Without a card on file, Render's Blueprint flow is unavailable; the live service was created as a plain Web Service from the public repo URL with the same settings. That route has no auto-deploy: after a push, press **Manual Deploy → Deploy latest commit**, or call the service's Deploy Hook URL (Settings → Deploy Hook).
-4. Scheduling: Render's free plan has no cron, so GitHub Actions does it (section 4). Copy `CRON_SECRET` from Render → Environment into the GitHub secret of the same name.
-5. Cold starts: a free server sleeps after 15 idle minutes. `.github/workflows/keepalive.yml` loads the home page every 10 minutes once `PHASESHIFT_URL` is set, so visitors get a warm server.
+4. Scheduling: nothing to set up. The server starts its own scan every 30 minutes when it boots (`src/instrumentation.ts`; change it with `PHASESHIFT_SCAN_EVERY_MIN`, turn it off with `PHASESHIFT_AUTOSCAN=0`). Check it at `/api/status` or on `/cases`.
+5. Staying awake: a free server sleeps after 15 idle minutes, which would also pause the schedule. `.github/workflows/keepalive.yml` calls `/api/status` every 10 minutes. It uses the live URL by default, so it needs no secret; set the repository variable `PHASESHIFT_URL` only if the URL changes.
 
 ## 3b. Vercel (alternative)
 

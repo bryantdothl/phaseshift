@@ -96,11 +96,13 @@ The same on-chain mint read that checks authorities also decodes Token-2022 exte
 
 ### Autonomous mode and tripwires
 
-`/api/cron/scan` runs the whole loop with no human input. Scheduled runs alternate between two jobs:
+PHASESHIFT runs around the clock with no human input. When the server starts, it schedules its own scan every 30 minutes (`src/instrumentation.ts`, `PHASESHIFT_SCAN_EVERY_MIN`). Each scan alternates between two jobs:
 - **discovery**: find the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, alert;
 - **tripwires**: re-investigate the next token someone set a tripwire on (case page → "set tripwire", or `POST /api/tripwire`). The alert fires only when its Trade Guard verdict gets **worse** (or is RED_FLAGS the first time), so quiet tokens stay quiet. Tripwires expire after 7 days; at most 25 at once.
 
-Alerts go to Telegram and/or Discord when configured. It runs every 30 minutes through the included GitHub Actions workflow (and once a day on Vercel Cron when deployed there). All cases, including autonomous ones, appear in the **case feed** at `/cases`.
+Alerts go to Telegram and/or Discord when configured. All cases, including autonomous ones, appear in the **case feed** at `/cases`, which also shows the scan state: when it last ran, what it found and when it runs next. `GET /api/status` returns the same state as JSON.
+
+How it stays up on a free host: Render's free plan sleeps after 15 idle minutes, which would pause the schedule. The `keepalive` workflow calls `/api/status` every 10 minutes (no data-source calls, no CoinGecko credits), so the server stays awake and the Actions tab doubles as an uptime log. `/api/cron/scan` remains as an optional external trigger with `CRON_SECRET`; a trigger that arrives within ten minutes of the last scan is ignored, so the two never investigate twice.
 
 <a id="mcp"></a>
 
@@ -223,6 +225,9 @@ curl 'localhost:3000/api/guard?address=<token mint>'
 
 # check live access to every endpoint used (statuses only, no secrets)
 curl localhost:3000/api/verify
+
+# server health and autonomous scan state (no data-source calls)
+curl localhost:3000/api/status
 ```
 
 ## Deploy

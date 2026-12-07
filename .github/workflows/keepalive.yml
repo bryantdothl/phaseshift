@@ -1,6 +1,8 @@
-# Render's free plan puts the server to sleep after 15 idle minutes and the next visitor waits
-# about a minute. This loads the home page every 10 minutes so judges and other agents get a warm
-# server. It calls no data source and costs no CoinGecko credits.
+# Keeps the free Render instance awake so PHASESHIFT can scan on its own around the clock.
+# Render's free plan puts a server to sleep after 15 idle minutes, which would also pause the in-process
+# scan schedule. Every 10 minutes this calls /api/status, which makes no data-source calls and costs no
+# CoinGecko credits, and fails the run if the server reports a problem, so the Actions tab shows uptime.
+# The URL is public, so it is not a secret: set the repository variable PHASESHIFT_URL to point elsewhere.
 name: keepalive
 on:
   schedule:
@@ -9,11 +11,14 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
-      - name: Load home page
+      - name: Check status
         env:
-          URL: ${{ secrets.PHASESHIFT_URL }}
+          URL: ${{ vars.PHASESHIFT_URL || secrets.PHASESHIFT_URL || 'https://phaseshift-2wnj.onrender.com' }}
         run: |
-          if [ -z "$URL" ]; then echo "PHASESHIFT_URL not set; skipping"; exit 0; fi
-          curl -sS -o /dev/null -w "%{http_code} in %{time_total}s\n" -m 120 "$URL/"
+          body=$(curl -sS --retry 3 --retry-delay 20 --retry-all-errors -m 120 "$URL/api/status")
+          echo "$body" | head -c 1200; echo
+          echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"dataSource":"configured"' || { echo "::warning::COINGECKO_API_KEY is not configured on the server"; }
+          echo "$body" | grep -q '"enabled":true' || { echo "::warning::autonomous scan is not enabled on the server"; }

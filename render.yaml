@@ -21,6 +21,9 @@ services:
         value: https://api.mainnet-beta.solana.com
       - key: CRON_SECRET
         generateValue: true
+      # Autonomous scan interval in minutes (10 to 1440). Set PHASESHIFT_AUTOSCAN=0 to turn the schedule off.
+      - key: PHASESHIFT_SCAN_EVERY_MIN
+        value: "30"
       - key: PUBLIC_BASE_URL
         sync: false
       - key: UPSTASH_REDIS_REST_URL

@@ -27,7 +27,13 @@ export interface CaseSummary {
 }
 
 const TTL = 60 * 60 * 24 * 30;
-const mem = { cases: new Map<string, string>(), list: [] as string[], seen: new Map<string, number>() };
+// One in-memory archive per process. Next.js bundles the startup hook (instrumentation) separately from the routes,
+// so module-level state would give the scheduler and the website two different archives; globalThis is shared.
+const shared = globalThis as unknown as {
+  __psMem?: { cases: Map<string, string>; list: string[]; seen: Map<string, number> };
+  __psTrip?: { trip: Map<string, Tripwire>; rot: string[]; counter: number };
+};
+const mem = (shared.__psMem ??= { cases: new Map<string, string>(), list: [] as string[], seen: new Map<string, number>() });
 
 function redisConfig(): { url: string; token: string } | null {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -152,9 +158,9 @@ export interface Tripwire {
 
 const TRIPWIRE_MAX = 25;
 const TRIPWIRE_TTL = 7 * 24 * 3600;
-const memTrip = new Map<string, Tripwire>();
-const memRot: string[] = [];
-let memCounter = 0;
+const tripState = (shared.__psTrip ??= { trip: new Map<string, Tripwire>(), rot: [] as string[], counter: 0 });
+const memTrip = tripState.trip;
+const memRot: string[] = tripState.rot;
 
 /** Verdict severity used to decide whether a change is a worsening. */
 export const VERDICT_RANK: Record<string, number> = { NO_RED_FLAGS_FOUND: 0, INCOMPLETE: 0, CAUTION: 1, RED_FLAGS: 2 };
@@ -212,5 +218,5 @@ export async function nextTripwire(): Promise<Tripwire | null> {
 /** Alternates scheduled scans between discovery (even) and tripwires (odd). */
 export async function scanTick(): Promise<number> {
   if (storeKind() === "redis") return Number(await redis(["INCR", "scan:count"]));
-  return ++memCounter;
+  return ++tripState.counter;
 }

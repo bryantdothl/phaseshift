@@ -1,4 +1,6 @@
-# Runs PHASESHIFT's autonomous scan every 30 minutes (the host has no built-in scheduler on the free plan, or one limited to once a day).
+# Optional external trigger for the autonomous scan. The server already scans on its own schedule (src/instrumentation.ts);
+# this is a backup for hosts where the server process does not stay up. It skips itself unless both secrets are set,
+# and the server ignores a trigger that arrives within ten minutes of its last scan.
 # Set repository secrets PHASESHIFT_URL (e.g. https://phaseshift.onrender.com) and CRON_SECRET.
 name: autonomous-scan
 on:
