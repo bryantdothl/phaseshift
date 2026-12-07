@@ -290,7 +290,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
       </p>
       <div className="start-grid">
         <article className="start-card primary">
-          <span className="start-n mono">1</span>
+          <span className="start-n mono">01</span>
           <h2>Investigate a token</h2>
           <p>Paste a mint or pool address in the bar above. In about 10 to 20 seconds you get the verdict, what the data supports and rules out, and the evidence behind it.</p>
           <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
@@ -298,7 +298,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
           </button>
         </article>
         <article className="start-card">
-          <span className="start-n mono">2</span>
+          <span className="start-n mono">02</span>
           <h2>Let the agent pick</h2>
           <p>No address needed. The agent screens Solana&apos;s top movers, skips pools without enough history and investigates the most unusual move it finds.</p>
           <button className="btn" type="button" disabled={busy} onClick={onDiscover}>
@@ -306,7 +306,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
           </button>
         </article>
         <article className="start-card">
-          <span className="start-n mono">3</span>
+          <span className="start-n mono">03</span>
           <h2>Watch the market</h2>
           <p>The radar tracks about 100 Solana pools, refreshed every 2 minutes, with plain flags for spikes, thin liquidity, one-sided flow and new pools.</p>
           <a className="btn" href="/radar">
@@ -314,7 +314,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
           </a>
         </article>
         <article className="start-card">
-          <span className="start-n mono">4</span>
+          <span className="start-n mono">04</span>
           <h2>Plug it into a bot or wallet</h2>
           <p>Agents call it over MCP or HTTP before a trade. Traders use it as a Solana Blink and can record the verdict on-chain with their own wallet.</p>
           <span className="start-links">

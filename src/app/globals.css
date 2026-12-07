@@ -170,7 +170,8 @@ a { color: var(--signal); }
 .notice h3 { margin: 0 0 4px; font-size: 14px; }
 .notice p { margin: 0; color: var(--ink-2); }
 
-.intro { margin: 48px auto 0; max-width: 760px; }
+.intro { margin: 40px 0 0; max-width: none; }
+.intro > h1, .intro > .intro-lede, .intro > .intro-kicker { max-width: 860px; }
 .intro h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 10px; }
 .intro p { color: var(--ink-2); font-size: 15px; }
 .chain { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
@@ -491,10 +492,11 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .start-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
 .start-card.primary { border-color: color-mix(in srgb, var(--signal) 60%, var(--line)); }
 .start-card h2 { margin: 0; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); font-family: inherit; }
-.start-card p { margin: 0; color: var(--ink-2); font-size: 13px; flex: 1; }
+.start-card p { margin: 0; color: var(--ink-2); font-size: 13px; flex: 1; animation: none; }
+.start-card > .btn, .start-card > .start-links { margin-top: auto; }
 .start-card .btn { align-self: flex-start; text-decoration: none; color: inherit; display: inline-block; }
 .start-card .btn.primary { color: #1a1406; }
-.start-n { position: absolute; top: 12px; right: 14px; font-size: 11px; color: var(--ink-3); }
+.start-n { font-size: 11px; color: var(--signal); letter-spacing: 0.1em; }
 .start-links { display: flex; gap: 8px; flex-wrap: wrap; }
 .read-guide { display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); gap: 8px; align-items: stretch; margin: 18px 0 4px; font-size: 12.5px; }
 .read-guide > span { align-self: center; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding-right: 6px; }
