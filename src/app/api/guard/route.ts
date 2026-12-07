@@ -1,6 +1,6 @@
 import { ADDRESS_HINT, isSolanaAddress } from "@/lib/address";
 import { NextResponse } from "next/server";
-import { runInvestigation, NotConfigured } from "@/lib/server/run";
+import { investigateOrReuse, recentCase, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
 import { reportLabel } from "@/engine/labels";
 import { tradeAction } from "@/engine/fillcheck";
@@ -17,7 +17,6 @@ export const maxDuration = 60;
  * Deterministic and evidence-linked; not a price prediction or financial advice.
  */
 export async function GET(req: Request) {
-  if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
   const address = new URL(req.url).searchParams.get("address")?.trim();
   if (!address) return NextResponse.json({ error: "address query parameter is required" }, { status: 400 });
   if (!isSolanaAddress(address)) return NextResponse.json({ error: ADDRESS_HINT }, { status: 400 });
@@ -25,8 +24,11 @@ export async function GET(req: Request) {
   const wantsFill = q.has("quotePrice");
   const fp = wantsFill ? parseFillParams(q) : null;
   if (typeof fp === "string") return NextResponse.json({ error: fp }, { status: 400 });
+  const fresh = q.get("fresh") === "1";
+  const cached = fresh ? null : await recentCase(address);
+  if (!cached && limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
   try {
-    const r = await runInvestigation({ address });
+    const r = cached ?? (await investigateOrReuse({ address }, {}, { fresh: true }));
     const fill = fp ? await runFillCheck(fp.token, fp.input) : null;
     const base = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? new URL(req.url).origin;
     return NextResponse.json(
@@ -35,6 +37,7 @@ export async function GET(req: Request) {
         caseUrl: `${base}/case/${r.id}`,
         dataState: reportLabel(r),
         retrievedAt: r.finishedAt,
+        ...(r.reuse ? { reusedCaseAgeSec: r.reuse.ageSec } : {}),
         target: r.target,
         ...r.guard,
         fill,

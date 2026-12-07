@@ -1,4 +1,4 @@
-import { runInvestigation, NotConfigured } from "@/lib/server/run";
+import { investigateOrReuse, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
 import { tradeAction } from "@/engine/fillcheck";
 import { ACTION_TITLE, ADDRESS_RE, VERDICT_WORDS, actionError, actionJson, actionOptions, publicBase } from "@/lib/server/actions";
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   if (limited(`inv:${clientKey(req)}`)) return actionError("Too many checks from this connection; wait a minute.", 429);
   const base = publicBase(req);
   try {
-    const r = await runInvestigation({ address });
+    const r = await investigateOrReuse({ address });
     const g = r.guard;
     const words = VERDICT_WORDS[g.verdict] ?? { title: g.verdict, line: "" };
     const act = tradeAction(g.verdict, null);

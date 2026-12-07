@@ -24,7 +24,7 @@ PHASESHIFT is an entry in the CoinGecko × Superteam Long Tail Hackathon (Decemb
 1. Open the home page. The latest finished case is already on screen, so you can read a real result before typing anything.
 2. In the card **01 Investigate a token**, press **Try it on a real token**. This investigates CALLOOOR, a PumpSwap token. To use your own, paste a Solana token mint or pool address into the bar at the top and press **Investigate**.
 3. Watch the stage rail fill in: DISCOVER, SCREEN, DETECT, RECONSTRUCT, INVESTIGATE, CONNECT, HYPOTHESIZE, FALSIFY, VALIDATE, REPORT, REMEMBER. The line under it shows each source call as it happens.
-4. A full investigation takes about 10 to 20 seconds and uses at most 40 source calls.
+4. A full investigation takes about 10 to 20 seconds and uses at most 40 source calls. If the same token or pool was investigated in the last 10 minutes, by you, someone else or the agent on its own, that case opens at once with no new API call and a note saying how old it is; **Run a fresh investigation** starts a new one.
 
 What the agent did in that time:
 

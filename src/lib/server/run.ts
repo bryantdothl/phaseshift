@@ -7,7 +7,7 @@ import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
 import { Budget } from "../http";
 import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
 import { closestCases, signatureOf } from "@/engine/memory";
-import { directionOf, listCases, saveCase, type CaseSummary } from "./store";
+import { directionOf, getCase, listCases, saveCase, type CaseSummary } from "./store";
 
 export class NotConfigured extends Error {}
 
@@ -78,4 +78,41 @@ export async function runInvestigation(input: { address?: string; at?: number },
     }
   }
   return report;
+}
+
+/** Stop reasons that still produce a full, reusable investigation. */
+const REUSABLE = new Set(["evidence_sufficient", "no_anomaly", "insufficient_data"]);
+
+/**
+ * The newest archived case for this token or pool, if it finished within the reuse window
+ * (PHASESHIFT_REUSE_MIN, default 10 minutes, 0 turns reuse off). Costs no data-source call.
+ */
+export async function recentCase(address: string): Promise<InvestigationReport | null> {
+  const maxAgeSec = intEnv("PHASESHIFT_REUSE_MIN", 10, 0, 60) * 60;
+  if (!maxAgeSec) return null;
+  try {
+    const now = Date.now();
+    const hit = (await listCases(100)).find(
+      (c) => (c.token === address || c.pool === address) && REUSABLE.has(c.stopReason) && now - Date.parse(c.createdAt) <= maxAgeSec * 1000,
+    );
+    if (!hit) return null;
+    const got = await getCase(hit.id);
+    if (!got || got.report.target.replayAt) return null;
+    return { ...got.report, reuse: { ageSec: Math.max(0, Math.round((now - Date.parse(got.report.finishedAt)) / 1000)) } };
+  } catch {
+    return null;
+  }
+}
+
+/** Serve a recent case for the same token or pool when there is one; otherwise investigate. Replays and fresh requests always run. */
+export async function investigateOrReuse(
+  input: { address?: string; at?: number },
+  hooks: RunHooks = {},
+  opts: { fresh?: boolean } = {},
+): Promise<InvestigationReport> {
+  if (input.address && !input.at && !opts.fresh) {
+    const r = await recentCase(input.address);
+    if (r) return r;
+  }
+  return runInvestigation(input, hooks);
 }

@@ -233,7 +233,7 @@ export default async function McpPage() {
             <tr>
               <td className="mono">GET /api/guard?address=&lt;mint&gt;</td>
               <td>Trade Guard verdict, reasons, evidence ids, action. Add side, quotePrice and sizeUsd to include the Fill Check.</td>
-              <td className="mono">8 to 15 s measured live, 55 s at most</td>
+              <td className="mono">under 1 s if the same token or pool was investigated in the last 10 min (add fresh=1 to rerun); otherwise 8 to 15 s, 55 s at most</td>
             </tr>
             <tr>
               <td className="mono">GET /api/fill-check?address=&amp;side=&amp;quotePrice=&amp;sizeUsd=</td>
@@ -243,7 +243,7 @@ export default async function McpPage() {
             <tr>
               <td className="mono">POST /api/investigate</td>
               <td>The full report as JSON. Body {"{"}&quot;address&quot;{"}"}, or empty to let the agent pick a pool. Add ?stream=1 for stage-by-stage NDJSON.</td>
-              <td className="mono">8 to 15 s measured live, 55 s at most</td>
+              <td className="mono">under 1 s if the same token or pool was investigated in the last 10 min (add fresh=1 to rerun); otherwise 8 to 15 s, 55 s at most</td>
             </tr>
             <tr>
               <td className="mono">GET /api/cases, /api/cases/&lt;id&gt;</td>

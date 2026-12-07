@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runInvestigation, NotConfigured } from "@/lib/server/run";
+import { investigateOrReuse, recentCase, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
 import { ADDRESS_HINT, isSolanaAddress } from "@/lib/address";
 
@@ -28,7 +28,6 @@ function parseBody(raw: unknown): Body | null {
  * ?stream=1 returns NDJSON: {"type":"stage",...} and {"type":"call",...} as they happen, then {"type":"report",...}.
  */
 export async function POST(req: Request) {
-  if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
   let body: Body | null;
   try {
     body = parseBody(await req.json());
@@ -37,11 +36,23 @@ export async function POST(req: Request) {
   }
   if (!body) return NextResponse.json({ error: "Body must be JSON: { address?: string, at?: number }" }, { status: 400 });
   if (body.address && !isSolanaAddress(body.address)) return NextResponse.json({ error: ADDRESS_HINT }, { status: 400 });
-  const stream = new URL(req.url).searchParams.get("stream") === "1";
+  const params = new URL(req.url).searchParams;
+  const stream = params.get("stream") === "1";
+  const fresh = params.get("fresh") === "1";
+
+  // A case for the same token or pool finished in the last few minutes is served at once and costs no API call.
+  const reused = body.address && !body.at && !fresh ? await recentCase(body.address) : null;
+  if (reused) {
+    const headers = { "cache-control": "no-store", "x-phaseshift-reused": String(reused.reuse?.ageSec ?? 0) };
+    if (!stream) return NextResponse.json(reused, { headers });
+    return new Response(JSON.stringify({ type: "report", report: reused }) + "\n", { headers: { ...headers, "content-type": "application/x-ndjson; charset=utf-8" } });
+  }
+
+  if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
 
   if (!stream) {
     try {
-      return NextResponse.json(await runInvestigation(body), { headers: { "cache-control": "no-store" } });
+      return NextResponse.json(await investigateOrReuse(body, {}, { fresh: true }), { headers: { "cache-control": "no-store" } });
     } catch (e) {
       if (e instanceof NotConfigured) return NextResponse.json({ error: e.message }, { status: 503 });
       console.error("investigation failed", e instanceof Error ? e.message : "unknown");
@@ -54,10 +65,10 @@ export async function POST(req: Request) {
     async start(ctrl) {
       const send = (o: unknown) => ctrl.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       try {
-        const report = await runInvestigation(body!, {
+        const report = await investigateOrReuse(body!, {
           onStage: (s) => send({ type: "stage", stage: s.stage, status: s.status, notes: s.notes }),
           onCall: (c) => send({ type: "call", id: c.id, provider: c.provider, purpose: c.purpose, ok: c.ok, httpStatus: c.httpStatus }),
-        });
+        }, { fresh: true });
         send({ type: "report", report });
       } catch (e) {
         if (e instanceof NotConfigured) send({ type: "error", status: 503, error: e.message });

@@ -978,6 +978,20 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       }
     }
 
+    // 7 (started early). The on-chain timestamp checks only need the trades and liquidity events already read,
+    // so they run alongside the funding trace instead of after it.
+    const confirmKey = chain
+      ? [...store.observations.values()]
+          .filter((o) => (o.kind === "liquidity_event" || o.kind === "trade_flow") && o.time.origin === "block_timestamp")
+          .sort((a, b) => Number(b.value) - Number(a.value))
+          .slice(0, 2)
+      : [];
+    const confirmLookups = confirmKey.map((k) => {
+      const sig = String(k.details?.txHash ?? "");
+      if (!chain || !sig || (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 4_000)) return null;
+      return early(chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`));
+    });
+
     // 6c. Funding ancestry of the wallets that moved the price (Solana RPC, one hop, bounded).
     if (chain && flowObsId && trades.length) {
       const vol = new Map<string, number>();
@@ -1061,18 +1075,11 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // 7. Independent timestamp check: does the chain agree with CoinGecko on the key transactions?
     if (chain) {
-      const key = [...store.observations.values()]
-        .filter((o) => (o.kind === "liquidity_event" || o.kind === "trade_flow") && o.time.origin === "block_timestamp")
-        .sort((a, b) => Number(b.value) - Number(a.value))
-        .slice(0, 2);
+      const key = confirmKey;
       let agreeCount = 0;
       let checked = 0;
       const lookupErrors: string[] = [];
-      const lookups = key.map((k) => {
-        const sig = String(k.details?.txHash ?? "");
-        if (!sig || (deps.remainingMs && deps.remainingMs() < RESERVE_FOR_TESTS_MS + 4_000)) return null;
-        return early(chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`));
-      });
+      const lookups = confirmLookups;
       for (const [ki, k] of key.entries()) {
         const sig = String(k.details?.txHash ?? "");
         if (!sig) continue;

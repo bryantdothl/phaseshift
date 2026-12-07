@@ -55,7 +55,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
     }
   }, [initial]);
 
-  async function run(addr: string | undefined) {
+  async function run(addr: string | undefined, fresh = false) {
     setPhase({ kind: "running", startedAt: Date.now() });
     setSelected(null);
     setLive([]);
@@ -63,7 +63,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
     setCallCount(0);
     const at = replayAt ? Math.floor(Date.parse(replayAt + ":00Z") / 1000) : undefined;
     try {
-      const res = await fetch("/api/investigate?stream=1", {
+      const res = await fetch(`/api/investigate?stream=1${fresh ? "&fresh=1" : ""}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...(addr ? { address: addr } : {}), ...(at ? { at } : {}) }),
@@ -180,7 +180,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
 
       {phase.kind === "idle" && (
         <p className="query-help">
-          <b>Investigate</b> a token mint or pool address (about 10 to 20 seconds) · <b>Discover</b> lets the agent pick the most unusual pool itself · <b>Past time</b> replays an earlier
+          <b>Investigate</b> a token mint or pool address (instant if it was investigated in the last 10 minutes, otherwise about 10 to 20 seconds) · <b>Discover</b> lets the agent pick the most unusual pool itself · <b>Past time</b> replays an earlier
           moment with only the data that existed then
         </p>
       )}
@@ -241,6 +241,16 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
       )}
       {report && (
         <div key={report.id} className="phase-in">
+          {report.reuse && (
+            <div className="reuse-note" role="status">
+              <span>
+                Investigated {agoText(report.reuse.ageSec)} ({report.id}), so the result opened at once with no new API calls. Prices since then are in <b>What happened next</b>.
+              </span>
+              <button className="btn" type="button" disabled={busy} onClick={() => void run(report.target.input, true)}>
+                Run a fresh investigation
+              </button>
+            </div>
+          )}
           <ReadGuide />
           <Report report={report} selected={selected} onSelect={setSelected} archived={!!initial && report === initial} />
         </div>
@@ -279,6 +289,12 @@ function StageRail({ report, running, live }: { report: InvestigationReport | nu
   );
 }
 
+function agoText(sec: number): string {
+  if (sec < 60) return `${sec} s ago`;
+  const m = Math.round(sec / 60);
+  return `${m} min ago`;
+}
+
 const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
 
 function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () => void; busy: boolean }) {
@@ -293,7 +309,7 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
       <div className="start-grid">
         <article className="start-card primary">
           <h2>Investigate a token</h2>
-          <p>Paste a mint or pool address in the bar above. In about 10 to 20 seconds you get the verdict, what the data supports and rules out, and the evidence behind it.</p>
+          <p>Paste a mint or pool address in the bar above. You get the verdict, what the data supports and rules out, and the evidence behind it: at once if the token was investigated in the last 10 minutes, otherwise in about 10 to 20 seconds.</p>
           <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
             Try it on a real token
           </button>

@@ -190,6 +190,8 @@ export interface InvestigationReport {
   startedAt: string;
   finishedAt: string;
   stopReason: StopReason;
+  /** Set when a recent archived case was returned instead of running again: its age in seconds at the time it was served. */
+  reuse?: { ageSec: number };
   stages: StageRecord[];
   calls: SourceCall[];
   observations: Observation[];

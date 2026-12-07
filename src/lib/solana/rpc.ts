@@ -9,6 +9,12 @@ const TOKEN_PROGRAMS = new Set([
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", // Token-2022
 ]);
 
+/** Per-call Solana RPC timeout (PHASESHIFT_RPC_TIMEOUT_MS, default 5000, 2000 to 15000). A slow call is recorded as failed instead of holding up the report. */
+export function rpcTimeoutMs(): number {
+  const n = Number(process.env.PHASESHIFT_RPC_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? Math.min(15_000, Math.max(2_000, Math.round(n))) : 5_000;
+}
+
 export function rpcUrlFromEnv(): string {
   return process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
 }
@@ -112,7 +118,7 @@ export class SolanaRpcSource implements ChainSource {
     const first = await this.rpcOnce(method, params, display, purpose);
     // Public RPC nodes answer rate limits inside a 200 response; retry those once after a short pause.
     if (!first.call.ok && first.rateLimited) {
-      await new Promise((res) => setTimeout(res, 1200));
+      await new Promise((res) => setTimeout(res, 600));
       return this.rpcOnce(method, params, display, `${purpose} (retry after rate limit)`);
     }
     return first;
@@ -128,7 +134,7 @@ export class SolanaRpcSource implements ChainSource {
       purpose,
       budget: this.budget,
       newId: this.newId,
-      timeoutMs: 8000,
+      timeoutMs: rpcTimeoutMs(),
     });
     let rateLimited = r.call.httpStatus === 429;
     const err = (r.json as { error?: { code?: unknown; message?: unknown } } | null)?.error;
