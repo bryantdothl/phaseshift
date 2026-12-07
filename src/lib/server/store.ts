@@ -17,6 +17,7 @@ export interface CaseSummary {
   supported: string[];
   contradicted: string[];
   stopReason: string;
+  guard?: string;
 }
 
 const TTL = 60 * 60 * 24 * 30;
@@ -53,6 +54,7 @@ export function summarize(r: InvestigationReport, origin: CaseSummary["origin"])
     supported: r.hypotheses.filter((h) => h.status === "SUPPORTED").map((h) => h.title),
     contradicted: r.hypotheses.filter((h) => h.status === "CONTRADICTED").map((h) => h.title),
     stopReason: r.stopReason,
+    guard: r.guard?.verdict,
   };
 }
 

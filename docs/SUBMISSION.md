@@ -46,6 +46,8 @@ The demo token and time must be chosen from a real live run; the narration is ad
 - [x] CI: typecheck, tests, build, dependency audit, secret scan on every push
 - [ ] Deployment live with key configured
 - [ ] `/api/verify` results recorded in docs/ENDPOINTS.md
+- [ ] `npm run validate` → docs/VALIDATION.md committed
+- [ ] `npm run cases` → docs/CASES.md committed; pick the demo case from it
 - [ ] At least one real investigation reviewed end to end
 - [ ] 2–4 screenshots/GIFs from real runs
 - [ ] Demo video ≤ 3 min, public link

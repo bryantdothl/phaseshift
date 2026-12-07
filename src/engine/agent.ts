@@ -1,4 +1,5 @@
 import { EvidenceStore } from "./evidence";
+import { evaluateGuard } from "./guard";
 import { evaluateHypotheses, METHOD_VERSION, type Findings, type Measured } from "./hypotheses";
 import type { ChainSource, LiquidityEvent, MarketDataSource, PoolSummary, Trade } from "./ports";
 import {
@@ -983,6 +984,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     limitations,
     summary,
     brief,
+    guard: evaluateGuard({ hypotheses, observations: [...store.observations.values()], stopReason }),
     attribution: ATTRIBUTION,
   };
 }

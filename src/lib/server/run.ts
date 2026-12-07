@@ -32,6 +32,7 @@ export function fingerprint(r: InvestigationReport): string {
     calls: r.calls.map((c) => [c.provider, c.endpoint, c.httpStatus, c.ok]),
     obs: r.observations.map((o) => [o.id, o.kind, o.basis, o.value, o.time.start, o.time.end]),
     hyps: r.hypotheses.map((h) => [h.id, h.status]),
+    guard: r.guard.verdict,
   });
   return createHash("sha256").update(canon).digest("hex");
 }

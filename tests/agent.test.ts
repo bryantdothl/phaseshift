@@ -80,6 +80,7 @@ describe("investigate()", () => {
     expect(h["H-CRD"]).toBe("SUPPORTED"); // same block + shared funder + fresh wallets
     expect(h["H-INS"]).toBe("SUPPORTED"); // developer removed liquidity; top-profit trader sold
     expect(h["H-WSH"]).toBe("CONTRADICTED");
+    expect(r.guard.verdict).toBe("RED_FLAGS");
     const cf = r.observations.find((o) => o.kind === "counterfactual");
     expect(Number(cf?.value)).toBeGreaterThan(1);
     expect(r.edges.some((e) => e.type === "funded_by" && e.to === "FunderX")).toBe(true);

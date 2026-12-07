@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+import { runInvestigation, NotConfigured } from "@/lib/server/run";
+import { clientKey, limited } from "@/lib/server/ratelimit";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/**
+ * GET /api/guard?address=<mint or pool>
+ * Pre-trade gate for bots: { verdict, reasons, evidence, rules, caseId, caseUrl }.
+ * Deterministic and evidence-linked; not a price prediction or financial advice.
+ */
+export async function GET(req: Request) {
+  if (limited(`inv:${clientKey(req)}`)) return NextResponse.json({ error: "Too many investigations; wait a minute." }, { status: 429 });
+  const address = new URL(req.url).searchParams.get("address")?.trim();
+  if (!address || address.length > 64) return NextResponse.json({ error: "address query parameter is required" }, { status: 400 });
+  try {
+    const r = await runInvestigation({ address });
+    const base = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? new URL(req.url).origin;
+    return NextResponse.json(
+      { caseId: r.id, caseUrl: `${base}/case/${r.id}`, target: r.target, ...r.guard, attribution: r.attribution },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (e) {
+    if (e instanceof NotConfigured) return NextResponse.json({ error: e.message }, { status: 503 });
+    console.error("guard failed", e instanceof Error ? e.message : "unknown");
+    return NextResponse.json({ error: "Guard failed unexpectedly" }, { status: 500 });
+  }
+}

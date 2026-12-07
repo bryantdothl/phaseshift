@@ -198,6 +198,8 @@ export interface InvestigationReport {
   summary: string[];
   /** Plain-language narrative built only from observation labels. */
   brief: string[];
+  /** Pre-trade gate derived deterministically from the hypotheses and on-chain authorities. */
+  guard: import("./guard").GuardResult;
   /** SHA-256 over the call log and observation values, set by the server. */
   fingerprint?: string;
   attribution: string;

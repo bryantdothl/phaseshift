@@ -26,6 +26,18 @@ const TOOLS = [
     },
   },
   {
+    name: "phaseshift_trade_guard",
+    title: "Pre-trade guard for a Solana token",
+    description:
+      "Call before buying a Solana long-tail token. Investigates its latest unusual move and returns RED_FLAGS, CAUTION, NO_RED_FLAGS_FOUND or INCOMPLETE with the exact reasons and evidence ids. RED_FLAGS = live mint/freeze authority on-chain, or a liquidity pull together with coordinated or insider selling. Deterministic rules; not a price prediction or financial advice.",
+    inputSchema: {
+      type: "object",
+      properties: { address: { type: "string", description: "Solana token mint or pool address" } },
+      required: ["address"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "phaseshift_get_case",
     title: "Fetch an archived investigation",
     description: "Returns a stored PHASESHIFT case by id (e.g. PS-ABC123), with hypotheses, brief and call log.",
@@ -49,6 +61,7 @@ function compact(r: InvestigationReport) {
     hypotheses: r.hypotheses.map((h) => ({ id: h.id, title: h.title, status: h.status, checks: h.checks.map((c) => `${c.outcome}: ${c.description}`) })),
     quality: r.quality,
     limitations: r.limitations,
+    guard: r.guard,
     fingerprint: r.fingerprint,
     calls: r.calls.length,
     attribution: r.attribution,
@@ -94,6 +107,12 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
           const at = typeof args.at === "number" ? args.at : undefined;
           const r = await runInvestigation({ address: args.address.trim(), at }, { origin: "mcp" });
           return ok(msg.id, toolText(compact(r)));
+        }
+        if (name === "phaseshift_trade_guard") {
+          if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
+          if (limited(`mcp:${caller}`)) return ok(msg.id, toolText({ error: "Rate limited: at most 4 investigations per minute" }, true));
+          const r = await runInvestigation({ address: args.address.trim() }, { origin: "mcp" });
+          return ok(msg.id, toolText({ caseId: r.id, target: r.target, ...r.guard, attribution: r.attribution }));
         }
         if (name === "phaseshift_get_case") {
           const c = await getCase(String(args.id ?? ""));

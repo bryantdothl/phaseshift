@@ -229,6 +229,12 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
           <h1>{report.target.symbol ?? "Unknown token"}</h1>
           <div className="addr">token {report.target.token ?? "—"}</div>
           <div className="addr">pool {report.target.pool ?? "—"} {report.target.dex ? `· ${report.target.dex}` : ""}</div>
+          {report.guard && (
+            <div className="guard" data-v={report.guard.verdict} title={report.guard.rules}>
+              <span className="guard-v">TRADE GUARD · {report.guard.verdict.replaceAll("_", " ")}</span>
+              <span>{report.guard.reasons.join(" · ")}</span>
+            </div>
+          )}
           <ul className="summary">
             {report.summary.map((s, i) => (
               <li key={i}>{s}</li>
