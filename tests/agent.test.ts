@@ -98,6 +98,25 @@ describe("investigate()", () => {
     expect(r.hypotheses.find((x) => x.id === "H-CON")?.status).toBe("SUPPORTED");
   });
 
+  it("replay mode anchors the investigation on a past time and passes it to the candle request", async () => {
+    const { market, chain } = makeFake();
+    let before: number | undefined;
+    const spy: MarketDataSource = { ...market, poolOhlcv: (p, tf, a, l, purpose, b) => { if (b !== undefined && before === undefined) before = b; return market.poolOhlcv(p, tf, a, l, purpose, b); } };
+    const at = Math.floor(CRASH / 300) * 300 + 60;
+    const r = await investigate({ address: TOKEN, at }, { market: spy, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(before).toBeGreaterThan(at);
+    expect(r.stages[0]!.notes.some((n) => /Replay mode/.test(n))).toBe(true);
+    expect(r.hypotheses.find((h) => h.id === "H-LIQ")?.status).toBe("SUPPORTED");
+    expect(r.quality.some((q) => q.check === "Coverage at replay time")).toBe(true);
+  });
+
+  it("replay without an address is rejected", async () => {
+    const { market, chain, calls } = makeFake();
+    const r = await investigate({ at: NOW - 3600 }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.stopReason).toBe("invalid_input");
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects invalid input without calling any source", async () => {
     const { market, chain, calls } = makeFake();
     const r = await investigate({ address: "not-an-address!" }, { market, chain, store: new EvidenceStore(), now: () => NOW });

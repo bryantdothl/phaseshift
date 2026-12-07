@@ -44,6 +44,11 @@ export interface AgentDeps {
 export interface InvestigateInput {
   /** Token mint or pool address. Empty = autonomous discovery. */
   address?: string;
+  /**
+   * Replay mode: unix seconds of a past moment to investigate. Candles are fetched up to this time
+   * (plus the trailing window) and the anomaly nearest to it is chosen. Requires an address.
+   */
+  at?: number;
 }
 
 class StopInvestigation extends Error {
@@ -98,6 +103,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       details: callId ? { callId } : undefined,
     });
   const measured = (o: Observation): Measured => ({ value: Number(o.value), obsId: o.id });
+  const realNow = deps.now();
+  const replay = typeof input.at === "number" && Number.isFinite(input.at);
+  // Reference time: the moment being investigated. Live runs use the current time.
+  const refNow = replay ? Math.min(Math.floor(input.at!) + TRAIL_SEC + CANDLE_SEC, realNow) : realNow;
 
   try {
     // ---------------- DISCOVER ----------------
@@ -107,6 +116,9 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     let primary: PoolSummary | undefined;
     const addr = target.input;
     if (addr && !BASE58.test(addr)) throw new StopInvestigation("invalid_input", "Input is not a valid Solana address");
+    if (replay && !addr) throw new StopInvestigation("invalid_input", "Replay needs a token or pool address");
+    if (replay && (input.at! > realNow || input.at! < realNow - 365 * 86400)) throw new StopInvestigation("invalid_input", "Replay time must be within the last 12 months");
+    if (replay) note(`Replay mode: investigating up to ${iso(refNow)}`);
     if (!addr) {
       const d = await market.discoverPools("Find Solana pools with unusual short-term activity to investigate");
       store.addCall(d.call);
@@ -171,7 +183,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // ---------------- DETECT ----------------
     begin("DETECT");
-    const oh = await market.poolOhlcv(primary.address, "minute", 5, 1000, "5-minute candles to build a baseline and score anomalies");
+    const oh = await market.poolOhlcv(
+      primary.address,
+      "minute",
+      5,
+      1000,
+      replay ? "5-minute candles up to the replay time to build a baseline and score anomalies" : "5-minute candles to build a baseline and score anomalies",
+      replay ? refNow : undefined,
+    );
     store.addCall(oh.call);
     const candles = oh.data ?? [];
     if (candles.length < DEFAULT_ANOMALY.minBaseline + 2) {
@@ -179,8 +198,12 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       throw new StopInvestigation("insufficient_data", "Not enough candle history to form a baseline");
     }
     const lastTs = candles.at(-1)!.t;
-    const ageMin = Math.round((deps.now() - lastTs) / 60);
-    quality.push({ check: "Freshness of latest candle", status: ageMin <= 30 ? "pass" : "warn", detail: `Latest 5m candle opened ${ageMin} min before retrieval` });
+    const ageMin = Math.round((refNow - lastTs) / 60);
+    quality.push({
+      check: replay ? "Coverage at replay time" : "Freshness of latest candle",
+      status: ageMin <= 30 ? "pass" : "warn",
+      detail: replay ? `Latest 5m candle opened ${ageMin} min before the replay reference time` : `Latest 5m candle opened ${ageMin} min before retrieval`,
+    });
     const expected = Math.floor((lastTs - candles[0]!.t) / CANDLE_SEC) + 1;
     const missingFrac = 1 - candles.length / expected;
     quality.push({
@@ -197,8 +220,15 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       end("partial");
       throw new StopInvestigation("evidence_sufficient", "No anomaly to investigate");
     }
-    // Strongest absolute move; ties resolved toward the most recent.
-    const event = [...priceAnoms].sort((a, b) => Math.abs(b.z) - Math.abs(a.z) || b.t - a.t)[0]!;
+    // Live: strongest absolute move, ties toward the most recent.
+    // Replay: strongest move within 6h of the requested time, else nearest to it.
+    let candidates = priceAnoms;
+    if (replay) {
+      const near = priceAnoms.filter((a) => Math.abs(a.t - input.at!) <= 6 * 3600);
+      candidates = near.length ? near : [...priceAnoms].sort((a, b) => Math.abs(a.t - input.at!) - Math.abs(b.t - input.at!)).slice(0, 1);
+      if (!near.length) note("No anomaly within 6h of the replay time; using the nearest one found");
+    }
+    const event = [...candidates].sort((a, b) => Math.abs(b.z) - Math.abs(a.z) || b.t - a.t)[0]!;
     const direction: "up" | "down" = event.value >= 0 ? "up" : "down";
     const evCandle = candles.find((c) => c.t === event.t)!;
     const candleObs = store.addObservation({
@@ -269,7 +299,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       }
     }
     const wStart = Math.min(onsetTs, event.t) - LEAD_SEC;
-    const wEnd = Math.min(event.t + CANDLE_SEC + TRAIL_SEC, deps.now());
+    const wEnd = Math.min(event.t + CANDLE_SEC + TRAIL_SEC, realNow);
     window = { start: wStart, end: wEnd };
     const pr = cumulativeReturn(candles, wStart, wEnd);
     const primaryRet = store.addObservation({
@@ -370,7 +400,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       const leadTs = Math.min(onsetTs, event.t) - 1800;
       lpEvents = le.data.filter((e) => e.ts >= Math.min(wStart, leadTs) && e.ts <= wEnd);
       const oldest = le.data.length ? Math.min(...le.data.map((e) => e.ts)) : null;
-      if (oldest !== null && oldest > wStart && le.data.length >= 150) {
+      if (oldest !== null && oldest > Math.min(wStart, leadTs) && le.data.length >= 150) {
         quality.push({ check: "Liquidity event coverage", status: "warn", detail: "Retrieved liquidity history does not reach back to the window start" });
       }
       const removed = lpEvents.filter((e) => e.kind === "remove").reduce((a, e) => a + e.volumeUsd, 0);
@@ -504,7 +534,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     }
 
     // 5. Holders: did the holder base change across the window? (Only meaningful if the window is recent.)
-    if (token && deps.now() - wStart <= 7 * 86400) {
+    if (token && realNow - wStart <= 7 * 86400) {
       const hc = await market.holdersChart(token, "Holder count around the window");
       store.addCall(hc.call);
       const pts = hc.data ?? [];

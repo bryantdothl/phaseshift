@@ -202,3 +202,7 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
   .stage { flex: 1 1 28%; }
   .facts { grid-template-columns: 1fr 1fr; }
 }
+.query input.when { flex: 0 0 210px; font-size: 12px; color-scheme: dark; }
+@media (max-width: 720px) { .query input.when { flex: 1 1 100%; } }
+.when-label { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--ink-3); text-transform: uppercase; align-self: center; text-align: right; line-height: 1.2; }
+@media (max-width: 720px) { .when-label { display: none; } }

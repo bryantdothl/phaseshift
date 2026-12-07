@@ -1,0 +1,26 @@
+# Originality and comparison
+
+Comparison is based only on public README text of other Long Tail AI Agents entries seen on GitHub on 2026-12-07. No code, layout or copy was taken from them. Capabilities they may have but do not describe publicly are unknown.
+
+| Entry (public repo) | Publicly described focus |
+|---|---|
+| Gecko Analyst | research memo where each claim cites a CoinGecko call; "why it moved" tool-calling agent |
+| LongTail Scout | token memo with traced figures; new-pool scout with rule-based verdict |
+| TailScout Agent | explainable research agent, claims tied to endpoints |
+| Token Watchdog | verifies new tokens with market data and on-chain checks |
+| Long Tail Due-Diligence Agent | 0–100 risk score from CoinGecko, GeckoTerminal and mint data |
+| Token Diligence Agent | memo with rubric: price history, liquidity, holder concentration, security flags |
+
+## Where PHASESHIFT differs (as implemented, verifiable in code)
+
+| Capability | PHASESHIFT | Where |
+|---|---|---|
+| Unit of analysis is an **event**, not a token profile | detects the anomalous move first, then investigates that window | `agent.ts` DETECT |
+| **Time uncertainty** modelled explicitly | interval ordering; candle vs block timestamp; equal rank when unorderable | `timeline.ts` |
+| **Liquidity events and trades inside the event window** | LP removals and wallet flow measured only where the move happened | `agent.ts` INVESTIGATE |
+| **Competing explanations with contradiction** | five fixed hypotheses, each can be CONTRADICTED by data | `hypotheses.ts` |
+| **Evidence graph with enforced provenance** | store rejects un-sourced observations and basis-less edges | `evidence.ts`, tests |
+| **Cross-source check** | CoinGecko timestamps and authority flags compared with Solana RPC | `agent.ts` step 6–7 |
+| **Replay** of a past moment | `at` parameter, reproducible windows | `agent.ts` |
+
+Shared ground (not claimed as unique): citing the source call behind numbers, token authority checks.

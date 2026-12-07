@@ -25,25 +25,64 @@ function fmtValue(o: Observation): string {
   return `${Number(v.toPrecision(6))} ${u}`;
 }
 
+type LiveStage = { stage: StageName; status: string };
 type Phase = { kind: "idle" } | { kind: "running"; startedAt: number } | { kind: "error"; message: string; status?: number } | { kind: "done"; report: InvestigationReport };
 
 export default function Workspace() {
   const [address, setAddress] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
+  const [replayAt, setReplayAt] = useState("");
+  const [live, setLive] = useState<LiveStage[]>([]);
+  const [lastCall, setLastCall] = useState<string>("");
+  const [callCount, setCallCount] = useState(0);
 
   async function run(addr: string | undefined) {
     setPhase({ kind: "running", startedAt: Date.now() });
     setSelected(null);
+    setLive([]);
+    setLastCall("");
+    setCallCount(0);
+    const at = replayAt ? Math.floor(Date.parse(replayAt + ":00Z") / 1000) : undefined;
     try {
-      const res = await fetch("/api/investigate", {
+      const res = await fetch("/api/investigate?stream=1", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(addr ? { address: addr } : {}),
+        body: JSON.stringify({ ...(addr ? { address: addr } : {}), ...(at ? { at } : {}) }),
       });
-      const json = await res.json();
-      if (!res.ok) setPhase({ kind: "error", message: json?.error ?? `Request failed (${res.status})`, status: res.status });
-      else setPhase({ kind: "done", report: json as InvestigationReport });
+      if (!res.ok || !res.body) {
+        const json = await res.json().catch(() => null);
+        setPhase({ kind: "error", message: json?.error ?? `Request failed (${res.status})`, status: res.status });
+        return;
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let finished = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line) continue;
+          const msg = JSON.parse(line);
+          if (msg.type === "stage") setLive((l) => [...l, { stage: msg.stage, status: msg.status }]);
+          else if (msg.type === "call") {
+            setCallCount((n) => n + 1);
+            setLastCall(`${msg.ok ? "✓" : "✗"} ${msg.purpose}`);
+          } else if (msg.type === "report") {
+            finished = true;
+            setPhase({ kind: "done", report: msg.report as InvestigationReport });
+          } else if (msg.type === "error") {
+            finished = true;
+            setPhase({ kind: "error", message: msg.error, status: msg.status });
+          }
+        }
+      }
+      if (!finished) setPhase({ kind: "error", message: "The investigation stream ended before a report arrived." });
     } catch {
       setPhase({ kind: "error", message: "Could not reach the PHASESHIFT server." });
     }
@@ -75,15 +114,28 @@ export default function Workspace() {
           <button className="btn primary" type="submit" disabled={busy || !address.trim()}>
             Investigate
           </button>
-          <button className="btn" type="button" disabled={busy} onClick={() => run(undefined)} title="Let the agent find an unusual Solana pool on its own">
+          <label htmlFor="at" className="when-label">
+            replay
+            <br />
+            UTC
+          </label>
+          <input
+            id="at"
+            type="datetime-local"
+            className="when"
+            value={replayAt}
+            onChange={(e) => setReplayAt(e.target.value)}
+            title="Optional replay: investigate the move nearest to this UTC time"
+          />
+          <button className="btn" type="button" disabled={busy || !!replayAt} onClick={() => run(undefined)} title="Let the agent find an unusual Solana pool on its own">
             Discover
           </button>
         </form>
       </div>
 
-      <StageRail report={report} running={busy} />
+      <StageRail report={report} running={busy} live={live} />
       <div className="status-line" aria-live="polite">
-        {busy && "Investigation running on the server. Stages are reported when the run completes; nothing on screen is simulated."}
+        {busy && (lastCall ? `call ${callCount} · ${lastCall}` : "Starting investigation on the server…")}
         {report && `${report.id} · ${report.calls.length} source calls · stopped: ${report.stopReason.replaceAll("_", " ")}`}
       </div>
 
@@ -109,13 +161,15 @@ export default function Workspace() {
   );
 }
 
-function StageRail({ report, running }: { report: InvestigationReport | null; running: boolean }) {
+function StageRail({ report, running, live }: { report: InvestigationReport | null; running: boolean; live: LiveStage[] }) {
   const byStage = new Map(report?.stages.map((s) => [s.stage, s]) ?? []);
+  const liveBy = new Map(live.map((l) => [l.stage, l.status]));
+  const nextIdx = STAGES.findIndex((s) => !liveBy.has(s));
   return (
     <div className="rail" role="list" aria-label="Investigation stages">
-      {STAGES.map((s) => {
+      {STAGES.map((s, i) => {
         const rec = byStage.get(s);
-        const state = running ? "running" : rec ? rec.status : "pending";
+        const state = running ? (liveBy.get(s) ?? (i === nextIdx ? "running" : "pending")) : rec ? rec.status : "pending";
         return (
           <div key={s} className="stage" data-s={state} role="listitem" title={rec?.notes.join("\n") || s}>
             {s}

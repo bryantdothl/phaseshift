@@ -1,0 +1,70 @@
+import "server-only";
+import { WSOL } from "@/engine/agent";
+import type { SourceCall } from "@/engine/types";
+import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
+import { Budget, fetchJson } from "../http";
+import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
+import { NotConfigured } from "./run";
+
+export interface ProbeResult {
+  endpoint: string;
+  purpose: string;
+  ok: boolean;
+  httpStatus: number | null;
+  latencyMs: number | null;
+  detail: string;
+}
+
+/**
+ * Exercises every endpoint PHASESHIFT depends on, against live data, and reports access status.
+ * Output contains endpoint templates, statuses and record counts only — never the credential.
+ */
+export async function verifyAccess(): Promise<{ checkedAt: string; results: ProbeResult[] }> {
+  const cfg = coingeckoConfigFromEnv();
+  if (!cfg) throw new NotConfigured("COINGECKO_API_KEY is not configured on the server");
+  let n = 0;
+  const budget = new Budget(25, 50_000);
+  const newId = () => `V${++n}`;
+  const results: ProbeResult[] = [];
+  const record = (template: string, c: SourceCall, detail: string) =>
+    results.push({ endpoint: template, purpose: c.purpose, ok: c.ok, httpStatus: c.httpStatus, latencyMs: c.latencyMs, detail: c.ok ? detail : c.error ?? "failed" });
+  const cg = new CoinGeckoSource(cfg, budget, newId, () => {});
+  const rpc = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, () => {});
+
+  const ping = await fetchJson({ provider: "coingecko", url: `${cfg.baseUrl}/ping`, displayEndpoint: "/ping", purpose: "Authentication", headers: { "x-cg-pro-api-key": cfg.apiKey }, budget, newId });
+  record("/ping", ping.call, "authenticated");
+
+  const mf = await cg.discoverPools("Megafilter (Analyst-plan endpoint)");
+  record("/onchain/pools/megafilter?networks=solana", mf.call, `${mf.data?.length ?? 0} pools`);
+  const pools = mf.data ?? [];
+  const pump = pools.find((p) => /pump|meteora/i.test(p.dexId ?? "")) ?? pools[0];
+  const pool = pools[0];
+
+  const tp = await cg.tokenPools(WSOL, "Top pools by token");
+  record("/onchain/networks/solana/tokens/{token}/pools", tp.call, `${tp.data?.length ?? 0} pools`);
+  if (pool) {
+    const p = await cg.pool(pool.address, "Pool by address");
+    record("/onchain/networks/solana/pools/{pool}", p.call, p.data ? `reserve ${Math.round(p.data.reserveUsd ?? 0)} USD` : "");
+    const oh = await cg.poolOhlcv(pool.address, "minute", 5, 100, "Pool OHLCV 5m");
+    record("/onchain/networks/solana/pools/{pool}/ohlcv/minute", oh.call, `${oh.data?.length ?? 0} candles, last ${oh.data?.at(-1) ? new Date(oh.data.at(-1)!.t * 1000).toISOString() : "n/a"}`);
+    const now = Math.floor(Date.now() / 1000);
+    const tr = await cg.poolTradesRange(pool.address, now - 3600, now, "Trades within time range (Analyst-plan endpoint)", 1);
+    record("/onchain/networks/solana/pools/{pool}/trades/range", tr.call, `${tr.data?.length ?? 0} trades in last hour`);
+  }
+  if (pump) {
+    const le = await cg.poolLiquidityEvents(pump.address, `Liquidity events on ${pump.dexId ?? "unknown"} pool (Analyst-plan endpoint)`, 1);
+    record("/onchain/networks/solana/pools/{pool}/liquidity_events", le.call, `${le.data?.length ?? 0} events (dex ${pump.dexId ?? "?"})`);
+    const token = pump.baseTokenAddress;
+    if (token) {
+      const ti = await cg.tokenInfo(token, "Token info");
+      record("/onchain/networks/solana/tokens/{token}/info", ti.call, ti.data ? `gt_score ${ti.data.gtScore ?? "n/a"}, holders ${ti.data.holderCount ?? "n/a"}` : "");
+      const hc = await cg.holdersChart(token, "Holders chart (Analyst-plan endpoint)");
+      record("/onchain/networks/solana/tokens/{token}/holders_chart", hc.call, `${hc.data?.length ?? 0} points`);
+      const tt = await cg.topTraders(token, "Top traders (Analyst-plan endpoint)");
+      record("/onchain/networks/solana/tokens/{token}/top_traders", tt.call, `${tt.data?.length ?? 0} traders`);
+      const mint = await rpc.mintAccount(token, "Solana RPC getAccountInfo (mint)");
+      record("rpc getAccountInfo(mint)", mint.call, mint.data ? `program ${mint.data.programOwner.slice(0, 6)}…` : "");
+    }
+  }
+  return { checkedAt: new Date().toISOString(), results };
+}
