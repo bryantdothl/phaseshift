@@ -510,3 +510,4 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 
 .site-note { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; font-size: 11.5px; color: var(--ink-3); }
 .site-note a { color: var(--ink-2); }
+.rd-status a { color: var(--signal); }

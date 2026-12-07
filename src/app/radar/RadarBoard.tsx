@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Board, RadarRow } from "@/engine/radar";
+import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 
 type CaseMark = { id: string; guard?: string; createdAt: string };
 export type RadarPayload = {
@@ -98,6 +99,9 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
         <span>refreshes every {data.everyMin} min, around the clock</span>
         <span>{Object.values(data.boards).reduce((n, b) => n + b.rows.length, 0)} pools tracked</span>
         {data.lastError && <span data-s="warn">{data.lastError}</span>}
+        <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+          {ATTRIBUTION_TEXT}
+        </a>
       </div>
 
       <div className="rd-tabs" role="tablist">
