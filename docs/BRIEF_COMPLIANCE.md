@@ -78,19 +78,22 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Retries, timeouts, rate limits, response validation | TESTED | `src/lib/http.ts`, `tests/client.test.ts` |
 | Prompt injection | IMPLEMENTED | no LLM in the loop; metadata rendered as text |
 | REMEMBER stage | TESTED | case memory `src/engine/memory.ts`, `tests/memory.test.ts` |
+| Runs without a person | VERIFIED | scan schedule at boot, keepalive and auto-deploy workflows; `docs/ARCHITECTURE.md` "Running without a person" |
+| Response time | TESTED | independent calls in parallel, soft deadline for slow RPC; `tests/agent.test.ts` |
+| Documentation for other agents | VERIFIED | public `/mcp` page generated from the live tool list: setup, arguments, decision contract, a real response, limits |
 
 ## Data access and security (parts 6, 7, 18)
 
 | Requirement | State | Evidence |
 |---|---|---|
 | Key server-side only, never logged | TESTED | `tests/client.test.ts` (key absent from URLs, provenance) |
-| Access verification procedure | IMPLEMENTED | `GET /api/verify`; results go into `docs/ENDPOINTS.md` |
-| Endpoint matrix | IMPLEMENTED | `docs/ENDPOINTS.md` (live column pending) |
+| Access verification procedure | VERIFIED | `GET /api/verify` returned 11 of 11 OK on 2026-12-07; recorded in `docs/ENDPOINTS.md` |
+| Endpoint matrix | VERIFIED | `docs/ENDPOINTS.md`, every endpoint answered on the live deployment |
 | Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
 | Security-related token observations with limits | TESTED | authorities + Token-2022 extensions, `tests/parsers.test.ts`, `tests/guard.test.ts` |
-| Monitoring | TESTED | autonomous scan alternating discovery and tripwires, `tests/tripwire.test.ts` |
-| Decisions and actions an agent can take | TESTED | Trade Guard + Fill Check → `action` allow / review / block, `tests/fillcheck.test.ts` |
+| Monitoring | VERIFIED | in-process schedule every 30 min (`src/lib/server/scan.ts`, `tests/scan.test.ts`); first unattended scan on the live server at 2026-12-07 15:45 UTC opened case PS-MXDFZRZI8SQ; state visible at `/api/status` and on `/cases` |
+| Decisions and actions an agent can take | VERIFIED | Trade Guard + Fill Check → `action` allow / review / block, `tests/fillcheck.test.ts`; Fill Check and MCP tools answered on the live deployment; contract documented on `/mcp` |
 
 ## Quantitative methods and validation (part 9)
 

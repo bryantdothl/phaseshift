@@ -67,15 +67,17 @@ Write only from real experience. Notes collected so far (keep, cut or extend aft
 trades/range with block timestamps and cursors made exact event reconstruction possible; the 30-day window is plenty.
 liquidity_events is the most useful endpoint for rug forensics, but it covers only PumpSwap and Meteora DAMM v2 on Solana and has no time filter, so reaching an older event means paging back from the newest. A from/to filter would help.
 The attribution wording lives on the brand site, not in the API docs; a link from the docs would save a step.
+Live, every endpoint answered on the Analyst key. Most on-chain calls came back in 100 to 600 ms; top_traders was the slowest at about 1.1 s. That made it practical to fire the independent calls in parallel and finish an investigation in seconds, with the public Solana RPC, not CoinGecko, being the slow part.
+Mainnet now carries version 1 transactions; worth a note in any guide that pairs CoinGecko trade data with getTransaction checks.
 ```
-After deploy, add anything observed live (latency, missing fields, rate limits).
 
 ### 10. Anything Else? (optional)
 ```
+For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for Claude Code, Cursor and stdio clients, and the allow / review / block contract)
+It runs on its own: the server scans every 30 minutes and keeps a live log at https://phaseshift-2wnj.onrender.com/cases
+Live case with its full report and call log: https://github.com/bryantdothl/phaseshift/blob/main/docs/CASES.md
 Brief compliance matrix: https://github.com/bryantdothl/phaseshift/blob/main/docs/BRIEF_COMPLIANCE.md
 Methodology and thresholds: https://github.com/bryantdothl/phaseshift/blob/main/docs/METHODOLOGY.md
-MCP endpoint for other agents: <url>/api/mcp (5 tools, including phaseshift_fill_check and phaseshift_trade_guard)
-Real cases with replay links: https://github.com/bryantdothl/phaseshift/blob/main/docs/CASES.md (after npm run cases)
 ```
 
 ### Confirmation checkbox
@@ -83,18 +85,21 @@ Tick only after every line in the checklist below is true.
 
 ## Demo video plan (≤ 3:00, real app footage only)
 
-| Time | Scene | Narration (draft) |
-|---|---|---|
-| 0:00–0:15 | A pool chart with a sharp drop | "A chart shows that a long-tail token fell. It doesn't show why." |
-| 0:15–0:30 | PHASESHIFT home | "PHASESHIFT is an agent that investigates the move and tells you what the evidence supports." |
-| 0:30–0:55 | Paste a real PumpSwap token, press Investigate; stage rail fills live, call log ticks | "It picks the deepest pool, scores five-minute moves against that pool's own baseline, and chooses what to fetch next." |
-| 0:55–1:25 | Event sequence | "Bars are time uncertainty. The LP removal has an exact block time; the drop is a five-minute candle. Same rank means the data can't order them." |
-| 1:25–1:55 | Evidence graph, hover a hypothesis; Actors table | "Every observation traces back to a CoinGecko or Solana call. Two of the sellers were funded by the same wallet." |
-| 1:55–2:25 | Counterfactual + hypothesis board with STABLE/SENSITIVE | "Replayed through the pool's curve, the same selling would have moved price far less if the liquidity had stayed. Eight explanations compete; here the market-wide story is ruled out." |
-| 2:25–2:45 | Terminal: MCP `phaseshift_trade_guard` with a quote → action block | "Other agents call it before they trade and get allow, review or block." |
-| 2:45–3:00 | Case feed with autonomous cases, repo URL | "It also runs on a schedule and re-checks tokens with tripwires." |
+Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-04). Every number said aloud is on screen in that case; nothing is staged. Record at 1440 px wide, browser zoom 100%, reduced motion off.
 
-The demo token and time come from a real run in `docs/CASES.md`; the narration is changed to match what that run shows, including any explanation that turned out INSUFFICIENT DATA.
+| Time | On screen | Narration |
+|---|---|---|
+| 0:00–0:12 | The home page, which opens on the latest case | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it." |
+| 0:12–0:30 | Case header: +57% candle, Trade Guard CAUTION, the supported and ruled-out lists | "PHASESHIFT is an agent that investigates the move. Here a PumpSwap pool jumped fifty-seven percent in five minutes." |
+| 0:30–0:50 | "In plain words" panel | "It measures every pool against its own history. This candle sat almost twenty-seven typical deviations from normal." |
+| 0:50–1:15 | Competing explanations: Inflated activity SUPPORTED, Market-wide move CONTRADICTED | "It tests eight explanations against CoinGecko and on-chain data. Eighty-one percent of the volume was wallets trading back and forth. SOL fell seven percent over the same window, so this was not the market." |
+| 1:15–1:35 | Click the 81.5% chip: provenance panel with the trades/range call | "Every number opens the exact call behind it, with its retrieval time." |
+| 1:35–1:55 | Evidence graph, hover Inflated activity; counterfactual bars | "Sources, observations and explanations in one graph. Replaying the flow through the pool's curve shows liquidity changes did not amplify this move." |
+| 1:55–2:20 | Paste a fresh token, press Investigate, stage rail fills | "Paste any token or pool and it runs live, in seconds, calls in parallel." |
+| 2:20–2:45 | /mcp page, then the curl tools/list call returning five tools | "Other agents call it over MCP before they trade and get allow, review or block." |
+| 2:45–3:00 | /cases with the autonomous scan line, repo URL | "It also runs on its own every thirty minutes. Data provided by CoinGecko." |
+
+If a live run in the 1:55 scene shows a different verdict, say what it shows; do not reuse the case numbers for it.
 
 ## Checklist before ticking the box
 

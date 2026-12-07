@@ -47,6 +47,15 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
 - Timeouts (10 s CoinGecko, 8 s RPC); at most 2 retries on 429/5xx/network errors with backoff, honouring `Retry-After` up to 5 s; 4xx other than 429 is not retried.
 - Paging caps: trades 3 × 300, liquidity events 4 × 50. Every page is recorded in the call log.
 - Parsers return null on unexpected shapes; the call is then marked failed.
+- Parallel calls: once the event window is known, every call that does not depend on another one starts at the same time (liquidity events, the other pool's candles, SOL / USD candles, holders, token info, mint account, top traders), and the four wallet traces and two transaction checks run together. Each step still reads its own result in the original order, so the report is the same as a sequential run, only faster (`tests/agent.test.ts` asserts the run takes under 60% of the sequential time).
+- Soft deadline: 15 s of the budget is kept for the explanation tests. If the Solana RPC is slow, wallet tracing and block-time checks are skipped and the report says so; the eight explanations always run.
+
+## Running without a person
+
+- `src/instrumentation.ts` starts the scan schedule when the server boots: every 30 minutes (`PHASESHIFT_SCAN_EVERY_MIN`), alternating discovery and tripwires. `runScan` refuses to start a second scan while one runs or within ten minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
+- The in-memory archive and scan state live on `globalThis`, because Next.js bundles the startup hook separately from the routes; both see the same cases.
+- `/api/status` reports health and the scan state without calling any data source. The `keepalive` workflow calls it every 10 minutes so a free host does not sleep, and the `deploy` workflow redeploys after CI passes and waits for it to answer.
+- Published cases in `docs/cases/` load when the live archive does not hold them, so case links survive restarts.
 
 ## Security
 
