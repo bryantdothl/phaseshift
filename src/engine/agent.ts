@@ -62,6 +62,9 @@ export interface AgentDeps {
 /** Time kept back for CONNECT through REPORT, which make no network calls but must always run. */
 const RESERVE_FOR_TESTS_MS = 15_000;
 
+/** Discovery checks this many top-ranked pools against their own history before choosing one. */
+const DISCOVERY_SHORTLIST = 4;
+
 export interface InvestigateInput {
   /** Token mint or pool address. Empty = autonomous discovery. */
   address?: string;
@@ -144,6 +147,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     let pools: PoolSummary[] = [];
     let token = "";
     let primary: PoolSummary | undefined;
+    let screened: Awaited<ReturnType<typeof market.poolOhlcv>> | undefined;
     const addr = target.input;
     if (addr && !BASE58.test(addr)) throw new StopInvestigation("invalid_input", "Input is not a valid Solana address");
     if (replay && !addr) throw new StopInvestigation("invalid_input", "Replay needs a token or pool address");
@@ -157,14 +161,38 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       track(d);
       if (!d.data?.length) throw new StopInvestigation("source_unavailable", "Discovery returned no pools");
       const ranked = [...d.data].sort((a, b) => Math.abs(b.priceChangePct.h1 ?? 0) - Math.abs(a.priceChangePct.h1 ?? 0));
+      const fresh: typeof ranked = [];
       for (const c of ranked) {
+        if (fresh.length >= DISCOVERY_SHORTLIST) break;
         if (deps.skipPool && (await deps.skipPool(c.address))) continue;
-        primary = c;
-        break;
+        fresh.push(c);
       }
-      if (!primary) throw new StopInvestigation("evidence_sufficient", "Every discovered pool was investigated recently");
+      if (!fresh.length) throw new StopInvestigation("evidence_sufficient", "Every discovered pool was investigated recently");
+      // Screen the shortlist in parallel and keep the highest-ranked pool that has enough history and a real anomaly,
+      // so Discover does not stop on a brand-new pool or one whose 1h move is ordinary for it.
+      const screens = await Promise.all(
+        fresh.map((c) => market.poolOhlcv(c.address, "minute", 5, 1000, `Screen ${c.name}: 5-minute candles to check for an anomaly against its own baseline`)),
+      );
+      for (const [i, c] of fresh.entries()) {
+        const r = screens[i]!;
+        track(r);
+        const cs = r.data ?? [];
+        const enough = cs.length >= DEFAULT_ANOMALY.minBaseline + 2;
+        const anomalous = enough && scoreAnomalies(cs).some((a) => a.metric === "return");
+        if (!primary && anomalous) {
+          primary = c;
+          screened = r;
+        } else if (!primary) {
+          note(`Skipped ${c.name}: ${enough ? "no 5m move above the robust z threshold" : `only ${cs.length} candles of history`}`);
+        }
+      }
+      if (!primary) {
+        primary = fresh[0]!;
+        screened = screens[0]!;
+        note(`None of the ${fresh.length} shortlisted pools showed an anomaly; reporting on the top-ranked one`);
+      }
       token = primary.baseTokenAddress ?? "";
-      note(`Autonomous discovery picked ${primary.name} (largest 1h move among ${d.data.length} screened pools)`);
+      note(`Autonomous discovery picked ${primary.name} (ranked by 1h move among ${d.data.length} screened pools; ${fresh.length} checked against their own history)`);
     } else {
       const tp = await market.tokenPools(addr, "Resolve input as a token and list its pools");
       track(tp);
@@ -221,15 +249,18 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
     // ---------------- DETECT ----------------
     begin("DETECT");
-    const oh = await market.poolOhlcv(
-      primary.address,
-      "minute",
-      5,
-      1000,
-      replay ? "5-minute candles up to the replay time to build a baseline and score anomalies" : "5-minute candles to build a baseline and score anomalies",
-      replay ? refNow : undefined,
-    );
-    track(oh);
+    const oh =
+      screened && screened.call.ok
+        ? screened
+        : await market.poolOhlcv(
+            primary.address,
+            "minute",
+            5,
+            1000,
+            replay ? "5-minute candles up to the replay time to build a baseline and score anomalies" : "5-minute candles to build a baseline and score anomalies",
+            replay ? refNow : undefined,
+          );
+    if (oh !== screened) track(oh);
     const candles = oh.data ?? [];
     if (candles.length < DEFAULT_ANOMALY.minBaseline + 2) {
       gap(primary.address, "Price history too short", `${candles.length} candles returned`, oh.call.id);

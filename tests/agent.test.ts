@@ -216,3 +216,21 @@ describe("investigate() runs independent calls in parallel", () => {
     expect(ms).toBeLessThan(delayed * 150 * 0.6);
   });
 });
+
+describe("investigate() discovery shortlist", () => {
+  it("passes over a new pool with too little history and investigates the next one with an anomaly", async () => {
+    const { market, chain } = makeFake();
+    const NEWPOOL = "NewPoo1111111111111111111111111111111111111".slice(0, 43);
+    market.discoverPools = async () =>
+      ({ call: { id: "C900", provider: "coingecko", endpoint: "/mega", purpose: "discover", requestedAt: "", ok: true, httpStatus: 200, latencyMs: 1, cacheHint: null }, data: [
+        { address: NEWPOOL, name: "NEW / SOL", dexId: "pumpswap", baseTokenAddress: "NewMint", quoteTokenAddress: WSOL, createdAt: null, reserveUsd: 30_000, fdvUsd: null, volumeUsd: { h24: 9e4 }, priceChangePct: { h1: 300 }, tx24h: null },
+        { address: POOL, name: "TST / SOL", dexId: "pumpswap", baseTokenAddress: TOKEN, quoteTokenAddress: WSOL, createdAt: null, reserveUsd: 40_000, fdvUsd: null, volumeUsd: { h24: 5e4 }, priceChangePct: { h1: -40 }, tx24h: null },
+      ] }) as never;
+    const ohlcv = market.poolOhlcv;
+    market.poolOhlcv = async (p, ...rest) => (p === NEWPOOL ? { ...(await ohlcv(p, ...rest)), data: [] } : ohlcv(p, ...rest));
+    const r = await investigate({}, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.target.pool).toBe(POOL);
+    expect(r.stages.find((s) => s.stage === "DISCOVER")?.notes.join(" ")).toMatch(/Skipped NEW \/ SOL: only 0 candles/);
+    expect(r.hypotheses).toHaveLength(8);
+  });
+});
