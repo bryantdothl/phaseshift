@@ -42,7 +42,7 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
   });
   const ok = <T,>(endpoint: string, data: T): Sourced<T> => ({ call: mk(endpoint), data });
   const market: MarketDataSource = {
-    tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, developerAddress: "lpwallet", developerHoldingPct: 3, launchpadCompleted: true, launchpadCompletedAt: null, migratedPool: POOL }),
+    tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, developerAddress: "lpwallet", developerHoldingPct: 3, launchpadCompleted: true, launchpadCompletedAt: new Date((Math.floor(CRASH / 300) * 300 - 90 * 60) * 1000).toISOString(), migratedPool: POOL }),
     tokenPools: async (t) => t === WSOL ? ok("/sol-pools", [{ ...pool(SOLPOOL, "SOL / USDC", 9e7), baseTokenAddress: WSOL }]) : t === TOKEN ? ok("/pools", [pool(POOL, "TST / SOL", 40_000), pool(POOL2, "TST / USDC", 8_000)]) : ok("/pools", []),
     pool: async () => ({ call: mk("/pool", false, 404), data: null }),
     poolOhlcv: async (p) => ok(`/ohlcv/${p}`, p === POOL ? candles(400, end, crash, 0.45) : p === POOL2 ? candles(300, end, crash, 0.5) : candles(300, end, null, 1)),
@@ -81,6 +81,10 @@ describe("investigate()", () => {
     expect(h["H-INS"]).toBe("SUPPORTED"); // developer removed liquidity; top-profit trader sold
     expect(h["H-WSH"]).toBe("CONTRADICTED");
     expect(r.guard.verdict).toBe("RED_FLAGS");
+    const launch = r.observations.find((o) => o.kind === "launch_context");
+    expect(launch?.value).toBe(90);
+    expect(r.brief.some((b) => b.includes("graduated from its launchpad 90 min"))).toBe(true);
+    expect(r.robustness?.byHypothesis).toHaveLength(8);
     const cf = r.observations.find((o) => o.kind === "counterfactual");
     expect(Number(cf?.value)).toBeGreaterThan(1);
     expect(r.edges.some((e) => e.type === "funded_by" && e.to === "FunderX")).toBe(true);

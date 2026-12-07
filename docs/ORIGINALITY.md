@@ -28,6 +28,7 @@ Comparison is based only on public README text of other Long Tail AI Agents entr
 | **Autonomous scan + case archive** | scheduled discover → investigate → archive → alert | `api/cron/scan` |
 | **Agent-callable (MCP)** | other agents can invoke the investigation as a tool | `api/mcp` |
 | **Trade Guard** | evidence-linked pre-trade verdict bots can act on (HTTP + MCP) | `engine/guard.ts`, `api/guard` |
+| **Threshold sensitivity** | every conclusion re-checked at ±25% thresholds and labelled STABLE / SENSITIVE | `hypotheses.ts` |
 | **Reproducible validation** | one command recomputes false-positive rates on live calm vs volatile pools | `scripts/validate.ts` |
 
 Shared ground (not claimed as unique): citing the source call behind numbers, token authority checks.

@@ -289,7 +289,7 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
           <Quality report={report} />
         </div>
         <div className="col">
-          <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} />
+          <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} robustness={report.robustness} />
           <Inspector id={selected} obs={obs} calls={calls} />
           <Related report={report} />
           <CallLog calls={report.calls} />
@@ -470,12 +470,16 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
   );
 }
 
-function Hypotheses({ hyps, obs, onSelect }: { hyps: HypothesisResult[]; obs: Map<string, Observation>; onSelect: (id: string) => void }) {
+function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResult[]; obs: Map<string, Observation>; onSelect: (id: string) => void; robustness?: InvestigationReport["robustness"] }) {
+  const stable = new Map(robustness?.byHypothesis.map((b) => [b.id, b.stable]) ?? []);
   return (
     <section className="panel">
       <header>
         <h2>Competing explanations</h2>
-        <small>tested against the evidence, not ranked by preference</small>
+        <small>
+          tested against the evidence, not ranked by preference
+          {robustness ? ` · ${robustness.stableCount}/${hyps.length} stable under ±25% thresholds` : ""}
+        </small>
       </header>
       {hyps.length === 0 ? (
         <div className="body dim">No explanations were tested because no anomalous event was established.</div>
@@ -485,8 +489,15 @@ function Hypotheses({ hyps, obs, onSelect }: { hyps: HypothesisResult[]; obs: Ma
             <article key={h.id} className="hyp">
               <div className="hyp-head">
                 <h3>{h.title}</h3>
-                <span className="badge" data-s={h.status}>
-                  {STATUS_LABEL[h.status]}
+                <span style={{ display: "inline-flex", gap: 6 }}>
+                  {stable.has(h.id) && (
+                    <span className="badge robust" data-r={stable.get(h.id) ? "stable" : "sensitive"} title="Status re-checked with every threshold ×0.75 and ×1.25">
+                      {stable.get(h.id) ? "STABLE" : "SENSITIVE"}
+                    </span>
+                  )}
+                  <span className="badge" data-s={h.status}>
+                    {STATUS_LABEL[h.status]}
+                  </span>
                 </span>
               </div>
               <p>{h.statement}</p>

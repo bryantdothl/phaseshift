@@ -46,7 +46,11 @@ This is an approximation: it ignores price-driven changes to the reserve's USD v
 | Follow-on share | directional volume after the first ≥ p90 trade from wallets not seen before it | – |
 | CP counterfactual | price ratio (H/(H+V))² for net sell V into quote reserve H = reserve/2; amplification = ln(ratio after LP change) / ln(ratio with LP kept) | fee-less; constant-product pools only (PumpSwap) |
 
-## 5. Hypotheses (`src/engine/hypotheses.ts`, version `hypotheses-v2`)
+## 4c. Launch context
+
+If CoinGecko's token info reports that the token completed a launchpad bonding curve (`launchpad_details.completed_at`), the agent records the time from graduation to the anomalous candle. Post-graduation dumps are a common long-tail pattern; this is context only and feeds no hypothesis.
+
+## 5. Hypotheses (`src/engine/hypotheses.ts`, version `hypotheses-v3`)
 
 Each check returns supports / contradicts / missing and lists the observation ids it used.
 Status: no evaluable check → INSUFFICIENT DATA; supports only → SUPPORTED; contradicts only → CONTRADICTED; both → INCONCLUSIVE.
@@ -63,6 +67,10 @@ Status: no evaluable check → INSUFFICIENT DATA; supports only → SUPPORTED; c
 | Broad participation | ≥ 50 directional wallets, top-3 < 25%, entropy ≥ 0.7; holder change ≥ 1% in the consistent direction | top-3 ≥ 50%; holder change ≥ 1% in the opposite direction |
 
 Values between thresholds return "missing" rather than forcing a verdict. No probabilities or confidence scores are produced.
+
+### Threshold sensitivity
+
+The thresholds above are judgement calls. After evaluating, the agent re-evaluates all eight explanations on the **same measured evidence** with every threshold multiplied by 0.75 and by 1.25 (counts rounded, minimum 1). An explanation whose status is identical in all three runs is marked **STABLE**; otherwise **SENSITIVE**, its rationale lists the status at each factor, and the report adds a limitation. No extra data is fetched. This shows which conclusions depend on where a line was drawn.
 
 ## 6. Validation plan (pending live access)
 

@@ -242,3 +242,6 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 .guard[data-v="CAUTION"] .guard-v { color: var(--signal); }
 .guard[data-v="NO_RED_FLAGS_FOUND"] .guard-v { color: var(--support); }
 .guard[data-v="INCOMPLETE"] .guard-v { color: var(--ink-3); }
+
+.badge.robust { border-color: var(--line-strong); color: var(--ink-3); }
+.badge.robust[data-r="sensitive"] { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 50%, transparent); }

@@ -1,6 +1,6 @@
 import { EvidenceStore } from "./evidence";
 import { evaluateGuard } from "./guard";
-import { evaluateHypotheses, METHOD_VERSION, type Findings, type Measured } from "./hypotheses";
+import { evaluateHypotheses, METHOD_VERSION, sensitivity, type Findings, type Measured, type SensitivityResult } from "./hypotheses";
 import type { ChainSource, LiquidityEvent, MarketDataSource, PoolSummary, Trade } from "./ports";
 import {
   cumulativeReturn,
@@ -89,6 +89,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
   let window: InvestigationReport["window"] = null;
   let stopReason: StopReason = "evidence_sufficient";
   let hypotheses: InvestigationReport["hypotheses"] = [];
+  let robustness: SensitivityResult | undefined;
 
   let current: StageRecord | null = null;
   const begin = (stage: StageName) => {
@@ -687,6 +688,31 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
             developerHoldingPct: ti.data.developerHoldingPct,
           },
         });
+        // Launch context: how long after leaving the launchpad bonding curve did the move happen?
+        if (ti.data.launchpadCompleted && ti.data.launchpadCompletedAt) {
+          const grad = Date.parse(ti.data.launchpadCompletedAt);
+          if (Number.isFinite(grad)) {
+            const g = Math.floor(grad / 1000);
+            const mins = Math.round((event.t - g) / 60);
+            const tokenObs = [...store.observations.values()].filter((o) => o.kind === "token_security" && o.sourceCallIds.includes(ti.call.id)).at(-1)!;
+            store.addObservation({
+              kind: "launch_context",
+              basis: "computed",
+              subject: token,
+              label:
+                mins >= 0
+                  ? `Token graduated from its launchpad ${mins < 120 ? `${mins} min` : mins < 2880 ? `${(mins / 60).toFixed(1)} h` : `${(mins / 1440).toFixed(1)} days`} before the anomalous candle`
+                  : `Anomalous candle came ${Math.abs(mins)} min before the token graduated from its launchpad`,
+              value: mins,
+              unit: "minutes",
+              time: exactBound(g),
+              sourceCallIds: [ti.call.id],
+              derivedFrom: [tokenObs.id],
+              method: "anomalous candle open − launchpad_details.completed_at",
+              details: { migratedPool: ti.data.migratedPool, migratedToPrimary: ti.data.migratedPool === primary.address },
+            });
+          }
+        }
       }
       if (chain) {
         const mint = await chain.mintAccount(token, "Read mint account on-chain to verify authorities independently");
@@ -895,6 +921,15 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     begin("HYPOTHESIZE");
     hypotheses = evaluateHypotheses(findings);
     note(`${hypotheses.length} competing explanations generated from a fixed catalogue (${METHOD_VERSION})`);
+    robustness = sensitivity(findings, hypotheses);
+    note(`Threshold sensitivity: ${robustness.stableCount} of ${hypotheses.length} statuses unchanged with every threshold ×0.75 and ×1.25`);
+    for (const b of robustness.byHypothesis.filter((x) => !x.stable)) {
+      const h = hypotheses.find((x) => x.id === b.id)!;
+      h.rationale += ` Sensitive to thresholds: ${b.statuses.map((s, i) => `×${robustness!.factors[i]} → ${s.replace("_", " ")}`).join(", ")}.`;
+    }
+    if (robustness.stableCount < hypotheses.length) {
+      limitations.push(`${hypotheses.length - robustness.stableCount} explanation status(es) change when thresholds move ±25%; treat those as borderline.`);
+    }
     end();
     begin("FALSIFY");
     for (const h of hypotheses) {
@@ -985,6 +1020,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     summary,
     brief,
     guard: evaluateGuard({ hypotheses, observations: [...store.observations.values()], stopReason }),
+    robustness,
     attribution: ATTRIBUTION,
   };
 }
@@ -1009,6 +1045,8 @@ function buildBrief(obs: Observation[], hyps: InvestigationReport["hypotheses"],
   for (const c of coord.slice(0, 2)) out.push(`${c.label}.`);
   const ins = obs.filter((o) => o.kind === "insider_activity");
   for (const i of ins.slice(0, 2)) out.push(`${i.label}.`);
+  const launch = first("launch_context");
+  if (launch && Number(launch.value) >= 0 && Number(launch.value) <= 7 * 1440) out.push(`${launch.label}.`);
   const bench = first("benchmark_move");
   if (bench) out.push(`${bench.label}.`);
   const sup = hyps.filter((h) => h.status === "SUPPORTED").map((h) => h.title.toLowerCase());

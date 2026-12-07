@@ -34,7 +34,7 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
    - **atomic exits**: LP removals by wallets that also sold, or in the same block as a sell;
    - **constant-product counterfactual**: the window's net flow replayed through x·y=k twice, with and without the removed liquidity, giving an amplification factor (a labelled model value);
    - **wash-like round trips**, **arrival burstiness** and **follow-on selling** by new wallets after the first large trade.
-7. **Hypothesize / falsify** – eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it.
+7. **Hypothesize / falsify / stress-test** – eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it. Every status is then re-checked with all thresholds moved ±25% on the same evidence and marked STABLE or SENSITIVE, so borderline conclusions are visible. Launch context (minutes since the token left its launchpad bonding curve) is added when CoinGecko reports it.
 8. **Validate / report / remember** – data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, Markdown and JSON export, and case memory: each new case is compared with archived ones by its evidence pattern (which explanations were supported or ruled out), so a repeat of a known rug pattern is surfaced with links to the earlier cases.
 
 ### Trade Guard: from investigation to decision
@@ -103,7 +103,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 62 unit, adapter and end-to-end tests, no network needed
+npm test                  # 66 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)
@@ -122,7 +122,8 @@ npm run dev               # http://localhost:3000
 | `CRON_SECRET` | for autonomous mode | – | Bearer secret for `/api/cron/scan` |
 | `PUBLIC_BASE_URL` | no | – | Used in alert links |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | no | – | Persistent case archive; in-memory otherwise |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | – | Alerts for autonomous cases |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | – | Telegram alerts for autonomous cases |
+| `DISCORD_WEBHOOK_URL` | no | – | Discord alerts for autonomous cases (discord.com webhook URLs only) |
 
 ### API
 

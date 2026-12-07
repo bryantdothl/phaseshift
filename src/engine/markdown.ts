@@ -13,8 +13,9 @@ export function reportToMarkdown(r: InvestigationReport, baseUrl?: string): stri
   if (baseUrl) L.push(`- Case link: ${baseUrl.replace(/\/$/, "")}/case/${r.id}`);
   L.push("", `## Trade Guard: ${r.guard.verdict.replaceAll("_", " ")}`, "", ...r.guard.reasons.map((x) => `- ${x}`), "", `_Rules: ${r.guard.rules}_`, "");
   if (r.brief.length) L.push("## Brief", "", ...r.brief, "");
-  L.push("## Explanations tested", "", "| Explanation | Status | Checks |", "|---|---|---|");
-  for (const h of r.hypotheses) L.push(`| ${h.title} | ${h.status.replace("_", " ")} | ${h.checks.map((c) => `${c.outcome === "supports" ? "+" : c.outcome === "contradicts" ? "−" : "?"} ${c.description} [${c.observationIds.join(", ")}]`).join("<br>")} |`);
+  const stab = new Map(r.robustness?.byHypothesis.map((b) => [b.id, b.stable]) ?? []);
+  L.push("## Explanations tested", "", r.robustness ? `Threshold sensitivity: ${r.robustness.stableCount} of ${r.hypotheses.length} statuses unchanged with every threshold ×${r.robustness.factors.join(" and ×")}.` : "", "", "| Explanation | Status | Robust to ±25% thresholds | Checks |", "|---|---|---|---|");
+  for (const h of r.hypotheses) L.push(`| ${h.title} | ${h.status.replace("_", " ")} | ${stab.has(h.id) ? (stab.get(h.id) ? "yes" : "no") : "–"} | ${h.checks.map((c) => `${c.outcome === "supports" ? "+" : c.outcome === "contradicts" ? "−" : "?"} ${c.description} [${c.observationIds.join(", ")}]`).join("<br>")} |`);
   const sec = (title: string, basis: string) => {
     const rows = r.observations.filter((o) => o.basis === basis);
     if (!rows.length) return;

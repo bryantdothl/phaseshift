@@ -83,7 +83,9 @@ export const THRESHOLDS = {
   washNegligible: 0.05,
 } as const;
 
-export const METHOD_VERSION = "hypotheses-v2";
+export type Thresholds = { -readonly [K in keyof typeof THRESHOLDS]: number };
+
+export const METHOD_VERSION = "hypotheses-v3";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const retPct = (lr: number) => `${((Math.exp(lr) - 1) * 100).toFixed(1)}%`;
@@ -119,9 +121,8 @@ function result(id: string, title: string, statement: string, checks: Hypothesis
   return { id, title, statement, status, checks, rationale: rationale(status, checks) };
 }
 
-function liquidityHypothesis(f: Findings): HypothesisResult {
+function liquidityHypothesis(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
-  const T = THRESHOLDS;
   const flowKey = f.direction === "down" ? f.liquidityRemovedFrac : f.liquidityAddedFrac;
   const verb = f.direction === "down" ? "removed" : "added";
   if (!flowKey) {
@@ -192,8 +193,7 @@ function liquidityHypothesis(f: Findings): HypothesisResult {
   );
 }
 
-function concentratedFlow(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function concentratedFlow(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   const side = f.direction === "down" ? "sell" : "buy";
   if (!f.tradeCount || f.tradeCount.value < T.minTradesForFlow || !f.top3DirectionalShare || !f.directionalHhi) {
@@ -247,8 +247,7 @@ function concentratedFlow(f: Findings): HypothesisResult {
   );
 }
 
-function marketWide(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function marketWide(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   if (!f.benchmarkReturn) {
     checks.push({ id: "H-MKT-1", description: "SOL benchmark move over the same window", outcome: "missing", observationIds: [], wouldChangeIf: "Benchmark pool data is retrieved" });
@@ -266,8 +265,7 @@ function marketWide(f: Findings): HypothesisResult {
   return result("H-MKT", "Market-wide move", "The token moved with a broad Solana market move rather than for a token-specific reason.", checks);
 }
 
-function venueLocal(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function venueLocal(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   if (!f.secondaryReturn) {
     checks.push({ id: "H-VEN-1", description: "Comparison with another pool of the same token", outcome: "missing", observationIds: [], wouldChangeIf: "A second pool with usable liquidity exists" });
@@ -286,8 +284,7 @@ function venueLocal(f: Findings): HypothesisResult {
   return result("H-VEN", "Single-venue dislocation", "The move was confined to one pool and did not carry across the token's other venues.", checks);
 }
 
-function broadParticipation(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function broadParticipation(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   const side = f.direction === "down" ? "sellers" : "buyers";
   if (!f.directionalWallets || !f.top3DirectionalShare || !f.directionalEntropy || (f.tradeCount?.value ?? 0) < T.minTradesForFlow) {
@@ -325,8 +322,7 @@ function broadParticipation(f: Findings): HypothesisResult {
   );
 }
 
-function coordinated(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function coordinated(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   const side = f.direction === "down" ? "sell" : "buy";
   if (f.sameBlockShare) {
@@ -358,8 +354,7 @@ function coordinated(f: Findings): HypothesisResult {
   return result("H-CRD", "Coordinated actors", `Several wallets that look independent acted as one: synchronized ${side}s, shared funding or freshly created wallets.`, checks);
 }
 
-function insiderExit(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function insiderExit(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   if (f.developerActed) {
     checks.push(
@@ -381,8 +376,7 @@ function insiderExit(f: Findings): HypothesisResult {
   return result("H-INS", "Insider or early-holder exit", "People with an information or cost advantage (the developer, early profitable holders) were the ones moving the price.", checks);
 }
 
-function washActivity(f: Findings): HypothesisResult {
-  const T = THRESHOLDS;
+function washActivity(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   if (!f.roundTripShare || (f.tradeCount?.value ?? 0) < T.minTradesForFlow) {
     checks.push({ id: "H-WSH-1", description: "Same-wallet buy/sell round trips", outcome: "missing", observationIds: f.roundTripShare ? [f.roundTripShare.obsId] : [] });
@@ -399,6 +393,36 @@ function washActivity(f: Findings): HypothesisResult {
   return result("H-WSH", "Inflated activity", "Part of the volume around the move was the same wallets trading back and forth, making activity look larger than real demand.", checks);
 }
 
-export function evaluateHypotheses(f: Findings): HypothesisResult[] {
-  return [liquidityHypothesis(f), concentratedFlow(f), coordinated(f), insiderExit(f), marketWide(f), venueLocal(f), broadParticipation(f), washActivity(f)];
+export function evaluateHypotheses(f: Findings, T: Thresholds = THRESHOLDS): HypothesisResult[] {
+  return [liquidityHypothesis(f, T), concentratedFlow(f, T), coordinated(f, T), insiderExit(f, T), marketWide(f, T), venueLocal(f, T), broadParticipation(f, T), washActivity(f, T)];
+}
+
+/** Every threshold multiplied by k (counts rounded to whole numbers, minimum 1). */
+export function scaledThresholds(k: number): Thresholds {
+  const out = {} as Thresholds;
+  for (const [key, v] of Object.entries(THRESHOLDS) as [keyof Thresholds, number][]) {
+    out[key] = key === "minTradesForFlow" || key === "dispersedMinWallets" || key === "broadMinWallets" || key === "commonFunderMin" ? Math.max(1, Math.round(v * k)) : v * k;
+  }
+  return out;
+}
+
+export interface SensitivityResult {
+  factors: number[];
+  /** Per hypothesis: status at each factor (same order as `factors`) and whether all agree with the default. */
+  byHypothesis: { id: string; statuses: HypothesisResult["status"][]; stable: boolean }[];
+  stableCount: number;
+}
+
+/**
+ * Robustness check: re-evaluates every explanation with all thresholds scaled by each factor
+ * (default ×0.75 and ×1.25) on the same measured evidence. No new data is fetched.
+ * An explanation is "stable" when its status is identical at the default and at every factor.
+ */
+export function sensitivity(f: Findings, base: HypothesisResult[], factors = [0.75, 1.25]): SensitivityResult {
+  const runs = factors.map((k) => evaluateHypotheses(f, scaledThresholds(k)));
+  const byHypothesis = base.map((h, i) => {
+    const statuses = runs.map((r) => r[i]!.status);
+    return { id: h.id, statuses, stable: statuses.every((s) => s === h.status) };
+  });
+  return { factors, byHypothesis, stableCount: byHypothesis.filter((b) => b.stable).length };
 }

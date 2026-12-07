@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const report = await runInvestigation({}, { origin: "autonomous", skipPool: (p) => recentlyScanned(p) });
     const s = summarize(report, "autonomous");
-    const alert = report.hypotheses.length ? await notifyCase(s) : "skipped";
+    const alert = report.hypotheses.length ? await notifyCase(s) : { telegram: "skipped", discord: "skipped" };
     return NextResponse.json({ case: s, alert });
   } catch (e) {
     if (e instanceof NotConfigured) return NextResponse.json({ error: e.message }, { status: 503 });

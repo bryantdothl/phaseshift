@@ -53,6 +53,7 @@ export type ObservationKind =
   | "counterfactual"
   | "insider_activity"
   | "wallet_origin"
+  | "launch_context"
   | "data_gap";
 
 export interface TimeBound {
@@ -200,6 +201,8 @@ export interface InvestigationReport {
   brief: string[];
   /** Pre-trade gate derived deterministically from the hypotheses and on-chain authorities. */
   guard: import("./guard").GuardResult;
+  /** Re-evaluation of every explanation with thresholds ×0.75 and ×1.25 on the same evidence. */
+  robustness?: import("./hypotheses").SensitivityResult;
   /** Archived cases with the same evidence pattern (set by the server's REMEMBER step). */
   related?: import("./memory").RelatedCase[];
   /** SHA-256 over the call log and observation values, set by the server. */

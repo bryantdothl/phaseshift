@@ -29,7 +29,8 @@ Without it, case links and the case feed live in server memory and break when Ve
 | `PUBLIC_BASE_URL` | the deployment URL, e.g. `https://phaseshift.vercel.app` (add after the first deploy, then redeploy) |
 | `UPSTASH_REDIS_REST_URL` | from step 2 |
 | `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional, for alerts |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional, Telegram alerts |
+| `DISCORD_WEBHOOK_URL` | optional, Discord alerts (channel → Integrations → Webhooks) |
 
 3. Deploy. Vercel Cron (from `vercel.json`) calls `/api/cron/scan` once a day and sends `CRON_SECRET` automatically.
 4. Settings → Deployment Protection: make sure the **Production** URL is public (Vercel Authentication off for production), otherwise judges get a login page.
