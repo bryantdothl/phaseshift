@@ -10,7 +10,15 @@
 
 ### Hackathon entry
 
-PHASESHIFT is an entry in the **CoinGecko × Superteam Long Tail Hackathon** (December 2026), track **[AI Agents with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/)**. Built from 1 December 2026 for this hackathon, with the complimentary CoinGecko Analyst API access given to registered builders. Submission deadline 15 December 2026, 23:59 UTC; winners announced 22 December 2026.
+PHASESHIFT is an entry in the **CoinGecko × Superteam Long Tail Hackathon** (December 2026), track **[AI Agents with CoinGecko Data](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/)**. Built from 1 December 2026 for this hackathon, with the complimentary CoinGecko Analyst API access given to registered builders. It is new code, not an existing project and not a Builder Kit recipe with a new skin (see [Built during the hackathon](#built-during-the-hackathon) and [`docs/ORIGINALITY.md`](docs/ORIGINALITY.md)). Submissions close 15 December 2026, 23:59 UTC according to the Builder Kit start page; winners are announced 22 December 2026. Open source under the [MIT license](LICENSE); see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+The track listing suggests five starting ideas. PHASESHIFT covers three of them in one agent:
+
+| Suggested idea | In PHASESHIFT |
+|---|---|
+| "Why did it move?" agent | the core: detects the move, rebuilds it from trades and liquidity events, tests eight explanations, writes a short brief with every figure linked to its source |
+| Price check for agent trades | Fill Check and the Trade Guard: a swap quote compared with CoinGecko's on-chain token price, then allow, review or block, as an MCP tool and an HTTP endpoint |
+| New-pool scout | the radar's **New pools** board with flags for thin liquidity and one-sided flow, the mint-authority check on every investigation, and Telegram or Discord alerts for autonomous cases when a channel is configured |
 
 How it answers each judging criterion of the track, with where to check it:
 
@@ -46,7 +54,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** trac
 
 These are screenshots of case [PS-MXDF0MI4SV0](docs/CASES.md), a +57% candle in a PumpSwap pool, investigated by the production deployment on 2026-12-07. The full report, with all 23 source calls, is committed at [`docs/cases/PS-MXDF0MI4SV0.json`](docs/cases/PS-MXDF0MI4SV0.json).
 
-![Home page opening on the latest case: Trade Guard CAUTION, what the data supports, what it rules out](docs/assets/home-latest-case.png)
+![Home page: who it is for, four start cards, the live scan status and the latest real case with its Trade Guard verdict](docs/assets/home-latest-case.png)
 
 The eight explanations, each with the checks for and against it and whether the status holds when thresholds move ±25%:
 
