@@ -92,6 +92,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
 | Security-related token observations with limits | TESTED | authorities + Token-2022 extensions, `tests/parsers.test.ts`, `tests/guard.test.ts` |
+| Ready to analyse | IMPLEMENTED | every 5 min the radar's top movers and new pools are screened with the investigation's own detector; the scan investigates the strongest ready pool (`src/engine/watchlist.ts`, `src/lib/server/watchlist.ts`, `tests/watchlist.test.ts`) |
 | Live prices | IMPLEMENTED | CoinGecko WebSocket `OnchainSimpleTokenPrice` streamed to radar and case pages over SSE while viewed; credit guard (40 tokens, 90 s TTL, daily ceiling) (`src/lib/server/stream.ts`, `tests/stream.test.ts`) |
 | Market radar | IMPLEMENTED | `/radar` and `GET /api/radar`: megafilter on three boards every 2 min, flags computed from the snapshot (`src/engine/radar.ts`, `tests/radar.test.ts`) |
 | Monitoring | VERIFIED | in-process schedule every 15 min with an in-process keep-warm ping every 5 min (`src/lib/server/keepwarm.ts`, `tests/keepwarm.test.ts`) (`src/lib/server/scan.ts`, `tests/scan.test.ts`); first unattended scan on the live server at 2026-12-07 15:45 UTC opened case PS-MXDFZRZI8SQ; state visible at `/api/status` and on `/cases` |

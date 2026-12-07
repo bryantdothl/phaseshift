@@ -83,7 +83,10 @@ Press **Discover** (top bar or card 02) with an empty address. The agent takes t
 
 Press **Past time**, pick a UTC date and time, then **Investigate**. The agent uses only data up to that moment and investigates the unusual move nearest to it. **Latest** switches back to live data. Every case also has **reproduce**, which re-runs its own moment.
 
-## 6. Watch the market: Radar
+## 6. Watch the market: Ready to analyse and Radar
+
+**Ready to analyse** sits on the home page and at the top of the radar. It is the agent's own shortlist: every 5 minutes, day and night, it screens the radar's 8 top movers and 4 newest pools against their 5-minute history and keeps the ones with a move in the last 24 hours that stands out (robust z-score of 4 or more). Each row shows that move (for example "5m +34.2% · z 7.1 · 40 min ago"), the live price and an **Analyse** button that starts a full investigation; a pool already investigated also links to its verdict. On the radar page, **Screened but not ready** lists the pools the agent left out and why: quiet, too new for a baseline, or no recent trades. The autonomous scan investigates the strongest ready pool it has not covered in the last 6 hours.
+
 
 Open **Radar** from the top menu or card 03. Every 2 minutes, around the clock, the server reads CoinGecko's on-chain megafilter for Solana and shows about 100 pools on three tabs:
 

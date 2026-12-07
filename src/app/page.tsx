@@ -1,5 +1,8 @@
 import Workspace from "./Workspace";
 import AutoScan from "./AutoScan";
+import ReadyList, { type WatchPayload } from "./ReadyList";
+import { watchState } from "@/lib/server/watchlist";
+import { casesByPool } from "@/lib/server/radar";
 import { getCase, listCases } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +16,16 @@ export default async function Home() {
   } catch {
     featured = undefined;
   }
-  return <Workspace featured={featured} status={<AutoScan />} />;
+  const ready: WatchPayload = { updatedAt: watchState.updatedAt, everyMin: watchState.everyMin, runs: watchState.runs, lastError: watchState.lastError, items: watchState.items, cases: await casesByPool().catch(() => ({})) };
+  return (
+    <Workspace
+      featured={featured}
+      status={
+        <>
+          <ReadyList initial={ready} compact />
+          <AutoScan />
+        </>
+      }
+    />
+  );
 }

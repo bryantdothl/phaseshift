@@ -1,5 +1,6 @@
 import "server-only";
 import { runInvestigation, NotConfigured } from "./run";
+import { nextReadyPool } from "./watchlist";
 import { VERDICT_RANK, nextTripwire, recentlyScanned, scanTick, summarize, updateTripwire, type CaseSummary } from "./store";
 import { notifyCase } from "./notify";
 
@@ -79,7 +80,11 @@ export async function runScan(trigger: ScanTrigger): Promise<ScanOutcome> {
       const alert = worsened || firstRed ? await notifyCase({ ...s, id: report.id }) : { telegram: "skipped", discord: "skipped" };
       out = { mode: "tripwire", trigger, address: trip.address, before: before ?? null, after: now, fired: worsened || firstRed, case: s, alert };
     } else {
-      const report = await runInvestigation({}, { origin: "autonomous", skipPool: (p) => recentlyScanned(p) });
+      // Prefer the strongest pool the watchlist already screened as ready; otherwise let the agent discover one.
+      const ready = await nextReadyPool((p) => recentlyScanned(p));
+      const report = ready
+        ? await runInvestigation({ address: ready }, { origin: "autonomous" })
+        : await runInvestigation({}, { origin: "autonomous", skipPool: (p) => recentlyScanned(p) });
       const s = summarize(report, "autonomous");
       const alert = report.hypotheses.length ? await notifyCase(s) : { telegram: "skipped", discord: "skipped" };
       out = { mode: "discovery", trigger, case: s, alert };

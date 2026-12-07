@@ -124,6 +124,8 @@ The same on-chain mint read that checks authorities also decodes Token-2022 exte
 
 **Radar** (`/radar`, `GET /api/radar`): every 2 minutes the server reads CoinGecko's on-chain megafilter for Solana on three boards (1-hour trending, 24h volume, pools under a day old; 5 calls, about 60 pools) and turns each pool into one line: price change over 5 minutes, 1 hour and 24 hours, volume and turnover, liquidity and the modelled price move of a $1,000 buy, and the last hour's buy and sell count. Flags mark what is unusual (a 10% move in 5 minutes, a pool under a day old, thin liquidity, one-sided flow, volume above ten times liquidity, few distinct traders); each comes with its reason. Rows link to a full investigation or show the verdict of the pool's latest case. The radar shows activity, not quality.
 
+**Ready to analyse** (home page, top of `/radar`, `GET /api/watchlist`): every 5 minutes, around the clock, the agent takes the radar's 8 top movers and 4 newest pools, pulls each pool's 5-minute candles from CoinGecko (12 calls) and screens them with the same detector the investigation uses: enough history for a baseline, and a move in the last 24 hours with a robust z-score of 4 or more against the pool's own past. Ready pools are listed strongest move first, with the move, its z-score and age, live price and an **Analyse** button; the others are listed with the reason they were left out (quiet, too new, no trades). The autonomous scan investigates the strongest ready pool it has not covered in the last 6 hours, so the list and the case feed stay in step.
+
 **Live prices** (`GET /api/stream?tokens=…`, Server-Sent Events): while a radar or case page is open, prices stream from CoinGecko's WebSocket (channel `OnchainSimpleTokenPrice`, updates as fast as about one second for actively traded tokens) and update on screen as they arrive. Every WebSocket response costs 0.1 API credit, so the server streams only the tokens someone is looking at (the top 20 rows of the radar tab on screen, or the case's token; at most 40), drops them 90 seconds after the page closes, closes the socket when nobody is watching and stops for the day at `PHASESHIFT_STREAM_DAILY_MAX` responses (default 50,000). Measured on the live site: about 10 responses a second for 32 actively traded tokens. Without a viewer the radar still refreshes every 2 minutes and the scan still runs every 15.
 
 PHASESHIFT runs around the clock with no human input. When the server starts, it schedules its own scan every 15 minutes, the first one a minute after boot (`src/instrumentation.ts`, `PHASESHIFT_SCAN_EVERY_MIN`). Each scan alternates between two jobs:
@@ -239,6 +241,7 @@ Only one variable is needed: the CoinGecko key. Everything else already has a wo
 | `PHASESHIFT_SCAN_EVERY_MIN` | `15` | Autonomous scan interval in minutes (10 to 1440) |
 | `PHASESHIFT_AUTOSCAN` | `1` | `0` turns the autonomous scan off |
 | `PHASESHIFT_RADAR_EVERY_MIN` | `2` | Radar refresh interval in minutes (1 to 60) |
+| `PHASESHIFT_WATCHLIST_EVERY_MIN` | `5` | How often the Ready to analyse list is re-screened, in minutes (2 to 60; 12 CoinGecko calls each time) |
 | `PHASESHIFT_STREAM_DAILY_MAX` | `50000` | Live-price WebSocket responses allowed per UTC day (0.1 credit each); `0` turns live prices off |
 | `PHASESHIFT_KEEPWARM_MIN` | `5` | Self-ping interval that keeps a free host awake (0 to 14, `0` = off) |
 | `PUBLIC_BASE_URL` | the host's own URL (`RENDER_EXTERNAL_URL` on Render) | Base for case links in alerts, Blinks and the keep-warm ping |
@@ -270,6 +273,9 @@ curl -N -X POST 'localhost:3000/api/investigate?stream=1' -H 'content-type: appl
 
 # archived case as Markdown
 curl 'localhost:3000/api/cases/<case id>?format=md'
+
+# ready to analyse: pools screened in the last few minutes, ready first, with the move behind each
+curl 'localhost:3000/api/watchlist'
 
 # radar: the latest market snapshot (moving now, most volume, new pools) with flags and case verdicts
 curl 'localhost:3000/api/radar'

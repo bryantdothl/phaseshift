@@ -1,4 +1,6 @@
 import RadarBoard, { type RadarPayload } from "./RadarBoard";
+import ReadyList from "../ReadyList";
+import { watchState } from "@/lib/server/watchlist";
 import AutoScan from "../AutoScan";
 import { BOARDS, casesByPool, radarFresh } from "@/lib/server/radar";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
@@ -59,6 +61,7 @@ export default async function RadarPage() {
         <AutoScan />
       </section>
 
+      <ReadyList initial={{ updatedAt: watchState.updatedAt, everyMin: watchState.everyMin, runs: watchState.runs, lastError: watchState.lastError, items: watchState.items, cases: initial.cases }} />
       <RadarBoard initial={initial} />
 
       <section className="doc">

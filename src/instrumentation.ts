@@ -5,6 +5,8 @@ export async function register() {
   startKeepWarm();
   const { startRadar } = await import("./lib/server/radar");
   startRadar();
+  const { startWatchlist } = await import("./lib/server/watchlist");
+  startWatchlist();
   if (process.env.PHASESHIFT_AUTOSCAN === "0") return;
   const { startScheduler } = await import("./lib/server/scan");
   startScheduler();

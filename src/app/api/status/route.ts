@@ -4,6 +4,7 @@ import { scanState } from "@/lib/server/scan";
 import { keepWarmState } from "@/lib/server/keepwarm";
 import { streamState } from "@/lib/server/stream";
 import { radarState } from "@/lib/server/radar";
+import { watchState } from "@/lib/server/watchlist";
 import { storeKind } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -20,6 +21,7 @@ export async function GET() {
       archive: storeKind(),
       autonomousScan: scanState,
       radar: { enabled: radarState.enabled, everyMin: radarState.everyMin, refreshes: radarState.refreshes, updatedAt: radarState.updatedAt, lastError: radarState.lastError },
+      watchlist: { enabled: watchState.enabled, everyMin: watchState.everyMin, runs: watchState.runs, updatedAt: watchState.updatedAt, ready: watchState.items.filter((i) => i.screen.state === "ready").length, screened: watchState.items.length, lastError: watchState.lastError },
       livePrices: streamState(),
       keepWarm: { enabled: keepWarmState.enabled, everyMin: keepWarmState.everyMin, pings: keepWarmState.pings, lastPingAt: keepWarmState.lastPingAt, lastStatus: keepWarmState.lastStatus, lastError: keepWarmState.lastError },
       attribution: { text: ATTRIBUTION_TEXT, url: ATTRIBUTION_URL },

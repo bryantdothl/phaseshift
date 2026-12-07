@@ -26,6 +26,9 @@ services:
         value: "15"
       # Self-ping interval in minutes (0 to 14, 0 = off) that keeps the free instance awake
       # Live-price WebSocket responses per UTC day (0.1 credit each); 0 turns live prices off
+      # Ready to analyse list re-screened every N minutes (2 to 60)
+      - key: PHASESHIFT_WATCHLIST_EVERY_MIN
+        value: "5"
       - key: PHASESHIFT_STREAM_DAILY_MAX
         value: "50000"
       - key: PHASESHIFT_KEEPWARM_MIN

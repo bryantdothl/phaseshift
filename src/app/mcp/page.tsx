@@ -259,6 +259,11 @@ export default async function McpPage() {
               <td className="mono">live</td>
             </tr>
             <tr>
+              <td className="mono">GET /api/watchlist</td>
+              <td>Ready to analyse: the top movers and newest pools screened every 5 minutes for enough history and an unusual move in the last 24 hours, strongest first, with the reason for each pool left out.</td>
+              <td className="mono">instant</td>
+            </tr>
+            <tr>
               <td className="mono">GET /api/radar</td>
               <td>Market radar: Solana pools on three boards (moving now, most volume, new) with flags, price impact of a $1k buy and the verdict of any existing case. Refreshed every 2 minutes in the background.</td>
               <td className="mono">instant</td>
