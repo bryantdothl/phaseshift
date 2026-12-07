@@ -611,14 +611,18 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           <EvidenceGraph report={report} obs={obs} selected={selected} onSelect={onSelect} />
           <Actors report={report} obs={obs} onSelect={onSelect} />
           <Quality report={report} />
+          <Related report={report} />
         </div>
         <div className="col">
           <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} robustness={report.robustness} />
-          <Inspector id={selected} obs={obs} calls={calls} report={report} archived={archived} />
-          <Related report={report} />
-          <CallLog calls={report.calls} />
-          <Export report={report} archived={archived} />
+          <div className="col-sticky">
+            <Inspector id={selected} obs={obs} calls={calls} report={report} archived={archived} />
+          </div>
         </div>
+      </div>
+      <div className="report-tail">
+        <CallLog calls={report.calls} />
+        <Export report={report} archived={archived} />
       </div>
     </>
   );
@@ -880,15 +884,17 @@ function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResul
 }
 
 function Inspector({ id, obs, calls, report, archived }: { id: string | null; obs: Map<string, Observation>; calls: Map<string, SourceCall>; report: InvestigationReport; archived: boolean }) {
-  const o = id ? obs.get(id) : undefined;
+  const fallback = !id ? report.observations.find((x) => x.kind === "price_anomaly") ?? report.observations.find((x) => x.sourceCallIds.length > 0) : undefined;
+  const o = id ? obs.get(id) : fallback;
   const c = id && !o ? calls.get(id) : undefined;
   return (
     <section className="panel inspector">
       <header>
         <h2>Provenance</h2>
-        <small>{id ?? "select any item"}</small>
+        <small>{id ?? (fallback ? `${fallback.id} · the detected move` : "select any item")}</small>
       </header>
       <div className="body readout" key={id ?? "none"}>
+        {!id && fallback && <p className="inspector-hint">Showing where the detected move comes from. Select any row, node or evidence chip to trace that value instead.</p>}
         {!o && !c && <div className="empty">Select a row, node or evidence chip to see where the value came from.</div>}
         {o && (
           <>
@@ -1012,7 +1018,7 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
           </a>
         </small>
       </header>
-      <div className="body" style={{ maxHeight: 340, overflow: "auto" }}>
+      <div className="body" style={{ maxHeight: 460, overflow: "auto" }}>
         <table className="table">
           <tbody>
             {calls.map((c) => (
