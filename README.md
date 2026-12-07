@@ -315,6 +315,42 @@ Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Architecture
 
+How data moves through PHASESHIFT. GitHub draws this diagram from the text below.
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    CG["CoinGecko on-chain API<br/>pools, candles, trades,<br/>liquidity events, holders,<br/>top traders, token info"]
+    CI["CoinGecko Coin Insights<br/>(context only)"]
+    WS["CoinGecko WebSocket<br/>live prices"]
+    RPC["Solana RPC<br/>mint, transactions,<br/>wallet history"]
+  end
+  subgraph Loops["Running on its own"]
+    NP["New pools<br/>every 60 s"]
+    RD["Radar<br/>every 2 min"]
+    RL["Ready list<br/>every 5 min"]
+  end
+  subgraph Agent["Investigation"]
+    ST["Detect the move<br/>rebuild the timeline<br/>trace funders"]
+    HY["Test 8 explanations"]
+    TG["Trade Guard<br/>allow / review / block"]
+  end
+  subgraph Out["Where the answer goes"]
+    WEB["Web app and case pages"]
+    API["HTTP API and MCP<br/>for bots and agents"]
+    BL["Solana Blink<br/>and user-signed memo"]
+    AL["Telegram or Discord<br/>alerts, when configured"]
+  end
+  CG --> NP & RD & RL
+  RL -->|"pool turns ready"| ST
+  CG --> ST
+  RPC --> ST
+  CI -.-> WEB
+  WS --> WEB
+  ST --> HY --> TG
+  TG --> WEB & API & BL & AL
+```
+
 ```
 src/engine/      pure TypeScript, no I/O: agent, quant methods, timeline, evidence store, hypotheses
 src/lib/         server-only adapters: CoinGecko client, Solana RPC client, budgeted fetch
@@ -347,7 +383,7 @@ Every market number PHASESHIFT shows comes from CoinGecko API (the on-chain endp
 
 ## Author
 
-Built by Bryant ([github.com/bryantdothl](https://github.com/bryantdothl)), who designed, wrote and deployed PHASESHIFT for this hackathon. Questions and case disputes: open an issue in this repository.
+Built by Bryant ([github.com/bryantdothl](https://github.com/bryantdothl)) for this hackathon. Bryant is a full-stack developer (TypeScript, Solidity) and the founder of [Flutch](https://flutch.fun), a multichain token launchpad, so new token launches and the thin pools behind them are the market he already builds for. Questions and case disputes: open an issue in this repository.
 
 ## License
 
