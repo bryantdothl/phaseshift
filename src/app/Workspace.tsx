@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 
 const STAGES: StageName[] = ["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"];
@@ -28,14 +28,23 @@ function fmtValue(o: Observation): string {
 type LiveStage = { stage: StageName; status: string };
 type Phase = { kind: "idle" } | { kind: "running"; startedAt: number } | { kind: "error"; message: string; status?: number } | { kind: "done"; report: InvestigationReport };
 
-export default function Workspace() {
-  const [address, setAddress] = useState("");
-  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+export default function Workspace({ initial }: { initial?: InvestigationReport }) {
+  const [address, setAddress] = useState(initial?.target.input ?? "");
+  const [phase, setPhase] = useState<Phase>(initial ? { kind: "done", report: initial } : { kind: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
   const [replayAt, setReplayAt] = useState("");
   const [live, setLive] = useState<LiveStage[]>([]);
   const [lastCall, setLastCall] = useState<string>("");
   const [callCount, setCallCount] = useState(0);
+
+  useEffect(() => {
+    if (initial) return;
+    const q = new URLSearchParams(window.location.search);
+    const a = q.get("address");
+    const at = Number(q.get("at"));
+    if (a) setAddress(a);
+    if (Number.isFinite(at) && at > 0) setReplayAt(new Date(at * 1000).toISOString().slice(0, 16));
+  }, [initial]);
 
   async function run(addr: string | undefined) {
     setPhase({ kind: "running", startedAt: Date.now() });
@@ -100,6 +109,13 @@ export default function Workspace() {
           </b>
           <span>market forensics · solana long tail</span>
         </div>
+        <nav className="nav">
+          <a href="/">Investigate</a>
+          <a href="/cases">Case feed</a>
+          <a href="https://github.com/bryantdothl/phaseshift#mcp" target="_blank" rel="noreferrer">
+            MCP
+          </a>
+        </nav>
         <form
           className="query"
           onSubmit={(e) => {
@@ -186,7 +202,7 @@ function Intro() {
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
       <p>
         Give it a Solana token or pool address, or press Discover and let the agent pick an unusual pool. It finds the anomalous move, rebuilds the sequence from block-timestamped trades
-        and liquidity events, tests five competing explanations, and shows the source call behind every number.
+        and liquidity events, traces who funded the wallets that moved it, replays the flow through the pool's own curve, tests eight competing explanations, and shows the source call behind every number.
       </p>
       <div className="chain">
         {["observation", "→", "time reconstruction", "→", "evidence links", "→", "competing explanations", "→", "contradiction search", "→", "audit trail"].map((x, i) => (
@@ -218,6 +234,7 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
               <li key={i}>{s}</li>
             ))}
           </ul>
+          <CaseLinks report={report} />
         </div>
         <dl className="facts">
           <div>
@@ -241,10 +258,26 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
         </dl>
       </section>
 
+      {report.brief.length > 0 && (
+        <section className="panel brief">
+          <header>
+            <h2>Case brief</h2>
+            <small>every sentence is an observation label; select to inspect</small>
+          </header>
+          <div className="body">
+            {report.brief.map((b, i) => (
+              <p key={i}>{b}</p>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="grid">
         <div className="col">
+          <Counterfactual report={report} onSelect={onSelect} />
           <Timeline report={report} obs={obs} selected={selected} onSelect={onSelect} />
           <EvidenceGraph report={report} obs={obs} selected={selected} onSelect={onSelect} />
+          <Actors report={report} obs={obs} onSelect={onSelect} />
           <Quality report={report} />
         </div>
         <div className="col">
@@ -634,5 +667,159 @@ function Export({ report }: { report: InvestigationReport }) {
     <button className="btn" onClick={download}>
       Export full report (JSON with call log)
     </button>
+  );
+}
+
+
+function CaseLinks({ report }: { report: InvestigationReport }) {
+  const [copied, setCopied] = useState(false);
+  const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
+  const replay = report.target.input && anomaly ? `/?address=${encodeURIComponent(report.target.input)}&at=${anomaly.time.start}` : null;
+  return (
+    <div className="links">
+      <button
+        className="chip"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(`${window.location.origin}/case/${report.id}`);
+            setCopied(true);
+          } catch {
+            setCopied(false);
+          }
+        }}
+      >
+        {copied ? "link copied" : "copy case link"}
+      </button>
+      {replay && (
+        <a className="chip" href={replay} title="Re-run this investigation on the same moment">
+          reproduce
+        </a>
+      )}
+      {report.fingerprint && (
+        <span className="mono dim fp" title="SHA-256 of call log, observation values and statuses">
+          fingerprint {report.fingerprint.slice(0, 16)}…
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Counterfactual({ report, onSelect }: { report: InvestigationReport; onSelect: (id: string) => void }) {
+  const cf = report.observations.find((o) => o.kind === "counterfactual");
+  const ret = report.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
+  if (!cf || !ret) return null;
+  const d = cf.details as { modelReturnWithLp: number; modelReturnActual: number; netFlowUsd: number; explainedSharePct: number | null };
+  const pctOf = (lr: number) => (Math.exp(lr) - 1) * 100;
+  const rows = [
+    { label: "Model: liquidity had stayed", v: pctOf(d.modelReturnWithLp), tone: "var(--ink-3)" },
+    { label: "Model: after LP changes", v: pctOf(d.modelReturnActual), tone: "var(--contra)" },
+    { label: "Observed in the pool", v: pctOf(Number(ret.value)), tone: "var(--signal)" },
+  ];
+  const max = Math.max(...rows.map((r) => Math.abs(r.v)), 1);
+  return (
+    <section className="panel cf">
+      <header>
+        <h2>Counterfactual replay</h2>
+        <small>same net flow, replayed through the pool curve twice · model values</small>
+      </header>
+      <div className="body">
+        {rows.map((r) => (
+          <div key={r.label} className="cf-row">
+            <span>{r.label}</span>
+            <div className="cf-track">
+              <div className="cf-bar" style={{ width: `${(Math.abs(r.v) / max) * 100}%`, background: r.tone }} />
+            </div>
+            <span className="mono">{r.v.toFixed(1)}%</span>
+          </div>
+        ))}
+        <p className="dim" style={{ margin: "10px 0 0", fontSize: 12 }}>
+          Net {Number(ret.value) < 0 ? "sell" : "buy"} flow ${Math.round(d.netFlowUsd).toLocaleString("en-US")}. Liquidity
+          changes amplify the modelled move {Number(cf.value).toFixed(2)}×
+          {d.explainedSharePct === null
+            ? ""
+            : d.explainedSharePct > 100
+              ? "; the fee-less model predicts a larger move than observed (fees, arbitrage and mid-window buys absorb part of it)"
+              : `; the model accounts for ${d.explainedSharePct}% of the observed move, the rest is not explained by this flow`}
+          .{" "}
+          <button className="chip" onClick={() => onSelect(cf.id)}>
+            {cf.id}
+          </button>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: Map<string, Observation>; onSelect: (id: string) => void }) {
+  const wallets = report.entities.filter((e) => e.type === "wallet");
+  if (wallets.length === 0) return null;
+  const funders = new Set(report.edges.filter((e) => e.type === "funded_by").map((e) => e.to));
+  const fundedBy = new Map(report.edges.filter((e) => e.type === "funded_by").map((e) => [e.from, e.to]));
+  const sharedFunders = new Set([...fundedBy.values()].filter((f, i, a) => a.indexOf(f) !== i));
+  const rows = wallets
+    .filter((w) => !funders.has(w.id) || fundedBy.has(w.id))
+    .map((w) => {
+      const related = report.observations.filter((o) => o.subject === w.id || o.details?.wallet === w.id);
+      const roles = new Set<string>();
+      if (w.label.startsWith("developer")) roles.add("developer");
+      for (const o of related) {
+        if (o.kind === "insider_activity" && o.basis === "inferred") roles.add("developer");
+        if (o.kind === "liquidity_event") roles.add("LP remover");
+        if (o.kind === "trade_flow" && o.time.origin === "block_timestamp") roles.add(o.label.includes("sell") ? "large seller" : "large buyer");
+      }
+      const origin = related.find((o) => o.kind === "wallet_origin");
+      const od = origin?.details as { funder?: string | null; firstSeen?: number | null; complete?: boolean } | undefined;
+      const f = fundedBy.get(w.id);
+      return { w, roles: [...roles], origin, od, shared: f ? sharedFunders.has(f) : false, f, first: related[0] };
+    })
+    .filter((r) => r.roles.length || r.origin);
+  if (!rows.length) return null;
+  return (
+    <section className="panel">
+      <header>
+        <h2>Actors</h2>
+        <small>wallets behind the move · one-hop funding traced on Solana</small>
+      </header>
+      <div className="body scroll-x">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Wallet</th>
+              <th>Role</th>
+              <th>First seen</th>
+              <th>First funded by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.w.id}>
+                <td className="mono">
+                  <a href={`https://solscan.io/account/${r.w.id}`} target="_blank" rel="noreferrer">
+                    {r.w.id.slice(0, 4)}…{r.w.id.slice(-4)}
+                  </a>
+                </td>
+                <td>{r.roles.join(", ") || "top trader"}</td>
+                <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "> 1000 txs" : "—"}</td>
+                <td className="mono">
+                  {r.f ? (
+                    <span className={r.shared ? "shared" : ""} title={r.shared ? "Shared with another wallet in this case" : ""}>
+                      {r.f.slice(0, 4)}…{r.f.slice(-4)}
+                      {r.shared ? " ◆ shared" : ""}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                  {r.origin && (
+                    <button className="chip" style={{ marginLeft: 6 }} onClick={() => onSelect(r.origin!.id)}>
+                      {r.origin.id}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

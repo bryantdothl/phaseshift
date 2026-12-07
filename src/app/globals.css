@@ -206,3 +206,30 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 @media (max-width: 720px) { .query input.when { flex: 1 1 100%; } }
 .when-label { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--ink-3); text-transform: uppercase; align-self: center; text-align: right; line-height: 1.2; }
 @media (max-width: 720px) { .when-label { display: none; } }
+
+/* nav, brief, counterfactual, links */
+.nav { display: flex; gap: 14px; font-size: 12.5px; }
+.nav a { color: var(--ink-2); text-decoration: none; }
+.nav a:hover { color: var(--signal); }
+.brief { margin-top: 16px; border-left: 2px solid var(--signal); }
+.brief .body p { margin: 0 0 6px; color: var(--ink); max-width: 110ch; }
+.links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.links a.chip { text-decoration: none; }
+.fp { font-size: 10.5px; }
+.cf-row { display: grid; grid-template-columns: 210px 1fr 64px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+.cf-row .mono { text-align: right; }
+.cf-track { height: 10px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.cf-bar { height: 100%; border-radius: 3px; animation: grow 0.8s ease-out both; transform-origin: left; }
+.shared { color: var(--signal); }
+.feed { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.feed a.item { display: grid; grid-template-columns: 120px 1fr 110px; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
+.feed a.item:hover { border-color: var(--line-strong); }
+.origin { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; }
+.origin[data-o="autonomous"] { color: var(--signal); }
+.origin[data-o="mcp"] { color: var(--inconc); }
+@media (max-width: 720px) {
+  .nav { justify-content: flex-start; }
+  .cf-row { grid-template-columns: 1fr 60px; }
+  .cf-row .cf-track { grid-column: 1 / -1; grid-row: 2; }
+  .feed a.item { grid-template-columns: 1fr; }
+}

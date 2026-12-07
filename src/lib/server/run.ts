@@ -1,32 +1,67 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { investigate } from "@/engine/agent";
 import { EvidenceStore } from "@/engine/evidence";
 import type { InvestigationReport, SourceCall, StageRecord } from "@/engine/types";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
 import { Budget } from "../http";
 import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
+import { saveCase, type CaseSummary } from "./store";
 
 export class NotConfigured extends Error {}
 
 export function intEnv(name: string, fallback: number, min: number, max: number): number {
-  const n = Number(process.env[name]);
-  return Number.isFinite(n) && process.env[name] !== undefined && process.env[name] !== "" ? Math.min(max, Math.max(min, Math.floor(n))) : fallback;
+  const raw = process.env[name];
+  const n = Number(raw);
+  return raw !== undefined && raw !== "" && Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : fallback;
 }
 
 export interface RunHooks {
   onStage?: (s: StageRecord) => void;
   onCall?: (c: SourceCall) => void;
+  skipPool?: (pool: string) => Promise<boolean>;
+  origin?: CaseSummary["origin"];
 }
 
-/** Wires real data sources to the agent. Runs only on the server. */
+/**
+ * Integrity fingerprint: SHA-256 over endpoints + statuses of every call and the id/kind/value/time of every
+ * observation, in order. Two runs on the same replay inputs that saw the same data produce the same hash.
+ */
+export function fingerprint(r: InvestigationReport): string {
+  const canon = JSON.stringify({
+    calls: r.calls.map((c) => [c.provider, c.endpoint, c.httpStatus, c.ok]),
+    obs: r.observations.map((o) => [o.id, o.kind, o.basis, o.value, o.time.start, o.time.end]),
+    hyps: r.hypotheses.map((h) => [h.id, h.status]),
+  });
+  return createHash("sha256").update(canon).digest("hex");
+}
+
+/** Wires real data sources to the agent, fingerprints and archives the case. Server only. */
 export async function runInvestigation(input: { address?: string; at?: number }, hooks: RunHooks = {}): Promise<InvestigationReport> {
   const cfg = coingeckoConfigFromEnv();
   if (!cfg) throw new NotConfigured("COINGECKO_API_KEY is not configured on the server");
   const store = new EvidenceStore();
-  const budget = new Budget(intEnv("PHASESHIFT_MAX_API_CALLS", 30, 5, 60), intEnv("PHASESHIFT_MAX_RUNTIME_MS", 55_000, 10_000, 120_000));
+  const budget = new Budget(intEnv("PHASESHIFT_MAX_API_CALLS", 40, 5, 60), intEnv("PHASESHIFT_MAX_RUNTIME_MS", 55_000, 10_000, 120_000));
   const newId = () => store.nextId("C");
   const onCall = hooks.onCall ?? (() => {});
   const market = new CoinGeckoSource(cfg, budget, newId, onCall);
   const chain = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, onCall);
-  return investigate(input, { market, chain, store, now: () => Math.floor(Date.now() / 1000), onStage: hooks.onStage });
+  const report = await investigate(input, {
+    market,
+    chain,
+    store,
+    now: () => Math.floor(Date.now() / 1000),
+    onStage: hooks.onStage,
+    skipPool: hooks.skipPool,
+  });
+  report.fingerprint = fingerprint(report);
+  if (report.stopReason !== "invalid_input") {
+    try {
+      await saveCase(report, hooks.origin ?? "user");
+    } catch (e) {
+      report.limitations.push("Case could not be archived; the report is still complete.");
+      console.error("archive failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+  return report;
 }

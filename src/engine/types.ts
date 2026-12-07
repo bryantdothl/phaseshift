@@ -47,6 +47,12 @@ export type ObservationKind =
   | "holder_change"
   | "token_security"
   | "onchain_confirmation"
+  | "coordination"
+  | "wash_activity"
+  | "arrival_dynamics"
+  | "counterfactual"
+  | "insider_activity"
+  | "wallet_origin"
   | "data_gap";
 
 export interface TimeBound {
@@ -94,6 +100,7 @@ export type EdgeType =
   | "tx_in_pool"
   | "precedes"
   | "overlaps"
+  | "funded_by"
   | "supports"
   | "contradicts";
 
@@ -189,5 +196,9 @@ export interface InvestigationReport {
   quality: DataQualityItem[];
   limitations: string[];
   summary: string[];
+  /** Plain-language narrative built only from observation labels. */
+  brief: string[];
+  /** SHA-256 over the call log and observation values, set by the server. */
+  fingerprint?: string;
   attribution: string;
 }

@@ -38,6 +38,22 @@ export interface Findings {
   secondaryReturn?: Measured;
   /** Relative holder-count change across the window (fraction). */
   holderChange?: Measured;
+  /** Constant-product model: how many times larger the move was with liquidity removed vs kept. */
+  lpAmplification?: Measured;
+  /** Share of directional volume executed in blocks shared by 2+ different wallets. */
+  sameBlockShare?: Measured;
+  /** Largest group of top directional wallets sharing a first funder (count of wallets). */
+  commonFunderWallets?: Measured;
+  /** How many top directional wallets had complete funding ancestry. */
+  originsKnown?: Measured;
+  /** Share of top directional wallets first seen within 7 days of the event. */
+  freshWalletShare?: Measured;
+  /** 1 if the token's developer wallet sold or removed liquidity in the window, 0 if it was checked and did not. */
+  developerActed?: Measured;
+  /** Share of directional volume from wallets that are among the token's lifetime top traders by realized profit. */
+  insiderShare?: Measured;
+  /** Share of window volume that is buy/sell round trips by the same wallet. */
+  roundTripShare?: Measured;
 }
 
 /** Documented thresholds. Changing one changes the method version in the report. */
@@ -56,9 +72,18 @@ export const THRESHOLDS = {
   venueConfinedRatio: 1 / 3,
   venueSharedRatio: 2 / 3,
   holderMaterial: 0.01,
+  lpAmplificationMaterial: 1.5,
+  lpAmplificationNegligible: 1.1,
+  sameBlockMaterial: 0.3,
+  sameBlockNegligible: 0.05,
+  commonFunderMin: 2,
+  freshMaterial: 0.5,
+  insiderMaterial: 0.3,
+  washMaterial: 0.3,
+  washNegligible: 0.05,
 } as const;
 
-export const METHOD_VERSION = "hypotheses-v1";
+export const METHOD_VERSION = "hypotheses-v2";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const retPct = (lr: number) => `${((Math.exp(lr) - 1) * 100).toFixed(1)}%`;
@@ -140,6 +165,21 @@ function liquidityHypothesis(f: Findings): HypothesisResult {
       outcome: f.removalPrecedesMove.value ? "supports" : "contradicts",
       observationIds: [f.removalPrecedesMove.obsId],
       wouldChangeIf: "Ordering changes only with finer candles; block timestamps are exact to the second",
+    });
+  }
+  if (f.lpAmplification) {
+    const a = f.lpAmplification.value;
+    checks.push({
+      id: "H-LIQ-3",
+      description:
+        a >= T.lpAmplificationMaterial
+          ? `Constant-product model: the same net flow moves price ${a.toFixed(2)}× further with the removed liquidity gone`
+          : a < T.lpAmplificationNegligible
+            ? `Constant-product model: the liquidity change barely alters the modelled move (${a.toFixed(2)}×)`
+            : `Constant-product model: the liquidity change amplifies the modelled move ${a.toFixed(2)}×, below the ${T.lpAmplificationMaterial}× threshold`,
+      outcome: a >= T.lpAmplificationMaterial ? "supports" : a < T.lpAmplificationNegligible ? "contradicts" : "missing",
+      observationIds: [f.lpAmplification.obsId],
+      wouldChangeIf: "The pool is not constant-product (e.g. concentrated liquidity), which the model assumes",
     });
   }
   return result(
@@ -285,6 +325,80 @@ function broadParticipation(f: Findings): HypothesisResult {
   );
 }
 
+function coordinated(f: Findings): HypothesisResult {
+  const T = THRESHOLDS;
+  const checks: HypothesisCheck[] = [];
+  const side = f.direction === "down" ? "sell" : "buy";
+  if (f.sameBlockShare) {
+    const v = f.sameBlockShare.value;
+    checks.push(
+      v >= T.sameBlockMaterial
+        ? { id: "H-CRD-1", description: `${pct(v)} of ${side} volume landed in blocks shared by different wallets`, outcome: "supports", observationIds: [f.sameBlockShare.obsId], wouldChangeIf: "Funding ancestry shows the wallets are unrelated (busy slots can mix independent traders)" }
+        : v < T.sameBlockNegligible
+          ? { id: "H-CRD-1", description: `Only ${pct(v)} of ${side} volume shared a block with another wallet`, outcome: "contradicts", observationIds: [f.sameBlockShare.obsId] }
+          : { id: "H-CRD-1", description: `${pct(v)} of ${side} volume in shared blocks: weak on its own`, outcome: "missing", observationIds: [f.sameBlockShare.obsId] },
+    );
+  } else {
+    checks.push({ id: "H-CRD-1", description: "Block-level synchronization", outcome: "missing", observationIds: [], wouldChangeIf: "Trades with block numbers are retrieved" });
+  }
+  if (f.commonFunderWallets && f.originsKnown && f.originsKnown.value >= 2) {
+    const c = f.commonFunderWallets.value;
+    checks.push(
+      c >= T.commonFunderMin
+        ? { id: "H-CRD-2", description: `${c} of the top ${side} wallets were first funded by the same address`, outcome: "supports", observationIds: [f.commonFunderWallets.obsId] }
+        : { id: "H-CRD-2", description: `${f.originsKnown.value} top ${side} wallets traced; no shared first funder`, outcome: "contradicts", observationIds: [f.commonFunderWallets.obsId], wouldChangeIf: "Funding passes through intermediate wallets (only one hop is traced)" },
+    );
+  } else {
+    checks.push({ id: "H-CRD-2", description: "Shared funding source", outcome: "missing", observationIds: f.originsKnown ? [f.originsKnown.obsId] : [], wouldChangeIf: "Wallet histories are short enough to trace (≤ 1000 signatures)" });
+  }
+  if (f.freshWalletShare) {
+    const v = f.freshWalletShare.value;
+    if (v >= T.freshMaterial) checks.push({ id: "H-CRD-3", description: `${pct(v)} of traced top ${side} wallets were created within 7 days of the event`, outcome: "supports", observationIds: [f.freshWalletShare.obsId] });
+  }
+  return result("H-CRD", "Coordinated actors", `Several wallets that look independent acted as one: synchronized ${side}s, shared funding or freshly created wallets.`, checks);
+}
+
+function insiderExit(f: Findings): HypothesisResult {
+  const T = THRESHOLDS;
+  const checks: HypothesisCheck[] = [];
+  if (f.developerActed) {
+    checks.push(
+      f.developerActed.value
+        ? { id: "H-INS-1", description: "The token's developer wallet sold or removed liquidity inside the window", outcome: "supports", observationIds: [f.developerActed.obsId] }
+        : { id: "H-INS-1", description: "The developer wallet did not trade or move liquidity in the window", outcome: "contradicts", observationIds: [f.developerActed.obsId], wouldChangeIf: "The developer acts through other wallets (see Coordinated actors)" },
+    );
+  } else {
+    checks.push({ id: "H-INS-1", description: "Developer wallet activity", outcome: "missing", observationIds: [], wouldChangeIf: "CoinGecko identifies a developer address for this token" });
+  }
+  if (f.insiderShare) {
+    const v = f.insiderShare.value;
+    checks.push(
+      v >= T.insiderMaterial
+        ? { id: "H-INS-2", description: `${pct(v)} of ${f.direction === "down" ? "sell" : "buy"} volume came from the token's lifetime top-profit traders`, outcome: "supports", observationIds: [f.insiderShare.obsId] }
+        : { id: "H-INS-2", description: `Lifetime top-profit traders made only ${pct(v)} of the moving volume`, outcome: v < 0.05 ? "contradicts" : "missing", observationIds: [f.insiderShare.obsId] },
+    );
+  }
+  return result("H-INS", "Insider or early-holder exit", "People with an information or cost advantage (the developer, early profitable holders) were the ones moving the price.", checks);
+}
+
+function washActivity(f: Findings): HypothesisResult {
+  const T = THRESHOLDS;
+  const checks: HypothesisCheck[] = [];
+  if (!f.roundTripShare || (f.tradeCount?.value ?? 0) < T.minTradesForFlow) {
+    checks.push({ id: "H-WSH-1", description: "Same-wallet buy/sell round trips", outcome: "missing", observationIds: f.roundTripShare ? [f.roundTripShare.obsId] : [] });
+  } else {
+    const v = f.roundTripShare.value;
+    checks.push(
+      v >= T.washMaterial
+        ? { id: "H-WSH-1", description: `${pct(v)} of window volume was wallets buying and selling the same amount`, outcome: "supports", observationIds: [f.roundTripShare.obsId], wouldChangeIf: "The wallets are disclosed market makers" }
+        : v < T.washNegligible
+          ? { id: "H-WSH-1", description: `Round trips were only ${pct(v)} of window volume`, outcome: "contradicts", observationIds: [f.roundTripShare.obsId] }
+          : { id: "H-WSH-1", description: `Round trips were ${pct(v)} of window volume`, outcome: "missing", observationIds: [f.roundTripShare.obsId] },
+    );
+  }
+  return result("H-WSH", "Inflated activity", "Part of the volume around the move was the same wallets trading back and forth, making activity look larger than real demand.", checks);
+}
+
 export function evaluateHypotheses(f: Findings): HypothesisResult[] {
-  return [liquidityHypothesis(f), concentratedFlow(f), marketWide(f), venueLocal(f), broadParticipation(f)];
+  return [liquidityHypothesis(f), concentratedFlow(f), coordinated(f), insiderExit(f), marketWide(f), venueLocal(f), broadParticipation(f), washActivity(f)];
 }

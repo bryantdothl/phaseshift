@@ -1,0 +1,110 @@
+import "server-only";
+import type { InvestigationReport } from "@/engine/types";
+import { NotConfigured, runInvestigation } from "./run";
+import { getCase, listCases } from "./store";
+
+// Minimal Model Context Protocol server (JSON-RPC 2.0 over Streamable HTTP, JSON responses).
+// Lets other agents call PHASESHIFT as a tool before acting on a Solana token.
+
+const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+const TOOLS = [
+  {
+    name: "phaseshift_investigate",
+    title: "Investigate a Solana token or pool move",
+    description:
+      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal, concentrated flow, coordinated actors, insider exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data by CoinGecko API.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: { type: "string", description: "Solana token mint or pool address" },
+        at: { type: "number", description: "Optional unix seconds: investigate the move nearest to this past time" },
+      },
+      required: ["address"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "phaseshift_get_case",
+    title: "Fetch an archived investigation",
+    description: "Returns a stored PHASESHIFT case by id (e.g. PS-ABC123), with hypotheses, brief and call log.",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"], additionalProperties: false },
+  },
+  {
+    name: "phaseshift_list_cases",
+    title: "List recent investigations",
+    description: "Lists recent PHASESHIFT cases, including ones the agent opened autonomously.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+];
+
+function compact(r: InvestigationReport) {
+  return {
+    id: r.id,
+    target: r.target,
+    window: r.window,
+    stopReason: r.stopReason,
+    brief: r.brief,
+    hypotheses: r.hypotheses.map((h) => ({ id: h.id, title: h.title, status: h.status, checks: h.checks.map((c) => `${c.outcome}: ${c.description}`) })),
+    quality: r.quality,
+    limitations: r.limitations,
+    fingerprint: r.fingerprint,
+    calls: r.calls.length,
+    attribution: r.attribution,
+  };
+}
+
+type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
+
+function ok(id: Rpc["id"], result: unknown) {
+  return { jsonrpc: "2.0", id: id ?? null, result };
+}
+function err(id: Rpc["id"], code: number, message: string) {
+  return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
+}
+function toolText(data: unknown, isError = false) {
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }], structuredContent: data, isError };
+}
+
+export async function handleMcp(msg: Rpc): Promise<object | null> {
+  if (msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return err(msg?.id, -32600, "Invalid Request");
+  if (msg.id === undefined) return null; // notification, e.g. notifications/initialized
+  switch (msg.method) {
+    case "initialize": {
+      const asked = String(msg.params?.protocolVersion ?? "");
+      return ok(msg.id, {
+        protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "phaseshift", title: "PHASESHIFT market forensics", version: "1.0.0" },
+        instructions: "Call phaseshift_investigate before acting on a Solana long-tail token to learn what the evidence says about its latest unusual move. Statuses describe consistency with data, not proven causes.",
+      });
+    }
+    case "ping":
+      return ok(msg.id, {});
+    case "tools/list":
+      return ok(msg.id, { tools: TOOLS });
+    case "tools/call": {
+      const name = String(msg.params?.name ?? "");
+      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+      try {
+        if (name === "phaseshift_investigate") {
+          if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
+          const at = typeof args.at === "number" ? args.at : undefined;
+          const r = await runInvestigation({ address: args.address.trim(), at }, { origin: "mcp" });
+          return ok(msg.id, toolText(compact(r)));
+        }
+        if (name === "phaseshift_get_case") {
+          const c = await getCase(String(args.id ?? ""));
+          return ok(msg.id, c ? toolText(compact(c.report)) : toolText({ error: "case not found" }, true));
+        }
+        if (name === "phaseshift_list_cases") return ok(msg.id, toolText({ cases: await listCases(20) }));
+        return err(msg.id, -32602, `Unknown tool: ${name}`);
+      } catch (e) {
+        if (e instanceof NotConfigured) return ok(msg.id, toolText({ error: e.message }, true));
+        return ok(msg.id, toolText({ error: "tool failed" }, true));
+      }
+    }
+    default:
+      return err(msg.id, -32601, `Method not found: ${msg.method}`);
+  }
+}

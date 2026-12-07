@@ -1,6 +1,8 @@
 # PHASESHIFT
 
-**A market forensics agent for Solana long-tail pools.** Give it a token or pool address (or let it find one). It locates the unusual move, rebuilds the sequence from block-timestamped trades and liquidity events, tests five competing explanations against that evidence, and shows the source call behind every number.
+**A market forensics agent for Solana long-tail pools.** Give it a token or pool address, or let it scan on its own. It locates the unusual move, rebuilds the sequence from block-timestamped trades and liquidity events, traces who funded the wallets that moved the price, replays the flow through the pool's own curve to ask "what if the liquidity had stayed", and tests eight competing explanations against that evidence. Every number links to the call that produced it.
+
+**Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data by CoinGecko API.
 
@@ -23,8 +25,29 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
 3. **Reconstruct** – anchors an event window (2h before, 1h after) and orders everything by **time intervals**: a candle covers 5 minutes, a block timestamp is exact. Two events that the data cannot order are shown at the same rank instead of being forced into a sequence.
 4. **Investigate** – chooses its next calls from what it has found: trades inside the window, liquidity adds/removes, the token's other pools, a SOL benchmark, holder history, token authorities. It works within a fixed call and time budget and stops early if a source is unavailable.
 5. **Connect** – every observation is stored with its basis (`observed` from a source call, `computed` with a recorded formula, or `inferred` by a named rule). Every relationship has an evidence basis; an edge with no basis is refused.
-6. **Hypothesize / falsify** – five explanations are tested against the evidence with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *market-wide move*, *single-venue dislocation*, *broad participation*. Each one is marked SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind the status and what would change it.
-7. **Validate / report** – data-quality checks (freshness, candle continuity, trade coverage, CoinGecko vs on-chain agreement) and a full call log, exportable as JSON.
+6. **Forensics** – inside the window the agent measures:
+   - **block-level synchronization**: share of selling done in blocks shared by several different wallets;
+   - **funding ancestry**: for the top wallets on the moving side, Solana RPC finds the account that sent each wallet its first SOL and when it was created; shared funders and freshly created wallets are flagged;
+   - **insider exit**: whether CoinGecko's developer address sold or pulled liquidity, and how much of the selling came from the token's lifetime top-profit traders;
+   - **atomic exits**: LP removals by wallets that also sold, or in the same block as a sell;
+   - **constant-product counterfactual**: the window's net flow replayed through x·y=k twice, with and without the removed liquidity, giving an amplification factor (a labelled model value);
+   - **wash-like round trips**, **arrival burstiness** and **follow-on selling** by new wallets after the first large trade.
+7. **Hypothesize / falsify** – eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it.
+8. **Validate / report / remember** – data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, and an archive of past cases.
+
+### Autonomous mode
+
+`/api/cron/scan` runs the whole loop with no human input: discover the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, and optionally alert a Telegram channel. It runs daily on Vercel Cron and every 30 minutes through the included GitHub Actions workflow. All cases, including autonomous ones, appear in the **case feed** at `/cases`.
+
+### MCP server — other agents can call PHASESHIFT {#mcp}
+
+`/api/mcp` is a Model Context Protocol endpoint (Streamable HTTP). A trading agent can investigate a token before acting on it:
+
+```bash
+claude mcp add --transport http phaseshift https://<your-deployment>/api/mcp
+```
+
+Tools: `phaseshift_investigate { address, at? }`, `phaseshift_get_case { id }`, `phaseshift_list_cases`.
 
 No language model decides a status. The rules and thresholds are in [`src/engine/hypotheses.ts`](src/engine/hypotheses.ts) and documented in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
@@ -45,7 +68,8 @@ CoinGecko's onchain (GeckoTerminal) data is the investigation's primary evidence
 | `/onchain/networks/solana/pools/{pool}/trades/range` | Who traded inside the window: wallet concentration (HHI, top-3 share, entropy), exact timestamps of the largest trades |
 | `/onchain/networks/solana/pools/{pool}/liquidity_events` | LP adds/removes with block timestamps; whether a removal came before the move (PumpSwap and Meteora DAMM v2) |
 | `/onchain/networks/solana/tokens/{token}/holders_chart` | Holder count before and after the window |
-| `/onchain/networks/solana/tokens/{token}/info` | GT score, mint/freeze authority flags, holder distribution |
+| `/onchain/networks/solana/tokens/{token}/info` | GT score, mint/freeze authority flags, holder distribution, developer address |
+| `/onchain/networks/solana/tokens/{token}/top_traders` | Lifetime top-profit traders, to test whether early holders did the selling |
 
 Every value in a report links to the call that produced it (endpoint, HTTP status, retrieval time). The full matrix with plan requirements is in [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
 
@@ -55,6 +79,7 @@ Every value in a report links to the call that produced it (endpoint, HTTP statu
 - **Independent on-chain checks via Solana JSON-RPC**:
   - `getAccountInfo` on the token mint reads the mint and freeze authorities directly from the chain and compares them with CoinGecko's flags.
   - `getTransaction` on the key liquidity removal and largest trade confirms they exist, whether they succeeded, and whether the chain's block time agrees with CoinGecko's timestamp (within 2 s).
+  - `getSignaturesForAddress` + `getTransaction` on the top wallets that moved the price trace their first SOL funder and creation date (one hop, wallets with ≤ 1000 signatures), so linked wallets that look independent can be grouped.
 - No wallet connection, signing or fund movement. PHASESHIFT is read-only.
 
 ## Setup
@@ -66,7 +91,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 32 unit and end-to-end tests, no network needed
+npm test                  # 46 unit and end-to-end tests, no network needed
 npm run dev               # http://localhost:3000
 ```
 
@@ -77,8 +102,12 @@ npm run dev               # http://localhost:3000
 | `COINGECKO_API_KEY` | yes | – | CoinGecko Pro/Analyst key, server-side only |
 | `COINGECKO_API_BASE_URL` | no | `https://pro-api.coingecko.com/api/v3` | API base URL |
 | `SOLANA_RPC_URL` | no | `https://api.mainnet-beta.solana.com` | Any Solana JSON-RPC endpoint (e.g. Helius) |
-| `PHASESHIFT_MAX_API_CALLS` | no | `30` | Per-investigation call budget (5–60) |
+| `PHASESHIFT_MAX_API_CALLS` | no | `40` | Per-investigation call budget (5–60) |
 | `PHASESHIFT_MAX_RUNTIME_MS` | no | `55000` | Per-investigation time budget |
+| `CRON_SECRET` | for autonomous mode | – | Bearer secret for `/api/cron/scan` |
+| `PUBLIC_BASE_URL` | no | – | Used in alert links |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` (or Vercel `KV_REST_API_URL` / `_TOKEN`) | no | – | Persistent case archive; in-memory otherwise |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | no | – | Alerts for autonomous cases |
 
 ### API
 
@@ -112,12 +141,14 @@ The engine talks to data sources only through interfaces (`src/engine/ports.ts`)
 ## Limitations
 
 - A SUPPORTED status means the evidence is consistent with an explanation, not that it caused the move.
-- Wallets are treated as independent. Common control between addresses is not established.
+- Funding ancestry is one hop and only for wallets with ≤ 1000 signatures; funding routed through intermediaries or exchanges is not linked. Shared funders and same-block trading suggest, but do not prove, common control.
+- The counterfactual is a fee-less constant-product model; for concentrated-liquidity pools it is indicative only.
+- "Top-profit traders" come from CoinGecko's beta top_traders endpoint (tokens created after Sep 2023).
 - Liquidity events are available only for PumpSwap and Meteora DAMM v2 pools on Solana, from May 2026 onward. For other pools the liquidity explanation is reported as INSUFFICIENT DATA.
 - Candle-based timing is accurate to 5 minutes; only block timestamps are exact.
 - The pre-event reserve is estimated from the current reserve plus net removals and ignores price-driven revaluation.
 - Trade retrieval is capped per window; the report flags when the cap is reached.
-- Investigation archive (cross-case memory) is not implemented; each report is self-contained and exportable.
+- Without Redis configured, the case archive lives in server memory and resets on redeploy.
 
 ## Built during the hackathon
 

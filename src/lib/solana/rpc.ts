@@ -1,6 +1,7 @@
 import "server-only";
 import type { ChainSource, MintAccount, Sourced, TxConfirmation } from "@/engine/ports";
 import type { SourceCall } from "@/engine/types";
+import type { WalletOrigin } from "@/engine/forensics";
 import { Budget, fetchJson } from "../http";
 
 const TOKEN_PROGRAMS = new Set([
@@ -81,6 +82,33 @@ export class SolanaRpcSource implements ChainSource {
     return { call: r.call, data };
   }
 
+  async walletOrigin(wallet: string, purpose: string): Promise<Sourced<WalletOrigin>> {
+    const LIMIT = 1000;
+    const sigs = await this.rpc("getSignaturesForAddress", [wallet, { limit: LIMIT, commitment: "finalized" }], `getSignaturesForAddress(${wallet.slice(0, 8)}…)`, purpose);
+    const list = (sigs.json as { result?: { signature: string; blockTime?: number | null }[] } | null)?.result;
+    if (!sigs.call.ok || !Array.isArray(list)) {
+      if (sigs.call.ok) {
+        sigs.call.ok = false;
+        sigs.call.error = "unexpected response";
+      }
+      return { call: sigs.call, data: null };
+    }
+    if (list.length === 0) return { call: sigs.call, data: { wallet, funder: null, firstSeen: null, complete: true } };
+    if (list.length >= LIMIT) return { call: sigs.call, data: { wallet, funder: null, firstSeen: null, complete: false } };
+    const oldest = list[list.length - 1]!;
+    const tx = await this.rpc(
+      "getTransaction",
+      [oldest.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
+      `getTransaction(${oldest.signature.slice(0, 12)}…)`,
+      `${purpose}: first transaction`,
+    );
+    const f = tx.call.ok ? parseFunder(wallet, tx.json) : null;
+    return {
+      call: sigs.call,
+      data: { wallet, funder: f?.funder ?? null, firstSeen: f?.blockTime ?? (typeof oldest.blockTime === "number" ? oldest.blockTime : null), complete: true },
+    };
+  }
+
   async confirmTx(signature: string, purpose: string): Promise<Sourced<TxConfirmation>> {
     const r = await this.rpc(
       "getTransaction",
@@ -95,4 +123,33 @@ export class SolanaRpcSource implements ChainSource {
     }
     return { call: r.call, data };
   }
+}
+
+/** Finds who sent `wallet` SOL in a parsed transaction: the account with the largest lamport decrease while wallet's balance rose. */
+export function parseFunder(wallet: string, raw: unknown): { funder: string | null; blockTime: number | null } | null {
+  const r = (raw as {
+    result?: {
+      blockTime?: number | null;
+      meta?: { preBalances?: number[]; postBalances?: number[] } | null;
+      transaction?: { message?: { accountKeys?: ({ pubkey: string } | string)[] } };
+    } | null;
+  })?.result;
+  if (!r) return null;
+  const keys = (r.transaction?.message?.accountKeys ?? []).map((k) => (typeof k === "string" ? k : k.pubkey));
+  const pre = r.meta?.preBalances ?? [];
+  const post = r.meta?.postBalances ?? [];
+  const wi = keys.indexOf(wallet);
+  const blockTime = typeof r.blockTime === "number" ? r.blockTime : null;
+  if (wi < 0 || (post[wi] ?? 0) <= (pre[wi] ?? 0)) return { funder: null, blockTime };
+  let best: string | null = null;
+  let drop = 0;
+  keys.forEach((k, i) => {
+    if (i === wi) return;
+    const d = (pre[i] ?? 0) - (post[i] ?? 0);
+    if (d > drop) {
+      drop = d;
+      best = k;
+    }
+  });
+  return { funder: best, blockTime };
 }

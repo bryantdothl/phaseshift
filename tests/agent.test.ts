@@ -42,23 +42,24 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
   });
   const ok = <T,>(endpoint: string, data: T): Sourced<T> => ({ call: mk(endpoint), data });
   const market: MarketDataSource = {
-    tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, launchpadCompleted: true, launchpadCompletedAt: null, migratedPool: POOL }),
+    tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, developerAddress: "lpwallet", developerHoldingPct: 3, launchpadCompleted: true, launchpadCompletedAt: null, migratedPool: POOL }),
     tokenPools: async (t) => t === WSOL ? ok("/sol-pools", [{ ...pool(SOLPOOL, "SOL / USDC", 9e7), baseTokenAddress: WSOL }]) : t === TOKEN ? ok("/pools", [pool(POOL, "TST / SOL", 40_000), pool(POOL2, "TST / USDC", 8_000)]) : ok("/pools", []),
     pool: async () => ({ call: mk("/pool", false, 404), data: null }),
     poolOhlcv: async (p) => ok(`/ohlcv/${p}`, p === POOL ? candles(400, end, crash, 0.45) : p === POOL2 ? candles(300, end, crash, 0.5) : candles(300, end, null, 1)),
     poolTradesRange: async (_p, from, to) => ok("/trades", [
-      ...Array.from({ length: 30 }, (_, i) => ({ txHash: `B${i}`, wallet: `buyer${i}`, ts: from + 60 * i, kind: "buy" as const, volumeUsd: 50 })),
-      { txHash: "S1", wallet: "whale1", ts: crash + 10, kind: "sell" as const, volumeUsd: 20_000 },
-      { txHash: "S2", wallet: "whale2", ts: crash + 40, kind: "sell" as const, volumeUsd: 9_000 },
-      ...Array.from({ length: 8 }, (_, i) => ({ txHash: `s${i}`, wallet: `small${i}`, ts: Math.min(to, crash + 100 + i), kind: "sell" as const, volumeUsd: 100 })),
+      ...Array.from({ length: 30 }, (_, i) => ({ txHash: `B${i}`, wallet: `buyer${i}`, ts: from + 60 * i, kind: "buy" as const, volumeUsd: 50, block: 1000 + i })),
+      { txHash: "S1", wallet: "whale1", ts: crash + 10, kind: "sell" as const, volumeUsd: 20_000, block: 5000 },
+      { txHash: "S2", wallet: "whale2", ts: crash + 10, kind: "sell" as const, volumeUsd: 9_000, block: 5000 },
+      ...Array.from({ length: 8 }, (_, i) => ({ txHash: `s${i}`, wallet: `small${i}`, ts: Math.min(to, crash + 100 + i), kind: "sell" as const, volumeUsd: 100, block: 6000 + i })),
     ]),
-    poolLiquidityEvents: async () => opts.liquidity400 ? { call: mk("/liq", false, 400), data: null } : ok("/liq", [{ txHash: "LP1", wallet: "lpwallet", ts: crash - 120, kind: "remove" as const, volumeUsd: 30_000 }]),
-    topTraders: async () => ok("/top", []),
+    poolLiquidityEvents: async () => opts.liquidity400 ? { call: mk("/liq", false, 400), data: null } : ok("/liq", [{ txHash: "LP1", wallet: "lpwallet", ts: crash - 120, kind: "remove" as const, volumeUsd: 30_000, block: 4990 }]),
+    topTraders: async () => ok("/top", [{ address: "whale1", label: null, totalBuyUsd: 1000, totalSellUsd: 30000, realizedPnlUsd: 25000 }]),
     holdersChart: async () => ok("/holders", [{ ts: crash - 7200 - 600, holders: 1000 }, { ts: NOW - 60, holders: 950 }]),
     discoverPools: async () => ok("/mega", [pool(POOL, "TST / SOL", 40_000)]),
   };
   const chain: ChainSource = {
     mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } }),
+    walletOrigin: async (w) => ({ call: mk("rpc getSignaturesForAddress"), data: { wallet: w, funder: w.startsWith("whale") ? "FunderX" : `f-${w}`, firstSeen: NOW - 2 * 86400, complete: true } }),
     confirmTx: async (sig) => ({ call: mk("rpc getTransaction"), data: { signature: sig, slot: 1, blockTime: sig === "LP1" ? crash - 120 : crash + 10, success: true } }),
   };
   return { market, chain, calls };
@@ -76,6 +77,12 @@ describe("investigate()", () => {
     expect(h["H-CON"]).toBe("SUPPORTED");
     expect(h["H-MKT"]).toBe("CONTRADICTED");
     expect(h["H-VEN"]).toBe("CONTRADICTED");
+    expect(h["H-CRD"]).toBe("SUPPORTED"); // same block + shared funder + fresh wallets
+    expect(h["H-INS"]).toBe("SUPPORTED"); // developer removed liquidity; top-profit trader sold
+    expect(h["H-WSH"]).toBe("CONTRADICTED");
+    const cf = r.observations.find((o) => o.kind === "counterfactual");
+    expect(Number(cf?.value)).toBeGreaterThan(1);
+    expect(r.edges.some((e) => e.type === "funded_by" && e.to === "FunderX")).toBe(true);
     // LP removal (exact time) ranks strictly before the crash candle in the timeline
     const lp = r.observations.find((o) => o.kind === "liquidity_event")!;
     const candle = r.observations.find((o) => o.kind === "price_candle")!;

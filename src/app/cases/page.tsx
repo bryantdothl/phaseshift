@@ -1,0 +1,65 @@
+import { listCases, storeKind } from "@/lib/server/store";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "PHASESHIFT — case feed" };
+
+export default async function Cases() {
+  const [cases, kind] = await Promise.all([listCases(50), Promise.resolve(storeKind())]);
+  return (
+    <div className="shell">
+      <div className="top">
+        <div className="mark">
+          <b>
+            PHASE<i>/</i>SHIFT
+          </b>
+          <span>case feed</span>
+        </div>
+        <nav className="nav">
+          <a href="/">Investigate</a>
+          <a href="/cases">Case feed</a>
+        </nav>
+      </div>
+      <p className="dim" style={{ marginTop: 16 }}>
+        Investigations opened by people, by other agents over MCP, and by PHASESHIFT itself on its scheduled scan.{" "}
+        {kind === "memory" ? "Archive is in-memory on this deployment (resets on restart)." : "Archive is persistent."}
+      </p>
+      {cases.length === 0 ? (
+        <div className="notice">
+          <h3>No cases yet</h3>
+          <p>Run an investigation or wait for the next scheduled scan.</p>
+        </div>
+      ) : (
+        <div className="feed">
+          {cases.map((c) => (
+            <a key={c.id} className="item" href={`/case/${c.id}`}>
+              <div>
+                <div className="mono" style={{ fontSize: 12 }}>
+                  {c.id}
+                </div>
+                <div className="origin" data-o={c.origin}>
+                  {c.origin.toUpperCase()}
+                </div>
+              </div>
+              <div>
+                <div>
+                  <b>{c.symbol ?? "unknown"}</b> <span className="mono">{c.move ?? ""}</span> <span className="dim">{c.dex ?? ""}</span>
+                </div>
+                <div className="dim" style={{ fontSize: 12.5 }}>
+                  {c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : c.stopReason === "evidence_sufficient" ? "No explanation supported without contradiction" : `Stopped: ${c.stopReason.replaceAll("_", " ")}`}
+                  {c.contradicted.length ? ` · ruled out: ${c.contradicted.join(", ")}` : ""}
+                </div>
+              </div>
+              <div className="mono dim" style={{ fontSize: 11, textAlign: "right" }}>
+                {c.createdAt.replace("T", " ").slice(0, 16)} UTC
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+      <footer className="attr">
+        <span>Data by CoinGecko API</span>
+        <span>Findings describe what the data supports. Not financial advice.</span>
+      </footer>
+    </div>
+  );
+}

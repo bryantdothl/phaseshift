@@ -87,6 +87,8 @@ export function parseTokenInfo(raw: unknown): TokenInfo | null {
     holderCount: num(holders?.count),
     holderDistribution: Object.keys(dist).length ? dist : null,
     holdersUpdatedAt: typeof holders?.last_updated === "string" ? holders.last_updated : null,
+    developerAddress: typeof a.developer_address === "string" && a.developer_address ? a.developer_address : null,
+    developerHoldingPct: num(a.developer_holding_percentage),
     launchpadCompleted: lp ? Boolean(lp.completed) : null,
     launchpadCompletedAt: lp && typeof lp.completed_at === "string" ? lp.completed_at : null,
     migratedPool: lp && typeof lp.migrated_destination_pool_address === "string" ? lp.migrated_destination_pool_address : null,
@@ -121,7 +123,7 @@ export function parseTrades(raw: unknown): { items: Trade[]; next: string | null
     const ts = parseTs(a.block_timestamp);
     const vol = num(a.volume_in_usd);
     if (ts === null || vol === null || typeof a.tx_hash !== "string") continue;
-    items.push({ txHash: a.tx_hash, wallet: String(a.tx_from_address ?? ""), ts, kind: a.kind === "sell" ? "sell" : "buy", volumeUsd: vol });
+    items.push({ txHash: a.tx_hash, wallet: String(a.tx_from_address ?? ""), ts, kind: a.kind === "sell" ? "sell" : "buy", volumeUsd: vol, block: num(a.block_number) });
   }
   return { items, next: typeof r.meta?.next_cursor === "string" ? r.meta.next_cursor : null };
 }
@@ -136,7 +138,7 @@ export function parseLiquidityEvents(raw: unknown): { items: LiquidityEvent[]; n
     const vol = num(a.volume_in_usd);
     if (ts === null || vol === null || typeof a.tx_hash !== "string") continue;
     if (a.kind !== "add" && a.kind !== "remove") continue;
-    items.push({ txHash: a.tx_hash, wallet: String(a.tx_from_address ?? ""), ts, kind: a.kind, volumeUsd: vol });
+    items.push({ txHash: a.tx_hash, wallet: String(a.tx_from_address ?? ""), ts, kind: a.kind, volumeUsd: vol, block: num(a.block_number) });
   }
   return { items, next: typeof r.meta?.next_cursor === "string" ? r.meta.next_cursor : null };
 }

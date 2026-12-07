@@ -21,6 +21,11 @@ Comparison is based only on public README text of other Long Tail AI Agents entr
 | **Competing explanations with contradiction** | five fixed hypotheses, each can be CONTRADICTED by data | `hypotheses.ts` |
 | **Evidence graph with enforced provenance** | store rejects un-sourced observations and basis-less edges | `evidence.ts`, tests |
 | **Cross-source check** | CoinGecko timestamps and authority flags compared with Solana RPC | `agent.ts` step 6–7 |
-| **Replay** of a past moment | `at` parameter, reproducible windows | `agent.ts` |
+| **Replay** of a past moment | `at` parameter, reproducible windows, evidence fingerprint | `agent.ts`, `run.ts` |
+| **Counterfactual on the pool curve** | net flow replayed through x·y=k with and without removed liquidity | `forensics.ts` |
+| **Funding ancestry via plain RPC** | first-funder and wallet age for the movers, no paid indexer | `rpc.ts`, `forensics.ts` |
+| **Insider test** | developer address and lifetime top-profit traders matched against window flow | `agent.ts` |
+| **Autonomous scan + case archive** | scheduled discover → investigate → archive → alert | `api/cron/scan` |
+| **Agent-callable (MCP)** | other agents can invoke the investigation as a tool | `api/mcp` |
 
 Shared ground (not claimed as unique): citing the source call behind numbers, token authority checks.

@@ -15,6 +15,18 @@ import {
   type AnomalyPoint,
   type Candle,
 } from "./quant";
+import {
+  atomicExits,
+  burstiness,
+  commonFunders,
+  constantProductCounterfactual,
+  followOn,
+  freshWalletShare,
+  netDirectionalFlow,
+  roundTripShare,
+  sameBlockClusters,
+  type WalletOrigin,
+} from "./forensics";
 import { buildTimeline, candleBound, exactBound, strictlyPrecedes, windowBound } from "./timeline";
 import type {
   DataQualityItem,
@@ -39,6 +51,8 @@ export interface AgentDeps {
   now: () => number; // unix seconds
   /** Called whenever a stage finishes, for streaming progress to the UI. */
   onStage?: (s: StageRecord) => void;
+  /** Discovery only: return true to skip a candidate pool (e.g. investigated recently). */
+  skipPool?: (pool: string) => Promise<boolean>;
 }
 
 export interface InvestigateInput {
@@ -124,7 +138,12 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       store.addCall(d.call);
       if (!d.data?.length) throw new StopInvestigation("source_unavailable", "Discovery returned no pools");
       const ranked = [...d.data].sort((a, b) => Math.abs(b.priceChangePct.h1 ?? 0) - Math.abs(a.priceChangePct.h1 ?? 0));
-      primary = ranked[0]!;
+      for (const c of ranked) {
+        if (deps.skipPool && (await deps.skipPool(c.address))) continue;
+        primary = c;
+        break;
+      }
+      if (!primary) throw new StopInvestigation("evidence_sufficient", "Every discovered pool was investigated recently");
       token = primary.baseTokenAddress ?? "";
       note(`Autonomous discovery picked ${primary.name} (largest 1h move among ${d.data.length} screened pools)`);
     } else {
@@ -325,6 +344,8 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     // ---------------- INVESTIGATE ----------------
     begin("INVESTIGATE");
     const findings: Findings = { direction, primaryReturn: measured(primaryRet) };
+    const side: "buy" | "sell" = direction === "down" ? "sell" : "buy";
+    let flowObsId: string | null = null;
     const pre = candles.filter((c) => c.t < wStart);
 
     // 1. Trades in window: who was on the moving side?
@@ -355,6 +376,42 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         },
       });
       findings.tradeCount = measured(flowObs);
+      flowObsId = flowObs.id;
+      const fromTrades = (kind: Observation["kind"], label: string, value: number, unit: string, method: string, details?: Record<string, unknown>) =>
+        store.addObservation({ kind, basis: "computed", subject: primary!.address, label, value, unit, time: windowBound(wStart, wEnd), sourceCallIds: [tr.call.id], derivedFrom: [flowObs.id], method, details });
+      // Block-level synchronization
+      const sb = sameBlockClusters(trades, side);
+      if (trades.some((t) => t.block != null)) {
+        const o = fromTrades(
+          "coordination",
+          `${(sb.clusteredShare * 100).toFixed(1)}% of ${side} volume in blocks shared by 2+ wallets (${sb.clusters.length} block${sb.clusters.length === 1 ? "" : "s"})`,
+          sb.clusteredShare,
+          "fraction",
+          "Σ directional volume in blocks with ≥ 2 distinct wallets on the same side / total directional volume",
+          { topClusters: sb.clusters.slice(0, 5).map((c) => ({ block: c.block, wallets: c.wallets.length, volumeUsd: Math.round(c.volumeUsd) })) },
+        );
+        findings.sameBlockShare = measured(o);
+      } else {
+        quality.push({ check: "Block numbers on trades", status: "warn", detail: "Trades carried no block numbers; block-level synchronization not measured" });
+      }
+      // Wash-like round trips
+      const rt = roundTripShare(trades);
+      findings.roundTripShare = measured(
+        fromTrades("wash_activity", `Round-trip volume ${(rt.share * 100).toFixed(1)}% (${rt.wallets} wallets bought and sold)`, rt.share, "fraction", "Σ 2·min(bought, sold) per wallet / total window volume"),
+      );
+      // Arrival dynamics
+      const b = burstiness(trades.filter((t) => t.kind === side).map((t) => t.ts));
+      if (b !== null) fromTrades("arrival_dynamics", `Burstiness of ${side} arrivals ${b.toFixed(2)} (0 = random, 1 = clustered)`, b, "B", "Goh–Barabási B = (σ − μ)/(σ + μ) of inter-arrival seconds");
+      const fo = followOn(trades, side);
+      if (fo.newWalletShare !== null && fo.firstShockTs !== null) {
+        fromTrades(
+          "arrival_dynamics",
+          `After the first large ${side} (${iso(fo.firstShockTs).slice(11, 16)} UTC), ${(fo.newWalletShare * 100).toFixed(0)}% of ${side} volume came from ${fo.newWallets} wallets not seen before it`,
+          fo.newWalletShare,
+          "fraction",
+          "directional volume after the first ≥ p90 trade from wallets with no earlier trade in the window / all directional volume after it",
+        );
+      }
       if (trades.length >= 900) {
         quality.push({ check: "Trade coverage", status: "warn", detail: `Trade retrieval capped at ${trades.length}; window may contain more trades` });
       } else {
@@ -435,6 +492,44 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       });
       findings.liquidityRemovedFrac = measured(lc);
       findings.liquidityAddedFrac = measured(la);
+      if (flowObsId && trades.length) {
+        const net = netDirectionalFlow(trades, side);
+        const cf = constantProductCounterfactual(preReserve, removed, added, net, side, Number(primaryRet.value));
+        if (cf && cf.amplification !== null) {
+          const pctOf = (lr: number) => ((Math.exp(lr) - 1) * 100).toFixed(1);
+          const o = store.addObservation({
+            kind: "counterfactual",
+            basis: "computed",
+            subject: primary.address,
+            label: `Model: net ${side}s of $${Math.round(net).toLocaleString("en-US")} move price ${pctOf(cf.modelReturnActual)}% after LP changes vs ${pctOf(cf.modelReturnWithLp)}% if liquidity had stayed`,
+            value: cf.amplification,
+            unit: "× amplification",
+            time: windowBound(wStart, wEnd),
+            sourceCallIds: [le.call.id, tr.call.id],
+            derivedFrom: [lc.id, flowObsId],
+            method: "fee-less constant-product: price ratio = (H/(H+V))² for a net sell V into quote-side reserve H = reserve/2; run with est. pre-event reserve and with reserve − removed + added. MODEL VALUE, not an observation.",
+            details: { ...cf, explainedSharePct: cf.explainedShare === null ? null : Math.round(cf.explainedShare * 100) },
+          });
+          findings.lpAmplification = measured(o);
+          if (!/pump/i.test(primary.dexId ?? "")) limitations.push("Counterfactual assumes a constant-product pool; this pool's DEX may use concentrated liquidity, so the model is indicative only.");
+        }
+        const ax = atomicExits(lpEvents, trades);
+        if (ax.sameBlock.length || ax.sameWallet.length) {
+          store.addObservation({
+            kind: "liquidity_change",
+            basis: "computed",
+            subject: primary.address,
+            label: `${ax.sameWallet.length} LP removal(s) by wallets that also sold; ${ax.sameBlock.length} in the same block as a sell`,
+            value: ax.sameWallet.length + ax.sameBlock.length,
+            unit: "events",
+            time: windowBound(Math.min(wStart, leadTs), wEnd),
+            sourceCallIds: [le.call.id, tr.call.id],
+            derivedFrom: [lc.id, flowObsId],
+            method: "LP remove events matched to window sells by wallet address and by block number",
+            details: { sameWallet: ax.sameWallet.map((e) => e.txHash), sameBlock: ax.sameBlock.map((e) => e.txHash) },
+          });
+        }
+      }
       const evBound = candleBound(event.t, CANDLE_SEC);
       const removes = lpEvents.filter((e) => e.kind === "remove").sort((a, b) => b.volumeUsd - a.volumeUsd);
       const lpObsIds: string[] = [];
@@ -575,7 +670,13 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
           time: { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "snapshot" },
           sourceCallIds: [ti.call.id],
           derivedFrom: [],
-          details: { holders: ti.data.holderCount, distribution: ti.data.holderDistribution, launchpadCompletedAt: ti.data.launchpadCompletedAt },
+          details: {
+            holders: ti.data.holderCount,
+            distribution: ti.data.holderDistribution,
+            launchpadCompletedAt: ti.data.launchpadCompletedAt,
+            developerAddress: ti.data.developerAddress,
+            developerHoldingPct: ti.data.developerHoldingPct,
+          },
         });
       }
       if (chain) {
@@ -599,6 +700,134 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
             quality.push({ check: "Authority flags: CoinGecko vs on-chain", status: agree ? "pass" : "warn", detail: agree ? "Both sources agree" : `Sources disagree; on-chain value (${o.label}) is authoritative` });
           }
         } else gap(token, "Mint account not readable", mint.call.error ?? "no data", mint.call.id);
+      }
+    }
+
+    // 6b. Insider exit: developer wallet and lifetime top-profit traders among the movers.
+    if (token && flowObsId && trades.length) {
+      const devObsSource = [...store.observations.values()].find((o) => o.kind === "token_security" && o.sourceCallIds.some((c) => store.calls.get(c)?.provider === "coingecko"));
+      const dev = (devObsSource?.details?.developerAddress as string | undefined) ?? null;
+      if (dev && devObsSource) {
+        const devTrades = trades.filter((t) => t.wallet === dev && t.kind === "sell");
+        const devLp = lpEvents.filter((e) => e.wallet === dev && e.kind === "remove");
+        const acted = devTrades.length + devLp.length > 0;
+        store.addEntity({ id: dev, type: "wallet", label: `developer ${dev.slice(0, 4)}…${dev.slice(-4)}` });
+        const o = store.addObservation({
+          kind: "insider_activity",
+          basis: "inferred",
+          subject: dev,
+          label: acted
+            ? `Developer wallet ${[
+                devTrades.length ? `sold ${devTrades.length}× ($${Math.round(devTrades.reduce((a, t) => a + t.volumeUsd, 0)).toLocaleString("en-US")})` : "",
+                devLp.length ? `removed liquidity ${devLp.length}× ($${Math.round(devLp.reduce((a, e) => a + e.volumeUsd, 0)).toLocaleString("en-US")})` : "",
+              ]
+                .filter(Boolean)
+                .join(" and ")} inside the window`
+            : "Developer wallet made no sells or LP removals in the window",
+          value: acted,
+          time: windowBound(wStart, wEnd),
+          sourceCallIds: [],
+          derivedFrom: [devObsSource.id, flowObsId],
+          method: "match CoinGecko developer_address against window trades and liquidity events",
+        });
+        findings.developerActed = { value: acted ? 1 : 0, obsId: o.id };
+      }
+      const tt = await market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price");
+      store.addCall(tt.call);
+      if (tt.data && tt.data.length) {
+        const profitable = new Set(tt.data.filter((t) => (t.realizedPnlUsd ?? 0) > 0).map((t) => t.address));
+        const dirTot = trades.filter((t) => t.kind === side).reduce((a, t) => a + t.volumeUsd, 0);
+        const ins = trades.filter((t) => t.kind === side && profitable.has(t.wallet)).reduce((a, t) => a + t.volumeUsd, 0);
+        if (dirTot > 0) {
+          const o = store.addObservation({
+            kind: "insider_activity",
+            basis: "computed",
+            subject: token,
+            label: `${((ins / dirTot) * 100).toFixed(1)}% of ${side} volume from lifetime top-profit traders (${profitable.size} in list)`,
+            value: ins / dirTot,
+            unit: "fraction",
+            time: windowBound(wStart, wEnd),
+            sourceCallIds: [tt.call.id],
+            derivedFrom: [flowObsId],
+            method: "directional window volume from wallets in top_traders with realized_pnl_usd > 0 / total directional volume",
+          });
+          findings.insiderShare = measured(o);
+        }
+      } else if (!tt.call.ok) {
+        gap(token, "Top traders unavailable", tt.call.error ?? "no data", tt.call.id);
+      }
+    }
+
+    // 6c. Funding ancestry of the wallets that moved the price (Solana RPC, one hop, bounded).
+    if (chain && flowObsId && trades.length) {
+      const vol = new Map<string, number>();
+      for (const t of trades) if (t.kind === side) vol.set(t.wallet, (vol.get(t.wallet) ?? 0) + t.volumeUsd);
+      const top = [...vol.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
+      const origins: WalletOrigin[] = [];
+      const originObs: string[] = [];
+      for (const w of top) {
+        const r = await chain.walletOrigin(w, `Trace who first funded top ${side} wallet ${w.slice(0, 4)}…`);
+        store.addCall(r.call);
+        if (!r.data) continue;
+        origins.push(r.data);
+        store.addEntity({ id: w, type: "wallet", label: `${w.slice(0, 4)}…${w.slice(-4)}` });
+        const o = store.addObservation({
+          kind: "wallet_origin",
+          basis: "observed",
+          subject: w,
+          label: r.data.complete
+            ? `Wallet ${w.slice(0, 4)}… first seen ${r.data.firstSeen ? iso(r.data.firstSeen).slice(0, 10) : "unknown"}, first funded by ${r.data.funder ? r.data.funder.slice(0, 4) + "…" + r.data.funder.slice(-4) : "unknown"}`
+            : `Wallet ${w.slice(0, 4)}… has > 1000 transactions; origin not traced`,
+          value: r.data.funder,
+          time: r.data.firstSeen ? exactBound(r.data.firstSeen) : { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "retrieval" },
+          sourceCallIds: [r.call.id],
+          derivedFrom: [],
+          details: { ...r.data },
+        });
+        originObs.push(o.id);
+        if (r.data.funder) {
+          store.addEntity({ id: r.data.funder, type: "wallet", label: `funder ${r.data.funder.slice(0, 4)}…${r.data.funder.slice(-4)}` });
+          store.addEdge("funded_by", w, r.data.funder, [o.id]);
+        }
+      }
+      const known = origins.filter((o) => o.complete);
+      if (originObs.length) {
+        const groups = commonFunders(origins);
+        const largest = groups.reduce((m, g) => Math.max(m, g.wallets.length), 0);
+        const cf = store.addObservation({
+          kind: "coordination",
+          basis: "computed",
+          subject: primary.address,
+          label: groups.length
+            ? `${largest} of ${known.length} traced top ${side} wallets share a first funder (${groups[0]!.funder.slice(0, 4)}…)`
+            : `${known.length} of ${top.length} top ${side} wallets traced; no shared first funder`,
+          value: largest,
+          unit: "wallets",
+          time: windowBound(wStart, wEnd),
+          sourceCallIds: [],
+          derivedFrom: originObs,
+          method: "group traced wallets by the account that sent their first SOL (one hop, wallets with ≤ 1000 signatures)",
+          details: { groups },
+        });
+        findings.commonFunderWallets = measured(cf);
+        findings.originsKnown = { value: known.length, obsId: cf.id };
+        const fr = freshWalletShare(origins, event.t);
+        if (fr.share !== null) {
+          findings.freshWalletShare = measured(
+            store.addObservation({
+              kind: "coordination",
+              basis: "computed",
+              subject: primary.address,
+              label: `${Math.round(fr.share * 100)}% of ${fr.known} traced top ${side} wallets were created within 7 days of the move`,
+              value: fr.share,
+              unit: "fraction",
+              time: windowBound(wStart, wEnd),
+              sourceCallIds: [],
+              derivedFrom: originObs,
+              method: "first-seen time within 7 days before the anomalous candle",
+            }),
+          );
+        }
       }
     }
 
@@ -698,6 +927,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
 
   // ---------------- REPORT ----------------
   begin("REPORT");
+  const brief = buildBrief([...store.observations.values()], hypotheses, target);
   const supported = hypotheses.filter((h) => h.status === "SUPPORTED");
   if (hypotheses.length) {
     summary.push(
@@ -715,8 +945,16 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
   note("Report is self-contained and reproducible from its call log; persistent archive not configured in this deployment");
   end("skipped");
 
+  // The event sequence covers the investigation window; wallet creation dates are context, not part of the sequence.
   const timeline = buildTimeline(
-    [...store.observations.values()].filter((o) => o.kind !== "data_gap" && o.time.origin !== "snapshot" && o.time.origin !== "retrieval"),
+    [...store.observations.values()].filter(
+      (o) =>
+        o.kind !== "data_gap" &&
+        o.kind !== "wallet_origin" &&
+        o.time.origin !== "snapshot" &&
+        o.time.origin !== "retrieval" &&
+        (!window || (o.time.end >= window.start - 3600 && o.time.start <= window.end + 3600)),
+    ),
   );
   return {
     id: `PS-${Date.now().toString(36).toUpperCase()}`,
@@ -736,8 +974,41 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     quality,
     limitations,
     summary,
+    brief,
     attribution: ATTRIBUTION,
   };
+}
+
+/**
+ * Plain-language case brief assembled from measured observations only. Each sentence is built from
+ * a specific observation's label; nothing is generated that is not in the evidence store.
+ */
+function buildBrief(obs: Observation[], hyps: InvestigationReport["hypotheses"], target: InvestigationReport["target"]): string[] {
+  const first = (k: Observation["kind"], pred: (o: Observation) => boolean = () => true) => obs.find((o) => o.kind === k && pred(o));
+  const out: string[] = [];
+  const anom = first("price_anomaly");
+  const ret = first("price_return", (o) => o.time.origin === "window");
+  if (anom) out.push(`${target.symbol ?? "The token"} had a ${anom.label}${ret ? `; over the investigation window the pool moved ${ret.label.replace("Primary pool return over window ", "")}` : ""}.`);
+  const lp = first("liquidity_change", (o) => o.basis === "inferred");
+  if (lp) out.push(`${lp.label}.`);
+  const cf = first("counterfactual");
+  if (cf) out.push(`${cf.label}.`);
+  const conc = first("flow_concentration", (o) => o.label.startsWith("Top-3"));
+  if (conc) out.push(`${conc.label}.`);
+  const coord = obs.filter((o) => o.kind === "coordination");
+  for (const c of coord.slice(0, 2)) out.push(`${c.label}.`);
+  const ins = obs.filter((o) => o.kind === "insider_activity");
+  for (const i of ins.slice(0, 2)) out.push(`${i.label}.`);
+  const bench = first("benchmark_move");
+  if (bench) out.push(`${bench.label}.`);
+  const sup = hyps.filter((h) => h.status === "SUPPORTED").map((h) => h.title.toLowerCase());
+  const con = hyps.filter((h) => h.status === "CONTRADICTED").map((h) => h.title.toLowerCase());
+  if (sup.length || con.length) {
+    out.push(
+      `${sup.length ? `The evidence is consistent with ${sup.join(", ")}` : "No explanation is supported without contradiction"}${con.length ? `, and rules out ${con.join(", ")}` : ""}. This describes what the data supports, not a proven cause.`,
+    );
+  }
+  return out;
 }
 
 export type { AnomalyPoint, Candle };

@@ -33,6 +33,8 @@ export interface TokenInfo {
   holderCount: number | null;
   holderDistribution: Record<string, number> | null;
   holdersUpdatedAt: string | null;
+  developerAddress: string | null;
+  developerHoldingPct: number | null;
   launchpadCompleted: boolean | null;
   launchpadCompletedAt: string | null;
   migratedPool: string | null;
@@ -44,6 +46,7 @@ export interface Trade {
   ts: number; // block timestamp, unix seconds
   kind: "buy" | "sell";
   volumeUsd: number;
+  block: number | null;
 }
 
 export interface LiquidityEvent {
@@ -52,6 +55,7 @@ export interface LiquidityEvent {
   ts: number;
   kind: "add" | "remove";
   volumeUsd: number;
+  block: number | null;
 }
 
 export interface TopTrader {
@@ -101,6 +105,11 @@ export interface TxConfirmation {
 
 export interface ChainSource {
   mintAccount(mint: string, purpose: string): Promise<Sourced<MintAccount>>;
+  /**
+   * Bounded funding-ancestry lookup: oldest signature within one page (≤ 1000) and the account that
+   * sent the wallet its first SOL in that transaction. complete=false if the wallet has more history.
+   */
+  walletOrigin(wallet: string, purpose: string): Promise<Sourced<import("./forensics").WalletOrigin>>;
   /** Independent check that a transaction exists and when the chain says it happened. */
   confirmTx(signature: string, purpose: string): Promise<Sourced<TxConfirmation>>;
 }

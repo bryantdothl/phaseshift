@@ -1,0 +1,19 @@
+# Runs PHASESHIFT's autonomous scan every 30 minutes (Vercel Hobby crons are limited to once a day).
+# Set repository secrets PHASESHIFT_URL (e.g. https://phaseshift.vercel.app) and CRON_SECRET.
+name: autonomous-scan
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger scan
+        env:
+          URL: ${{ secrets.PHASESHIFT_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then echo "secrets not set; skipping"; exit 0; fi
+          curl -sS --fail-with-body -m 90 -H "Authorization: Bearer $SECRET" "$URL/api/cron/scan"

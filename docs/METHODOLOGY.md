@@ -34,17 +34,32 @@ From `liquidity_events` in [onset − 30 min, window end]:
 removed fraction = Σ remove volume_in_usd / (current reserve + removed − added).
 This is an approximation: it ignores price-driven changes to the reserve's USD value. A separate inferred observation records whether any removal's block time is strictly before the anomalous candle opened.
 
-## 5. Hypotheses (`src/engine/hypotheses.ts`, version `hypotheses-v1`)
+## 4b. Forensic measures (`src/engine/forensics.ts`)
+
+| Measure | Definition | Caveat |
+|---|---|---|
+| Same-block share | Σ directional volume in blocks with ≥ 2 distinct wallets on the same side / directional volume | busy slots mix unrelated traders; never used alone |
+| Funding ancestry | oldest signature (≤ 1000) → that tx's account with the largest lamport decrease while the wallet's balance rose | one hop only; exchange-funded wallets share a funder legitimately |
+| Fresh wallets | first seen ≤ 7 days before the anomalous candle | – |
+| Round-trip share | Σ 2·min(bought, sold) per wallet / window volume | market makers also round-trip |
+| Burstiness | B = (σ − μ)/(σ + μ) of inter-arrival seconds (Goh & Barabási) | small samples are noisy |
+| Follow-on share | directional volume after the first ≥ p90 trade from wallets not seen before it | – |
+| CP counterfactual | price ratio (H/(H+V))² for net sell V into quote reserve H = reserve/2; amplification = ln(ratio after LP change) / ln(ratio with LP kept) | fee-less; constant-product pools only (PumpSwap) |
+
+## 5. Hypotheses (`src/engine/hypotheses.ts`, version `hypotheses-v2`)
 
 Each check returns supports / contradicts / missing and lists the observation ids it used.
 Status: no evaluable check → INSUFFICIENT DATA; supports only → SUPPORTED; contradicts only → CONTRADICTED; both → INCONCLUSIVE.
 
 | Explanation | Supports when | Contradicts when |
 |---|---|---|
-| Liquidity withdrawal | ≥ 20% of est. pre-event liquidity removed; a removal strictly precedes the move | < 2% removed; no removal precedes the move |
+| Liquidity withdrawal | ≥ 20% of est. pre-event liquidity removed; a removal strictly precedes the move; CP amplification ≥ 1.5× | < 2% removed; no removal precedes the move; amplification < 1.1× |
 | Concentrated wallet flow | top-3 ≥ 50% and HHI ≥ 0.25 of directional volume (≥ 10 trades) | top-3 < 25%; or ≥ 30 directional wallets with top-3 < 50% |
 | Market-wide move | SOL benchmark moved ≥ 3% the same way | SOL moved < 1% |
 | Single-venue dislocation | second pool moved < ⅓ of the primary move | second pool moved ≥ ⅔ of it |
+| Coordinated actors | ≥ 30% of directional volume in shared blocks; ≥ 2 top wallets with the same first funder; ≥ 50% of traced top wallets created within 7 days | < 5% in shared blocks; ≥ 2 wallets traced and no shared funder |
+| Insider or early-holder exit | developer wallet sold or removed liquidity in the window; ≥ 30% of directional volume from lifetime top-profit traders | developer inactive in the window; top-profit traders < 5% |
+| Inflated activity | round trips ≥ 30% of window volume | round trips < 5% |
 | Broad participation | ≥ 50 directional wallets, top-3 < 25%, entropy ≥ 0.7; holder change ≥ 1% in the consistent direction | top-3 ≥ 50%; holder change ≥ 1% in the opposite direction |
 
 Values between thresholds return "missing" rather than forcing a verdict. No probabilities or confidence scores are produced.
