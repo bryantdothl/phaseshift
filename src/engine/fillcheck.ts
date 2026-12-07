@@ -81,6 +81,9 @@ export function fillCheck(input: FillInput, market: MarketPrice, nowSec: number)
   if (excess * 100 >= threshold / 2) {
     return { ...out, verdict: "FLAG", reason: `Quote is ${pct(adverse)}% worse than market; ${expTxt}; excess ${pct(excess)}% ≥ ${threshold / 2}%` };
   }
+  if (adverse < 0) {
+    return { ...out, verdict: "PASS", reason: `Quote is ${pct(-adverse)}% better than market for this side, so it costs nothing extra; a quote far better than market usually means a stale or mistaken price` };
+  }
   return { ...out, verdict: "PASS", reason: `Quote is within ${threshold / 2}% of what the market and pool depth explain (${expTxt})` };
 }
 

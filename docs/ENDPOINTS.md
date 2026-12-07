@@ -22,7 +22,7 @@ Deployment check, 2026-12-07, https://phaseshift-2wnj.onrender.com (run from a b
 | `/onchain/networks/solana/pools/{p}/liquidity_events` | Analyst+ | per_page=50, cursor | cursor; no time filter; PumpSwap + Meteora DAMM v2 only; from May 2026 | not stated | INVESTIGATE | OK 200, 156 ms (PumpSwap pool) |
 | `/onchain/networks/solana/tokens/{t}/holders_chart` | Analyst+ (beta) | days=7 | n/a | 60 s | INVESTIGATE | OK 200, 340 ms, 231 points |
 | `/onchain/networks/solana/tokens/{t}/info` | not stated | n/a | n/a | not stated | INVESTIGATE | OK 200, 193 ms |
-| `/onchain/simple/networks/solana/token_price/{t}` | all (batches > 1 address need Analyst+) | include_total_reserve_in_usd, include_24hr_vol, include_inactive_source | n/a | cacheless on paid plans | Fill Check | pending |
+| `/onchain/simple/networks/solana/token_price/{t}` | all (batches > 1 address need Analyst+) | include_total_reserve_in_usd, include_24hr_vol, include_inactive_source | n/a | cacheless on paid plans | Fill Check | OK 200 via `/api/fill-check` on the live deployment, 2026-12-07 15:29 UTC |
 | `/onchain/networks/solana/tokens/{t}/top_traders` | Analyst+ (beta) | traders=50, sort=total_sell_usd_desc, include_address_label=true | n/a | not stated | INVESTIGATE (insider test) | OK 200, 1098 ms, 50 traders |
 
 Solana JSON-RPC (any provider via `SOLANA_RPC_URL`):

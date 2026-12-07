@@ -60,3 +60,11 @@ describe("inputs and parsing", () => {
     expect(parseTokenPrice({}, "x")).toBeNull();
   });
 });
+
+describe("fill check wording", () => {
+  it("says a better-than-market quote is better, not 'within' the allowance", () => {
+    const r = fillCheck({ side: "buy", quotePriceUsd: 0.5, sizeUsd: 100 }, market(1), NOW);
+    expect(r.verdict).toBe("PASS");
+    expect(r.reason).toMatch(/better than market/);
+  });
+});
