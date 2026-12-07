@@ -43,7 +43,7 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
   const ok = <T,>(endpoint: string, data: T): Sourced<T> => ({ call: mk(endpoint), data });
   const market: MarketDataSource = {
     tokenInfo: async () => ok("/info", { address: TOKEN, name: "Test", symbol: "TST", gtScore: 40, mintAuthority: "no", freezeAuthority: "no", holderCount: 900, holderDistribution: null, holdersUpdatedAt: null, developerAddress: "lpwallet", developerHoldingPct: 3, launchpadCompleted: true, launchpadCompletedAt: new Date((Math.floor(CRASH / 300) * 300 - 90 * 60) * 1000).toISOString(), migratedPool: POOL }),
-    tokenPools: async (t) => t === WSOL ? ok("/sol-pools", [{ ...pool(SOLPOOL, "SOL / USDC", 9e7), baseTokenAddress: WSOL }]) : t === TOKEN ? ok("/pools", [pool(POOL, "TST / SOL", 40_000), pool(POOL2, "TST / USDC", 8_000)]) : ok("/pools", []),
+    tokenPools: async (t) => t === WSOL ? ok("/sol-pools", [{ ...pool(SOLPOOL, "SOL / USDC", 9e7), baseTokenAddress: WSOL, quoteTokenAddress: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", volumeUsd: { h24: 5e7 } }]) : t === TOKEN ? ok("/pools", [pool(POOL, "TST / SOL", 40_000), { ...pool(POOL2, "TST / USDC", 8_000), volumeUsd: { h24: 12_000 } }]) : ok("/pools", []),
     pool: async () => ({ call: mk("/pool", false, 404), data: null }),
     poolOhlcv: async (p) => ok(`/ohlcv/${p}`, p === POOL ? candles(400, end, crash, 0.45) : p === POOL2 ? candles(300, end, crash, 0.5) : candles(300, end, null, 1)),
     poolTradesRange: async (_p, from, to) => ok("/trades", [
@@ -157,5 +157,29 @@ describe("investigate()", () => {
     const r = await investigate({ address: TOKEN }, { market: limited, chain, store: new EvidenceStore(), now: () => NOW });
     expect(r.stopReason).toBe("call_budget_exhausted");
     expect(r.limitations.some((l) => /Stopped early/.test(l))).toBe(true);
+  });
+});
+
+describe("investigate() venue and benchmark selection", () => {
+  it("skips a second pool with no recent volume and a SOL pool that is not priced in a stablecoin", async () => {
+    const { market, chain } = makeFake();
+    const base = market.tokenPools;
+    const asked: string[] = [];
+    const ohlcv = market.poolOhlcv;
+    market.tokenPools = async (t, purpose) => {
+      const r = await base(t, purpose);
+      if (t === WSOL && r.data) r.data = [{ ...r.data[0]!, address: "DeadSo1Poo1", quoteTokenAddress: WSOL, reserveUsd: 5e8, volumeUsd: {} }, ...r.data];
+      if (t === TOKEN && r.data) r.data = r.data.map((p) => (p.address === POOL2 ? { ...p, volumeUsd: {} } : p));
+      return r;
+    };
+    market.poolOhlcv = async (p, ...rest) => {
+      asked.push(p);
+      return ohlcv(p, ...rest);
+    };
+    const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(asked).not.toContain("DeadSo1Poo1");
+    expect(asked).not.toContain(POOL2);
+    expect(r.observations.some((o) => o.kind === "benchmark_move")).toBe(true);
+    expect(r.stages.find((s) => s.stage === "INVESTIGATE")?.notes.join(" ")).toMatch(/recent trading/);
   });
 });

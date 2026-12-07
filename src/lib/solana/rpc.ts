@@ -109,6 +109,16 @@ export class SolanaRpcSource implements ChainSource {
   ) {}
 
   private async rpc(method: string, params: unknown[], display: string, purpose: string) {
+    const first = await this.rpcOnce(method, params, display, purpose);
+    // Public RPC nodes answer rate limits inside a 200 response; retry those once after a short pause.
+    if (!first.call.ok && first.rateLimited) {
+      await new Promise((res) => setTimeout(res, 1200));
+      return this.rpcOnce(method, params, display, `${purpose} (retry after rate limit)`);
+    }
+    return first;
+  }
+
+  private async rpcOnce(method: string, params: unknown[], display: string, purpose: string) {
     const r = await fetchJson({
       provider: "solana-rpc",
       url: this.url,
@@ -120,12 +130,17 @@ export class SolanaRpcSource implements ChainSource {
       newId: this.newId,
       timeoutMs: 8000,
     });
-    if (r.call.ok && (r.json as { error?: unknown })?.error) {
+    let rateLimited = r.call.httpStatus === 429;
+    const err = (r.json as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+    if (r.call.ok && err) {
+      const code = typeof err.code === "number" ? err.code : null;
+      const message = typeof err.message === "string" ? err.message.slice(0, 140) : "";
+      rateLimited = code === 429 || code === -32429 || /rate|too many/i.test(message);
       r.call.ok = false;
-      r.call.error = "rpc error";
+      r.call.error = `rpc error${code !== null ? ` ${code}` : ""}${message ? `: ${message}` : ""}`;
     }
     this.onCall(r.call);
-    return r;
+    return Object.assign(r, { rateLimited });
   }
 
   async mintAccount(mint: string, purpose: string): Promise<Sourced<MintAccount>> {

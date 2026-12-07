@@ -583,15 +583,27 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     }
 
     // 3. Cross-venue: did other pools of the token move too?
-    const secondary = pools
-      .filter((p) => p.address !== primary!.address && (p.reserveUsd ?? 0) >= 5_000)
-      .sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
-    if (secondary) {
-      const so = await market.poolOhlcv(secondary.address, "minute", 5, 300, `Compare the same window on ${secondary.name} (${secondary.dexId ?? "other DEX"})`, wEnd);
-      track(so);
-      const sr = so.data ? cumulativeReturn(so.data, wStart, wEnd) : null;
+    // Candidates need liquidity and recent trading: a graduated launchpad curve keeps a reserve figure but no candles.
+    const venueCandidates = pools
+      .filter((p) => p.address !== primary!.address && (p.reserveUsd ?? 0) >= 5_000 && (p.volumeUsd.h24 ?? 0) > 0)
+      .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
+      .slice(0, 2);
+    let secondary: (typeof pools)[number] | undefined;
+    let so: Awaited<ReturnType<typeof market.poolOhlcv>> | undefined;
+    let sr: number | null = null;
+    for (const cand of venueCandidates) {
+      const r = await market.poolOhlcv(cand.address, "minute", 5, 300, `Compare the same window on ${cand.name} (${cand.dexId ?? "other DEX"})`, wEnd);
+      track(r);
+      const ret = r.data ? cumulativeReturn(r.data, wStart, wEnd) : null;
+      secondary = cand;
+      so = r;
+      sr = ret;
+      if (ret !== null) break;
+      gap(cand.address, `No candles covering the window on ${cand.name}`, r.call.error ?? `${r.data?.length ?? 0} candles returned, none bracketing the window`, r.call.id);
+    }
+    if (secondary && so) {
       if (sr === null) {
-        gap(secondary.address, "Second pool lacks coverage for the window", so.call.error ?? "no candles", so.call.id);
+        note("No other pool of the token has candles covering the window; cross-venue check skipped");
       } else {
         store.addEntity({ id: secondary.address, type: "pool", label: secondary.name });
         const o = store.addObservation({
@@ -611,19 +623,29 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         findings.secondaryReturn = measured(o);
       }
     } else {
-      note("No second pool with ≥ $5,000 liquidity; cross-venue check skipped");
+      note("No second pool with ≥ $5,000 liquidity and recent trading; cross-venue check skipped");
     }
 
     // 4. Benchmark: was this the whole market?
     if (token !== WSOL) {
       const sp = await market.tokenPools(WSOL, "Find the deepest SOL pool as a market benchmark");
       track(sp);
-      const bench = sp.data?.sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0];
-      if (bench) {
-        const bo = await market.poolOhlcv(bench.address, "minute", 5, 300, "SOL benchmark over the same window", wEnd);
+      // SOL priced against a USD stablecoin, most traded first. Reserve alone can point at a pool that barely trades.
+      const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+      const benchCandidates = (sp.data ?? [])
+        .filter((p) => STABLES.has(p.baseTokenAddress ?? "") || STABLES.has(p.quoteTokenAddress ?? ""))
+        .sort((a, b) => (b.volumeUsd.h24 ?? 0) - (a.volumeUsd.h24 ?? 0))
+        .slice(0, 2);
+      if (!benchCandidates.length) note("No SOL / USD stablecoin pool found; market benchmark skipped");
+      for (const bench of benchCandidates) {
+        const bo = await market.poolOhlcv(bench.address, "minute", 5, 300, `SOL benchmark over the same window (${bench.name})`, wEnd);
         track(bo);
         const br = bo.data ? cumulativeReturn(bo.data, wStart, wEnd) : null;
-        if (br !== null) {
+        if (br === null) {
+          gap(bench.address, `Benchmark candles do not cover the window on ${bench.name}`, bo.call.error ?? `${bo.data?.length ?? 0} candles returned, none bracketing the window`, bo.call.id);
+          continue;
+        }
+        {
           const o = store.addObservation({
             kind: "benchmark_move",
             basis: "computed",
@@ -637,7 +659,8 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
             method: "ln(close end / close start) on the benchmark pool's 5m candles",
           });
           findings.benchmarkReturn = measured(o);
-        } else gap(bench.address, "Benchmark candles unavailable", bo.call.error ?? "no data", bo.call.id);
+        }
+        break;
       }
     }
 
@@ -890,12 +913,16 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         .sort((a, b) => Number(b.value) - Number(a.value))
         .slice(0, 2);
       let agreeCount = 0;
+      let checked = 0;
+      const lookupErrors: string[] = [];
       for (const k of key) {
         const sig = String(k.details?.txHash ?? "");
         if (!sig) continue;
         const cf = await chain.confirmTx(sig, `Confirm ${k.label} on-chain and compare timestamps`);
         track(cf);
+        if (!cf.data || cf.data.blockTime === null) lookupErrors.push(cf.call.error ?? "no block time returned");
         if (cf.data && cf.data.blockTime !== null) {
+          checked++;
           const diff = Math.abs(cf.data.blockTime - k.time.start);
           if (diff <= 2) agreeCount++;
           const o = store.addObservation({
@@ -914,7 +941,17 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         }
       }
       if (key.length) {
-        quality.push({ check: "Block timestamps: CoinGecko vs Solana RPC", status: agreeCount === key.length ? "pass" : "warn", detail: `${agreeCount} of ${key.length} key transactions agree within 2s` });
+        const failed = lookupErrors.length;
+        const why = failed ? ` (${[...new Set(lookupErrors)].join("; ")})` : "";
+        quality.push(
+          checked === 0
+            ? { check: "Block timestamps: CoinGecko vs Solana RPC", status: "warn", detail: `Not checked: ${failed} of ${key.length} on-chain lookups failed${why}` }
+            : {
+                check: "Block timestamps: CoinGecko vs Solana RPC",
+                status: agreeCount === checked && failed === 0 ? "pass" : "warn",
+                detail: `${agreeCount} of ${checked} checked transactions agree within 2s${failed ? `; ${failed} lookup(s) failed${why}` : ""}`,
+              },
+        );
       }
     } else {
       limitations.push("Solana RPC not configured: on-chain confirmation of authorities and transactions was skipped.");
