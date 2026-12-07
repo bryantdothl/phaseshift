@@ -103,7 +103,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 66 unit, adapter and end-to-end tests, no network needed
+npm test                  # 69 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)
@@ -152,6 +152,10 @@ curl localhost:3000/api/verify
 ## Deploy
 
 Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Status against the brief
+
+[`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps every requirement to TESTED / IMPLEMENTED / PLANNED / BLOCKED with the file that proves it. Nothing is marked verified until it has run on live data.
 
 ## Architecture
 

@@ -1,11 +1,13 @@
+import { dataLabel, reportLabel } from "./labels";
 import type { InvestigationReport } from "./types";
 
 const t = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC";
 
 /** Human-readable report that keeps observations, calculations and interpretations separate. */
-export function reportToMarkdown(r: InvestigationReport, baseUrl?: string): string {
+export function reportToMarkdown(r: InvestigationReport, baseUrl?: string, opts: { archived?: boolean } = {}): string {
   const L: string[] = [];
   L.push(`# PHASESHIFT case ${r.id}`, "");
+  L.push(`- Data state: **${reportLabel(r, opts)}**${r.target.replayAt !== undefined ? ` (replay of ${t(r.target.replayAt)})` : ""}${opts.archived ? " — archived values as retrieved at the time below" : ""}`);
   L.push(`- Target: ${r.target.symbol ?? "unknown"} · token \`${r.target.token ?? "—"}\` · pool \`${r.target.pool ?? "—"}\`${r.target.dex ? ` (${r.target.dex})` : ""}`);
   if (r.window) L.push(`- Event window: ${t(r.window.start)} → ${t(r.window.end)}`);
   L.push(`- Investigated: ${r.startedAt} → ${r.finishedAt} · stopped: ${r.stopReason.replaceAll("_", " ")}`);
@@ -19,11 +21,11 @@ export function reportToMarkdown(r: InvestigationReport, baseUrl?: string): stri
   const sec = (title: string, basis: string) => {
     const rows = r.observations.filter((o) => o.basis === basis);
     if (!rows.length) return;
-    L.push("", `## ${title}`, "", "| Id | Observation | Value | Time | Source / method |", "|---|---|---|---|---|");
+    L.push("", `## ${title}`, "", "| Id | Data | Observation | Value | Event time | Source / method |", "|---|---|---|---|---|---|");
     for (const o of rows) {
       const time = o.time.start === o.time.end ? t(o.time.start) : `${t(o.time.start)} → ${t(o.time.end)}`;
       const src = basis === "observed" ? o.sourceCallIds.join(", ") : `${o.method ?? ""} (from ${[...o.derivedFrom, ...o.sourceCallIds].join(", ")})`;
-      L.push(`| ${o.id} | ${o.label.replaceAll("|", "/")} | ${String(o.value)} ${o.unit ?? ""} | ${time} | ${src.replaceAll("|", "/")} |`);
+      L.push(`| ${o.id} | ${dataLabel(o, r, opts).replace("_", " ")} | ${o.label.replaceAll("|", "/")} | ${String(o.value)} ${o.unit ?? ""} | ${time} | ${src.replaceAll("|", "/")} |`);
     }
   };
   sec("Observations (read from sources)", "observed");

@@ -142,7 +142,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     if (addr && !BASE58.test(addr)) throw new StopInvestigation("invalid_input", "Input is not a valid Solana address");
     if (replay && !addr) throw new StopInvestigation("invalid_input", "Replay needs a token or pool address");
     if (replay && (input.at! > realNow || input.at! < realNow - 365 * 86400)) throw new StopInvestigation("invalid_input", "Replay time must be within the last 12 months");
-    if (replay) note(`Replay mode: investigating up to ${iso(refNow)}`);
+    if (replay) {
+      target.replayAt = Math.floor(input.at!);
+      note(`Replay mode: investigating up to ${iso(refNow)}`);
+    }
     if (!addr) {
       const d = await market.discoverPools("Find Solana pools with unusual short-term activity to investigate");
       track(d);

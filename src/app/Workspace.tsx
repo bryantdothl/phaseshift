@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
+import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
 
 const STAGES: StageName[] = ["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"];
 const STATUS_LABEL: Record<HypothesisResult["status"], string> = {
@@ -163,7 +164,7 @@ export default function Workspace({ initial }: { initial?: InvestigationReport }
           <p>{phase.message}</p>
         </div>
       )}
-      {report && <Report report={report} selected={selected} onSelect={setSelected} />}
+      {report && <Report report={report} selected={selected} onSelect={setSelected} archived={!!initial && report === initial} />}
 
       <footer className="attr">
         <span>
@@ -215,7 +216,15 @@ function Intro() {
   );
 }
 
-function Report({ report, selected, onSelect }: { report: InvestigationReport; selected: string | null; onSelect: (id: string | null) => void }) {
+function LabelBadge({ l }: { l: DataLabel }) {
+  return (
+    <span className="dlabel" data-l={l}>
+      {l.replace("_", " ")}
+    </span>
+  );
+}
+
+function Report({ report, selected, onSelect, archived }: { report: InvestigationReport; selected: string | null; onSelect: (id: string | null) => void; archived: boolean }) {
   const obs = useMemo(() => new Map(report.observations.map((o) => [o.id, o])), [report]);
   const calls = useMemo(() => new Map(report.calls.map((c) => [c.id, c])), [report]);
   const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
@@ -225,8 +234,15 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
     <>
       <section className="panel case" style={{ marginTop: 16 }}>
         <div>
-          <div className="dim mono" style={{ fontSize: 11, letterSpacing: "0.12em" }}>
-            CASE {report.id}
+          <div className="dim mono" style={{ fontSize: 11, letterSpacing: "0.12em", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            CASE {report.id} <LabelBadge l={reportLabel(report, { archived })} />
+            <span style={{ letterSpacing: 0 }}>
+              {archived
+                ? `archived case · values as retrieved ${report.finishedAt.replace("T", " ").slice(0, 16)} UTC`
+                : report.target.replayAt !== undefined
+                  ? `replay of ${fmtDate(report.target.replayAt)} · retrieved ${report.finishedAt.replace("T", " ").slice(0, 16)} UTC`
+                  : `retrieved ${report.finishedAt.replace("T", " ").slice(0, 16)} UTC`}
+            </span>
           </div>
           <h1>{report.target.symbol ?? "Unknown token"}</h1>
           <div className="addr">token {report.target.token ?? "—"}</div>
@@ -290,10 +306,10 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
         </div>
         <div className="col">
           <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} robustness={report.robustness} />
-          <Inspector id={selected} obs={obs} calls={calls} />
+          <Inspector id={selected} obs={obs} calls={calls} report={report} archived={archived} />
           <Related report={report} />
           <CallLog calls={report.calls} />
-          <Export report={report} />
+          <Export report={report} archived={archived} />
         </div>
       </div>
     </>
@@ -532,7 +548,7 @@ function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResul
   );
 }
 
-function Inspector({ id, obs, calls }: { id: string | null; obs: Map<string, Observation>; calls: Map<string, SourceCall> }) {
+function Inspector({ id, obs, calls, report, archived }: { id: string | null; obs: Map<string, Observation>; calls: Map<string, SourceCall>; report: InvestigationReport; archived: boolean }) {
   const o = id ? obs.get(id) : undefined;
   const c = id && !o ? calls.get(id) : undefined;
   return (
@@ -546,17 +562,28 @@ function Inspector({ id, obs, calls }: { id: string | null; obs: Map<string, Obs
         {o && (
           <>
             <h3>{o.label}</h3>
-            <span className="basis" data-b={o.basis}>
-              {o.basis.toUpperCase()}
+            <span style={{ display: "inline-flex", gap: 6 }}>
+              <span className="basis" data-b={o.basis}>
+                {o.basis.toUpperCase()}
+              </span>
+              <LabelBadge l={dataLabel(o, report, { archived })} />
             </span>
             <dl className="kv">
               <dt>value</dt>
               <dd>{fmtValue(o)}</dd>
-              <dt>time</dt>
+              <dt>event time</dt>
               <dd>
                 {fmtDate(o.time.start)}
-                {o.time.end !== o.time.start ? ` → ${fmtTime(o.time.end)}` : ""} ({o.time.origin.replace("_", " ")})
+                {o.time.end !== o.time.start ? ` → ${fmtTime(o.time.end)}` : ""} ({o.time.origin.replace("_", " ")}
+                {o.time.granularitySec ? `, ${o.time.granularitySec + 1}s resolution` : ""})
               </dd>
+              <dt>retrieved</dt>
+              <dd>{(() => {
+                const t = retrievalTime(o, report);
+                return t ? fmtDate(t) : "derived in this run";
+              })()}</dd>
+              <dt>processed</dt>
+              <dd>{report.finishedAt.replace("T", " ").slice(0, 19)} UTC</dd>
               <dt>subject</dt>
               <dd>{o.subject}</dd>
               {o.method && (
@@ -673,9 +700,9 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
   );
 }
 
-function Export({ report }: { report: InvestigationReport }) {
+function Export({ report, archived }: { report: InvestigationReport; archived: boolean }) {
   function download(kind: "json" | "md") {
-    const body = kind === "json" ? JSON.stringify(report, null, 2) : reportToMarkdown(report, window.location.origin);
+    const body = kind === "json" ? JSON.stringify(report, null, 2) : reportToMarkdown(report, window.location.origin, { archived });
     const blob = new Blob([body], { type: kind === "json" ? "application/json" : "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

@@ -182,7 +182,7 @@ export type StopReason =
 export interface InvestigationReport {
   id: string;
   version: 1;
-  target: { input: string; token?: string; pool?: string; symbol?: string; dex?: string };
+  target: { input: string; token?: string; pool?: string; symbol?: string; dex?: string; replayAt?: number };
   window: { start: number; end: number } | null;
   startedAt: string;
   finishedAt: string;

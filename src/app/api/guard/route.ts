@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runInvestigation, NotConfigured } from "@/lib/server/run";
 import { clientKey, limited } from "@/lib/server/ratelimit";
+import { reportLabel } from "@/engine/labels";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
     const r = await runInvestigation({ address });
     const base = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? new URL(req.url).origin;
     return NextResponse.json(
-      { caseId: r.id, caseUrl: `${base}/case/${r.id}`, target: r.target, ...r.guard, attribution: r.attribution },
+      { caseId: r.id, caseUrl: `${base}/case/${r.id}`, dataState: reportLabel(r), retrievedAt: r.finishedAt, target: r.target, ...r.guard, attribution: r.attribution },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (e) {

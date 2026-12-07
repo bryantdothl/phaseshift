@@ -41,6 +41,8 @@ describe("markdown export", () => {
     } as unknown as InvestigationReport;
     const md = reportToMarkdown(r, "https://x.app");
     expect(md).toContain("## Observations (read from sources)");
+    expect(md).toContain("- Data state: **LIVE**");
+    expect(reportToMarkdown(r, "https://x.app", { archived: true })).toContain("| O1 | CACHED |");
     expect(md).toContain("## Calculations");
     expect(md).toContain("| C1 | coingecko | 200 |");
     expect(md).toContain("https://x.app/case/PS-TEST");

@@ -1,5 +1,6 @@
 import "server-only";
 import type { InvestigationReport } from "@/engine/types";
+import { reportLabel } from "@/engine/labels";
 import { NotConfigured, runInvestigation } from "./run";
 import { getCase, listCases } from "./store";
 import { limited } from "./ratelimit";
@@ -51,9 +52,11 @@ const TOOLS = [
   },
 ];
 
-function compact(r: InvestigationReport) {
+function compact(r: InvestigationReport, archived = false) {
   return {
     id: r.id,
+    dataState: reportLabel(r, { archived }),
+    retrievedAt: r.finishedAt,
     target: r.target,
     window: r.window,
     stopReason: r.stopReason,
@@ -112,11 +115,11 @@ export async function handleMcp(msg: Rpc, caller = "local"): Promise<object | nu
           if (typeof args.address !== "string" || !args.address.trim()) return ok(msg.id, toolText({ error: "address is required" }, true));
           if (limited(`mcp:${caller}`)) return ok(msg.id, toolText({ error: "Rate limited: at most 4 investigations per minute" }, true));
           const r = await runInvestigation({ address: args.address.trim() }, { origin: "mcp" });
-          return ok(msg.id, toolText({ caseId: r.id, target: r.target, ...r.guard, attribution: r.attribution }));
+          return ok(msg.id, toolText({ caseId: r.id, dataState: reportLabel(r), retrievedAt: r.finishedAt, target: r.target, ...r.guard, attribution: r.attribution }));
         }
         if (name === "phaseshift_get_case") {
           const c = await getCase(String(args.id ?? ""));
-          return ok(msg.id, c ? toolText(compact(c.report)) : toolText({ error: "case not found" }, true));
+          return ok(msg.id, c ? toolText(compact(c.report, true)) : toolText({ error: "case not found" }, true));
         }
         if (name === "phaseshift_list_cases") return ok(msg.id, toolText({ cases: await listCases(20) }));
         return err(msg.id, -32602, `Unknown tool: ${name}`);

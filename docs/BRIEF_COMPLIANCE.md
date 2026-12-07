@@ -1,0 +1,125 @@
+# Brief compliance matrix
+
+Maps every requirement of the PHASESHIFT execution brief to its state and the evidence in this repository. States: **TESTED** (implemented, covered by automated tests on synthetic inputs), **IMPLEMENTED** (code exists, no dedicated test), **VERIFIED** (confirmed on live CoinGecko/Solana data), **PLANNED**, **BLOCKED**, **DECIDED** (scope change approved by the owner).
+
+**Nothing is VERIFIED yet.** Live verification needs the deployment and API key (see `docs/DEPLOY.md`, `npm run smoke`, `npm run validate`, `npm run cases`). Updated 2026-12-07.
+
+## Official requirements (brief part 2, 23)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Track: AI Agents with CoinGecko Data | DECIDED | README header |
+| CoinGecko API as core dependency | TESTED | `src/lib/coingecko/client.ts`, 9 endpoints, `docs/ENDPOINTS.md` |
+| Meaningful Solana integration | TESTED | `src/lib/solana/rpc.ts` (getAccountInfo, getTransaction, getSignaturesForAddress) |
+| Public GitHub repo, MIT | VERIFIED | github.com/bryantdothl/phaseshift |
+| README with setup, `.env.example` without keys, CoinGecko + Solana sections | IMPLEMENTED | `README.md`, `.env.example` |
+| Attribution wherever data is shown | TESTED | "Data provided by CoinGecko" linked to coingecko.com: footer, feed, share card, Markdown, API/MCP; `npm run smoke` checks the page |
+| No committed keys | TESTED | CI secret scan over tree and full history |
+| Live app link | BLOCKED | owner deploy (`docs/DEPLOY.md`) |
+| Demo video ≤ 3 min | PLANNED | `docs/SUBMISSION.md` script |
+| 2–4 screenshots | PLANNED | from real runs after deploy |
+| Built from 1 Dec, no reskin | IMPLEMENTED | fresh repo, all commits from 7 Dec; `docs/ORIGINALITY.md` |
+| Regional eligibility, team handles | BLOCKED | owner to confirm |
+
+## Product identity and originality (parts 3, 13)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Four engines in one process | TESTED | `src/engine/agent.ts` |
+| Competitor matrix, gap analysis, differentiation with evidence | IMPLEMENTED | `docs/ORIGINALITY.md` (public README text only) |
+| Own terminology, layout, visual system | IMPLEMENTED | `src/app/globals.css`, `Workspace.tsx` |
+
+## Engine A — temporal reconstruction (part 4)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Distinguish event time, source timestamp, retrieval time, processing time | TESTED | `TimeBound` (start/end/granularity/origin), `SourceCall.retrievedAt`, report `finishedAt`; all shown in the Provenance panel |
+| Preserve source granularity; no false ordering from candles | TESTED | `src/engine/timeline.ts`, `tests/timeline.test.ts` |
+| Missing observations, gaps, duplicates | TESTED | candle continuity check, `data_gap` observations, dedup in evidence store |
+| No causation from precedence | IMPLEMENTED | limitations text; precedence is an edge only |
+
+## Engine B — evidence relationships (part 4)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Entities: tokens, pools, wallets, transactions, observations, hypotheses, sources | TESTED | `src/engine/types.ts` |
+| Every edge has a traceable basis | TESTED | `src/engine/evidence.ts`, `tests/evidence.test.ts` |
+| Observed vs computed vs inferred | TESTED | `Observation.basis`, store invariants |
+| Judges can inspect nodes and sources | IMPLEMENTED | Evidence graph + Provenance panel |
+
+## Engine C — hypotheses and falsification (part 4)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Several materially distinct explanations | TESTED | 8 explanations, `src/engine/hypotheses.ts` |
+| Support, contradiction, missing evidence, what would change it | TESTED | `HypothesisCheck.wouldChangeIf` |
+| Statuses SUPPORTED / CONTRADICTED / INCONCLUSIVE / INSUFFICIENT DATA | TESTED | `tests/hypotheses.test.ts` |
+| No invented probabilities | TESTED | rule-based; threshold sensitivity instead of confidence scores (`tests/robustness.test.ts`) |
+
+## Engine D — autonomous investigation (parts 4, 5, 16)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| 11 stages with defined input/output/errors | TESTED | `docs/ARCHITECTURE.md`, `tests/agent.test.ts` (stage order) |
+| Evidence-driven next calls, no call-everything | IMPLEMENTED | planner rules in `docs/ARCHITECTURE.md` |
+| Safe stops: budget, time, source unavailable, insufficient data | TESTED | `Budget`, `tests/agent.test.ts`, `tests/client.test.ts` |
+| Retries, timeouts, rate limits, response validation | TESTED | `src/lib/http.ts`, `tests/client.test.ts` |
+| Prompt injection | IMPLEMENTED | no LLM in the loop; metadata rendered as text |
+| REMEMBER stage | TESTED | case memory `src/engine/memory.ts`, `tests/memory.test.ts` |
+
+## Data access and security (parts 6, 7, 18)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Key server-side only, never logged | TESTED | `tests/client.test.ts` (key absent from URLs, provenance) |
+| Access verification procedure | IMPLEMENTED | `GET /api/verify`; results go into `docs/ENDPOINTS.md` |
+| Endpoint matrix | IMPLEMENTED | `docs/ENDPOINTS.md` (live column pending) |
+| Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
+| No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
+
+## Quantitative methods and validation (part 9)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Each method: formula, inputs, baseline, thresholds, limits, tests | TESTED | `docs/METHODOLOGY.md`, `tests/quant.test.ts`, `tests/forensics.test.ts` |
+| Per-asset baselines, no universal raw thresholds | TESTED | robust z on each pool's own trailing window |
+| Historical validation, false-positive behaviour | PLANNED | `npm run validate` → `docs/VALIDATION.md` (needs key) |
+
+## UX, labels and visual quality (parts 14, 15)
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Investigation-centred workspace | IMPLEMENTED | `src/app/Workspace.tsx` |
+| Data labels LIVE / CACHED / HISTORICAL / SIMULATED / UNAVAILABLE / INSUFFICIENT DATA | TESTED | `src/engine/labels.ts`, `tests/labels.test.ts`; shown in case header, Provenance, Markdown, API/MCP (`dataState`). SIMULATED never appears in the product: synthetic data exists only in tests |
+| Report contents (id, target, times, sources, chronology, quant, relationships, hypotheses, missing info, quality, limitations, reproducibility) | TESTED | `src/engine/markdown.ts`, `tests/memory.test.ts` |
+| Motion reflects real state only | IMPLEMENTED | stage rail driven by streamed server events |
+| Reduced motion | IMPLEMENTED | `prefers-reduced-motion` in `globals.css` |
+| Responsive desktop + mobile | IMPLEMENTED | checked at 1440 px and 390 px with a synthetic report |
+| Contrast | TESTED | WCAG contrast ratios below |
+
+### Visual quality checklist (2026-12-07)
+
+| Check | Result |
+|---|---|
+| Body text contrast (ink on panel) | 14.5 : 1 |
+| Secondary text (ink-2 on panel) | 8.5 : 1 |
+| Tertiary text (ink-3 on darkest panel) | 4.84 : 1, raised from 3.99 to pass WCAG AA |
+| Status colours on panels | support 8.4, contradict 5.4, inconclusive 8.0, signal 9.2 : 1 |
+| Console errors on report render, desktop and mobile | 0 |
+| Keyboard focus visible | `:focus-visible` outline on inputs, buttons, chips |
+
+## Scope changes approved by the owner
+
+| Brief item | Decision |
+|---|---|
+| 28 separate documents | consolidated into README + 7 documents in `docs/` (plus generated VALIDATION.md and CASES.md) |
+| Quantum research, singularity, market criticality (P2) | deferred; not started, so no claims are made |
+| HMM, GMM, topological data analysis | not implemented: no testable benefit identified for 5-minute long-tail data |
+| `/onchain/wallets/{address}/pnl` | not used; lifetime `top_traders` covers the insider test with one call |
+
+## Open items
+
+1. Deploy, `npm run smoke` all PASS, live `/api/verify` into `docs/ENDPOINTS.md`.
+2. `npm run validate` and `npm run cases` with the key; commit outputs.
+3. Real screenshots, demo video, X posts, form answers reviewed by the owner.
+4. The original V4 specification was never provided to this workspace; this matrix follows the execution brief.

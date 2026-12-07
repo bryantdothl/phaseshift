@@ -124,6 +124,7 @@ describe("investigate()", () => {
     expect(r.stages[0]!.notes.some((n) => /Replay mode/.test(n))).toBe(true);
     expect(r.hypotheses.find((h) => h.id === "H-LIQ")?.status).toBe("SUPPORTED");
     expect(r.quality.some((q) => q.check === "Coverage at replay time")).toBe(true);
+    expect(r.target.replayAt).toBe(at);
   });
 
   it("replay without an address is rejected", async () => {

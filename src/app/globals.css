@@ -8,13 +8,13 @@
   --line-strong: #3a3b37;
   --ink: #e8e6df;
   --ink-2: #b4b1a7;
-  --ink-3: #7d7a71;
+  --ink-3: #8c887e;
   --signal: #f2b33d;
   --signal-dim: #f2b33d33;
   --support: #7fc49a;
   --contra: #e0705c;
   --inconc: #c9a2e6;
-  --insuff: #7d7a71;
+  --insuff: #8c887e;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 6px;
@@ -245,3 +245,9 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 
 .badge.robust { border-color: var(--line-strong); color: var(--ink-3); }
 .badge.robust[data-r="sensitive"] { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 50%, transparent); }
+
+.dlabel { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--line-strong); color: var(--ink-2); }
+.dlabel[data-l="LIVE"] { color: var(--support); border-color: color-mix(in srgb, var(--support) 50%, transparent); }
+.dlabel[data-l="HISTORICAL"] { color: var(--inconc); border-color: color-mix(in srgb, var(--inconc) 50%, transparent); }
+.dlabel[data-l="CACHED"] { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 50%, transparent); }
+.dlabel[data-l="UNAVAILABLE"] { color: var(--contra); border-color: color-mix(in srgb, var(--contra) 50%, transparent); }
