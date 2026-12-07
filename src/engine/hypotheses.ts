@@ -270,7 +270,7 @@ function marketWide(f: Findings, T: Thresholds): HypothesisResult {
 function venueLocal(f: Findings, T: Thresholds): HypothesisResult {
   const checks: HypothesisCheck[] = [];
   if (!f.secondaryReturn) {
-    checks.push({ id: "H-VEN-1", description: "Comparison with another pool of the same token", outcome: "missing", observationIds: [], wouldChangeIf: "A second pool with usable liquidity exists" });
+    checks.push({ id: "H-VEN-1", description: "Comparison with another pool of the same token", outcome: "missing", observationIds: [], wouldChangeIf: "Another pool of the token has trades and candles covering the window" });
   } else {
     const p = f.primaryReturn.value;
     const s = f.secondaryReturn.value;

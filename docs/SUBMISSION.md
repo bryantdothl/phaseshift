@@ -12,7 +12,7 @@ Rules from the form itself:
 ### 1. Link to Your Submission (required)
 https://phaseshift-2wnj.onrender.com
 
-Live since 2026-12-07 on Render (free plan). Before submitting: the data routes need `COINGECKO_API_KEY` set in Render, then `npm run smoke -- https://phaseshift-2wnj.onrender.com` must pass in full.
+Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 11 of 11 checks OK, and live case PS-MXDF0MI4SV0 is published in the repo. The first visit after 15 idle minutes can take about a minute while the free server wakes.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -37,13 +37,12 @@ CoinGecko's on-chain API is the evidence base. Every investigation starts with i
 Discovery: /onchain/pools/megafilter (Solana, sorted by 1h trending) finds pools with unusual moves when no address is given.
 Detection: /pools/{pool}/ohlcv/minute (5-minute candles) gives each pool its own baseline; anomalies are robust z-scores against that baseline, so a thin pool is judged against itself.
 Reconstruction: /pools/{pool}/trades/range returns the trades in the event window (up to 900) with block timestamps and wallets, used for wallet concentration, same-block selling and round trips. /pools/{pool}/liquidity_events shows whether liquidity providers left before the drop (PumpSwap and Meteora DAMM v2).
-Comparison: /tokens/{token}/pools for the token's other venues and a SOL benchmark pool.
+Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC benchmark pool.
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling).
 Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
 
-All calls are server-side with the Analyst key; attribution "Data provided by CoinGecko" is shown wherever data appears.
+All calls are server-side with the Analyst key; attribution "Data provided by CoinGecko" is shown wherever data appears. Verified live on 2026-12-07: /api/verify returned 11 of 11 checks OK, including every Analyst-only endpoint used.
 ```
-After deploy, append one line with the live result of `/api/verify`, e.g. "All N endpoints verified live on <date>."
 
 ### 7. How does your project use Solana? (required)
 ```
@@ -104,12 +103,12 @@ The demo token and time come from a real run in `docs/CASES.md`; the narration i
 - [x] Attribution "Data provided by CoinGecko" linked to coingecko.com in UI, feed, share cards, reports, API/MCP
 - [x] CI green: typecheck, tests, build, dependency audit, secret scan
 - [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
-- [ ] `COINGECKO_API_KEY` set in Render (owner pastes it in the Environment tab)
+- [x] `COINGECKO_API_KEY` set in Render (owner pasted it in the Environment tab, 2026-12-07)
 - [ ] `npm run smoke -- <url>` all PASS
-- [ ] `/api/verify` results recorded in docs/ENDPOINTS.md
+- [x] `/api/verify` results recorded in docs/ENDPOINTS.md (11 of 11 OK)
 - [ ] `npm run validate` → docs/VALIDATION.md committed
-- [ ] `npm run cases` → docs/CASES.md committed; demo case picked from it
-- [ ] 2–4 screenshots or GIFs from real runs in the README (required by the listing)
+- [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
+- [x] 4 screenshots from a real run in the README (required by the listing)
 - [ ] Demo video ≤ 3:00, plays signed out
 - [ ] Launch post on X tagging @coingecko_api and @superteam
 - [ ] Every form answer re-read against what the live app actually does

@@ -33,6 +33,7 @@ import type {
   DataQualityItem,
   InvestigationReport,
   Observation,
+  SourceCall,
   StageName,
   StageRecord,
   StopReason,
@@ -1030,8 +1031,15 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
   // ---------------- VALIDATE ----------------
   begin("VALIDATE");
   const calls = [...store.calls.values()];
-  const failed = calls.filter((c) => !c.ok);
-  quality.push({ check: "Source calls", status: failed.length === 0 ? "pass" : "warn", detail: `${calls.length - failed.length} of ${calls.length} calls succeeded` });
+  // A 404 on the token lookup only means the address is a pool; the pool lookup that follows decides. Not a data failure.
+  const probe = (c: SourceCall) => !c.ok && c.httpStatus === 404 && c.purpose.startsWith("Resolve input as a token");
+  const failed = calls.filter((c) => !c.ok && !probe(c));
+  const probes = calls.filter(probe).length;
+  quality.push({
+    check: "Source calls",
+    status: failed.length === 0 ? "pass" : "warn",
+    detail: `${calls.length - failed.length - probes} of ${calls.length - probes} data calls succeeded${probes ? "; the token lookup returned 404 because the input is a pool address" : ""}`,
+  });
   for (const o of store.observations.values()) {
     if (typeof o.value === "number" && !Number.isFinite(o.value)) {
       quality.push({ check: "Numeric integrity", status: "fail", detail: `${o.label} is not finite` });

@@ -24,6 +24,24 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** trac
 
 ---
 
+## What it looks like on live data
+
+These are screenshots of case [PS-MXDF0MI4SV0](docs/CASES.md), a +57% candle in a PumpSwap pool, investigated by the production deployment on 2026-12-07. The full report, with all 23 source calls, is committed at [`docs/cases/PS-MXDF0MI4SV0.json`](docs/cases/PS-MXDF0MI4SV0.json).
+
+![Home page opening on the latest case: Trade Guard CAUTION, what the data supports, what it rules out](docs/assets/home-latest-case.png)
+
+The eight explanations, each with the checks for and against it and whether the status holds when thresholds move ±25%:
+
+![Competing explanations for case PS-MXDF0MI4SV0](docs/assets/competing-explanations.png)
+
+Clicking an evidence chip, a timeline row or a graph node opens its provenance: the CoinGecko call that produced it, the event time, the retrieval time and the method:
+
+![Provenance of the round-trip volume figure](docs/assets/provenance.png)
+
+Source calls, observations and explanations as one graph:
+
+![Evidence graph for case PS-MXDF0MI4SV0](docs/assets/evidence-graph.png)
+
 ## The problem
 
 A chart tells you a token dropped 55% in five minutes. It does not tell you whether liquidity providers left first, whether three wallets did all the selling, whether SOL fell at the same time, or whether the move happened on only one venue. Traders and researchers piece that together by hand across explorers and dashboards, and usually stop at the first story that fits.

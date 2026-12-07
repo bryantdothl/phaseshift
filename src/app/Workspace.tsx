@@ -30,11 +30,12 @@ function fmtValue(o: Observation): string {
 type LiveStage = { stage: StageName; status: string };
 type Phase = { kind: "idle" } | { kind: "running"; startedAt: number } | { kind: "error"; message: string; status?: number } | { kind: "done"; report: InvestigationReport };
 
-export default function Workspace({ initial }: { initial?: InvestigationReport }) {
+export default function Workspace({ initial, featured }: { initial?: InvestigationReport; featured?: InvestigationReport }) {
   const [address, setAddress] = useState(initial?.target.input ?? "");
   const [phase, setPhase] = useState<Phase>(initial ? { kind: "done", report: initial } : { kind: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
   const [replayAt, setReplayAt] = useState("");
+  const [showReplay, setShowReplay] = useState(false);
   const [live, setLive] = useState<LiveStage[]>([]);
   const [lastCall, setLastCall] = useState<string>("");
   const [callCount, setCallCount] = useState(0);
@@ -45,7 +46,10 @@ export default function Workspace({ initial }: { initial?: InvestigationReport }
     const a = q.get("address");
     const at = Number(q.get("at"));
     if (a) setAddress(a);
-    if (Number.isFinite(at) && at > 0) setReplayAt(new Date(at * 1000).toISOString().slice(0, 16));
+    if (Number.isFinite(at) && at > 0) {
+      setReplayAt(new Date(at * 1000).toISOString().slice(0, 16));
+      setShowReplay(true);
+    }
   }, [initial]);
 
   async function run(addr: string | undefined) {
@@ -132,32 +136,82 @@ export default function Workspace({ initial }: { initial?: InvestigationReport }
           <button className="btn primary" type="submit" disabled={busy || !address.trim()}>
             Investigate
           </button>
-          <label htmlFor="at" className="when-label">
-            replay
-            <br />
-            UTC
-          </label>
-          <input
-            id="at"
-            type="datetime-local"
-            className="when"
-            value={replayAt}
-            onChange={(e) => setReplayAt(e.target.value)}
-            title="Optional replay: investigate the move nearest to this UTC time"
-          />
+          {showReplay ? (
+            <>
+              <label htmlFor="at" className="when-label">
+                past time
+                <br />
+                UTC
+              </label>
+              <input
+                id="at"
+                type="datetime-local"
+                className="when"
+                value={replayAt}
+                onChange={(e) => setReplayAt(e.target.value)}
+                title="Investigate the move nearest to this UTC time, using only data up to then"
+              />
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setShowReplay(false);
+                  setReplayAt("");
+                }}
+                title="Back to the latest data"
+              >
+                Latest
+              </button>
+            </>
+          ) : (
+            <button className="btn ghost" type="button" onClick={() => setShowReplay(true)} title="Investigate a past moment instead of the latest data">
+              Past time
+            </button>
+          )}
           <button className="btn" type="button" disabled={busy || !!replayAt} onClick={() => run(undefined)} title="Let the agent find an unusual Solana pool on its own">
             Discover
           </button>
         </form>
       </div>
 
-      <StageRail report={report} running={busy} live={live} />
+      <StageRail report={report ?? (phase.kind === "idle" ? featured ?? null : null)} running={busy} live={live} />
       <div className="status-line" aria-live="polite">
         {busy && (lastCall ? `call ${callCount} · ${lastCall}` : "Starting investigation on the server…")}
         {report && `${report.id} · ${report.calls.length} source calls · stopped: ${report.stopReason.replaceAll("_", " ")}`}
       </div>
 
       {phase.kind === "idle" && <Intro />}
+      {phase.kind === "idle" && featured && (
+        <>
+          <div className="featured" role="note">
+            <span className="mono">LATEST CASE · {featured.id}</span>
+            <span>
+              {featured.target.symbol ?? "Unknown token"}
+              {featured.target.dex ? ` on ${featured.target.dex}` : ""}, retrieved {featured.finishedAt.replace("T", " ").slice(0, 16)} UTC. Values are as they were then.
+            </span>
+            <span className="featured-actions">
+              {featured.target.pool && (
+                <button
+                  className="chip"
+                  type="button"
+                  onClick={() => {
+                    setAddress(featured.target.pool!);
+                    run(featured.target.pool!);
+                  }}
+                >
+                  run it again on live data
+                </button>
+              )}
+              <a className="chip" href={`/case/${featured.id}`}>
+                case page
+              </a>
+            </span>
+          </div>
+          <div className="phase-in" key={featured.id}>
+            <Report report={featured} selected={selected} onSelect={setSelected} archived />
+          </div>
+        </>
+      )}
       {phase.kind === "error" && (
         <div className="notice err" role="alert">
           <h3>{phase.status === 503 ? "Data source not configured" : "Investigation could not run"}</h3>
@@ -208,8 +262,8 @@ function Intro() {
     <section className="intro">
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
       <p>
-        Give it a Solana token or pool address, or press Discover and let the agent pick an unusual pool. It finds the anomalous move, rebuilds the sequence from block-timestamped trades
-        and liquidity events, traces who funded the wallets that moved it, replays the flow through the pool's own curve, tests eight competing explanations, and shows the source call behind every number.
+        Paste a Solana token or pool address, or press Discover and the agent picks an unusual pool itself. It finds the anomalous move, rebuilds it from block-timestamped trades and liquidity
+        events, traces who funded the wallets behind it, tests eight competing explanations, and links each number to the call that produced it. The latest finished case is below.
       </p>
       <div className="chain">
         {["observation", "→", "time reconstruction", "→", "evidence links", "→", "competing explanations", "→", "contradiction search", "→", "audit trail"].map((x, i) => (
