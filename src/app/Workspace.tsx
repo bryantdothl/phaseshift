@@ -678,7 +678,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
       <CoinContext report={report} />
 
       <div className="grid">
-        <div className="col">
+        <div className="col col-main">
           <Counterfactual report={report} onSelect={go} />
           <Timeline report={report} obs={obs} selected={selected} onSelect={go} />
           <EvidenceGraph report={report} obs={obs} selected={selected} onSelect={go} />
@@ -686,16 +686,18 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           <Quality report={report} />
           <Related report={report} />
         </div>
-        <div className="col">
+        <div className="col col-side">
           <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={go} robustness={report.robustness} />
           <div className="col-sticky">
             <Inspector id={selected} obs={obs} calls={calls} report={report} archived={archived} />
+            <CaseNav report={report} archived={archived} />
           </div>
         </div>
-      </div>
-      <div className="report-tail">
-        <CallLog calls={report.calls} />
-        <Export report={report} archived={archived} />
+        {/* The call log sits under the left column so that column is always the longer one; the right column's
+            provenance panel stays in view beside it, so neither side shows an empty stretch, whatever the case. */}
+        <div className="col col-log">
+          <CallLog calls={report.calls} />
+        </div>
       </div>
     </>
   );
@@ -708,7 +710,7 @@ function Timeline({ report, obs, selected, onSelect }: { report: InvestigationRe
   });
   if (!report.window || rows.length === 0) {
     return (
-      <section className="panel">
+      <section id="case-sequence" className="panel">
         <header>
           <h2>Event sequence</h2>
         </header>
@@ -727,7 +729,7 @@ function Timeline({ report, obs, selected, onSelect }: { report: InvestigationRe
   const x = (t: number) => L + ((t - t0) / Math.max(1, t1 - t0)) * (W - L - R);
   const ticks = Array.from({ length: 5 }, (_, i) => t0 + ((t1 - t0) * i) / 4);
   return (
-    <section className="panel tl">
+    <section id="case-sequence" className="panel tl">
       <header>
         <h2>Event sequence</h2>
         <small>bars = time uncertainty · same rank = cannot be ordered</small>
@@ -1102,7 +1104,7 @@ function CallItem({ c }: { c: SourceCall }) {
 
 function Quality({ report }: { report: InvestigationReport }) {
   return (
-    <section className="panel">
+    <section id="case-quality" className="panel">
       <header>
         <h2>Data quality & limits</h2>
       </header>
@@ -1149,7 +1151,7 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
           </a>
         </small>
       </header>
-      <div className="body" style={{ maxHeight: 460, overflow: "auto" }}>
+      <div className="body call-log-body">
         <table className="table">
           <tbody>
             {calls.map((c) => (
@@ -1177,6 +1179,49 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
             ))}
           </tbody>
         </table>
+      </div>
+    </section>
+  );
+}
+
+/** Short list of the case's sections, kept beside the report so any part is one click away; export sits here too. */
+function CaseNav({ report, archived }: { report: InvestigationReport; archived: boolean }) {
+  const items: [string, string][] = [
+    ["read-verdict", "Verdict and Trade Guard"],
+    ["read-plain", "In plain words"],
+    ...(report.context ? ([["case-insights", "CoinGecko Coin Insights"]] as [string, string][]) : []),
+    ["read-explanations", "Competing explanations"],
+    ["case-sequence", "Event sequence"],
+    ["read-evidence", "Evidence relationships"],
+    ["case-actors", "Actors"],
+    ["case-quality", "Data quality and limits"],
+    ["case-memory", "Case memory"],
+    ["read-sources", `Agent call log (${report.calls.length} calls)`],
+  ];
+  return (
+    <section className="panel case-nav">
+      <header>
+        <h2>On this case</h2>
+        <small>{report.id}</small>
+      </header>
+      <div className="body">
+        <nav aria-label="Sections of this case">
+          {items.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={(e) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                e.preventDefault();
+                el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <Export report={report} archived={archived} />
       </div>
     </section>
   );
@@ -1220,7 +1265,7 @@ function CoinContext({ report }: { report: InvestigationReport }) {
   };
   const failed = ctx.checked.filter((c) => !c.ok);
   return (
-    <section className="panel coin-context">
+    <section id="case-insights" className="panel coin-context">
       <header>
         <h2>CoinGecko Coin Insights around the move</h2>
         <small>
@@ -1260,7 +1305,7 @@ function CoinContext({ report }: { report: InvestigationReport }) {
 function Related({ report }: { report: InvestigationReport }) {
   if (!report.related) return null;
   return (
-    <section className="panel">
+    <section id="case-memory" className="panel">
       <header>
         <h2>Case memory</h2>
         <small>archived cases with the same evidence pattern</small>
@@ -1432,7 +1477,7 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
     .filter((r) => r.roles.length || r.origin);
   if (!rows.length) return null;
   return (
-    <section className="panel">
+    <section id="case-actors" className="panel">
       <header>
         <h2>Actors</h2>
         <small>wallets behind the move · one-hop funding traced on Solana</small>

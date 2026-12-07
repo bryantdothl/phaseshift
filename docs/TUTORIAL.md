@@ -74,6 +74,7 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 | Actors | the wallets that moved the price, their role (large buyer or seller, developer) and, for the four with the most volume in the direction of the move, the first funder traced on-chain, with shared funders marked. An empty cell says why: older than the wallet's last 1,000 transactions, no SOL transfer in, or not traced | click a wallet |
 | Data quality & limits | each check passed or warned (freshness, candle continuity, CoinGecko against on-chain agreement) and what the run could not see | |
 | Agent call log | every call in order: source name, provider, latency, purpose and endpoint | |
+| On this case | links to every section of the case and the two export buttons; it stays beside the report with the provenance panel while you scroll | click a section |
 | Case memory | earlier cases with the same evidence pattern | open a related case |
 | Export | **Export report (Markdown)** and **Export data (JSON + call log)** | download |
 

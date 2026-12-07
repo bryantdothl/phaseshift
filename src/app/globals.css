@@ -74,9 +74,12 @@ a { color: var(--signal); }
 .status-line { font-family: var(--mono); font-size: 12px; color: var(--ink-3); min-height: 18px; }
 
 /* ---------- layout ---------- */
-.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-areas: "main side" "log side"; grid-template-rows: auto 1fr; gap: 16px; margin-top: 16px; }
+.col-main { grid-area: main; }
+.col-side { grid-area: side; }
+.col-log { grid-area: log; align-self: start; }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.col-sticky { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.col-sticky { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; display: flex; flex-direction: column; gap: 16px; }
 .report-tail { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .inspector-hint { margin: 0 0 10px; color: var(--ink-3); font-size: 12.5px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -184,7 +187,8 @@ a { color: var(--signal); }
 footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink-3); }
 
 @media (max-width: 1080px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; grid-template-areas: "main" "side" "log"; grid-template-rows: auto; }
+  .call-log-body { max-height: 520px; overflow: auto; }
   .col-sticky { position: static; max-height: none; overflow: visible; }
   .case { grid-template-columns: 1fr; }
 }
@@ -574,3 +578,9 @@ tr.flash td { animation: flash-row 1.8s ease-out; }
 @keyframes flash-row { 0% { background: color-mix(in srgb, var(--signal) 22%, transparent); } 100% { background: transparent; } }
 [id^="hyp-"], [id^="call-"], #provenance { scroll-margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .flash, tr.flash td { animation: none; outline: 2px solid var(--signal); } }
+
+.case-nav nav { display: flex; flex-direction: column; margin: 0 0 14px; }
+.case-nav nav a { padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink-2); text-decoration: none; font-size: 13px; }
+.case-nav nav a:first-child { border-top: 0; padding-top: 0; }
+.case-nav nav a:hover, .case-nav nav a:focus-visible { color: var(--signal); }
+[id^="case-"], [id^="read-"] { scroll-margin-top: 16px; }
