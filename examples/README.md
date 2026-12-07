@@ -41,6 +41,18 @@ claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/
 | `phaseshift_get_case` | fetch an archived case by id |
 | `phaseshift_list_cases` | recent cases, including autonomous ones |
 
+## Tested on the live site
+
+Run on 2026-12-07 at about 18:40 UTC with the same requests these scripts send:
+
+| Use case | Result |
+|---|---|
+| 1. Bot gate, CALLOOOR with a buy quote of $0.000026 for $250 | CAUTION → `review`, so no swap; reason: inflated activity supported; quote check PASS (the quote was 4.67% better than market); 15.7 s; case PS-MXDM5XIGPY3 |
+| 2. New-pool scout | 20 new pools on the radar, 10 dropped for thin liquidity; first checked pool SATINU → CAUTION (`review`): coordinated actors and inflated activity supported; 14.4 s; case PS-MXDM691O4BD |
+| 3. MCP `phaseshift_trade_guard`, CALLOOOR | CAUTION → `review`, with the case link; 13.5 s; case PS-MXDM6JFWNYB |
+
+Live results change with the market; the case links show the evidence as it was at that moment, while the server keeps its in-memory archive.
+
 ## What the guard returns
 
 ```json
