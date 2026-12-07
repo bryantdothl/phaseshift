@@ -8,6 +8,18 @@
 
 **Live:** https://phaseshift-2wnj.onrender.com · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp`
 
+### Review it in five minutes
+
+1. Open the [live app](https://phaseshift-2wnj.onrender.com), press **Discover**, and watch the eleven stages run. The free server may need about a minute to wake on the first visit.
+2. Click a row in the event sequence, a node in the evidence graph or an evidence chip. The provenance panel shows the CoinGecko or Solana call behind it, with event, retrieval and processing times.
+3. Read the competing explanations. Each one lists the checks that support it, the checks that contradict it, and whether its status survives thresholds moved ±25%.
+4. Call it as another agent would. No install needed:
+   ```bash
+   curl -s -X POST https://phaseshift-2wnj.onrender.com/api/mcp -H 'content-type: application/json' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+   ```
+5. Check the claims against the code: [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps each requirement of the brief to the file that implements it and the test that covers it.
+
 Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data provided by [CoinGecko](https://www.coingecko.com).
 
 ---
@@ -78,9 +90,25 @@ Alerts go to Telegram and/or Discord when configured. It runs every 30 minutes t
 
 `/api/mcp` is a Model Context Protocol endpoint (Streamable HTTP). A trading agent can investigate a token before acting on it:
 
+Claude Code:
+
 ```bash
-claude mcp add --transport http phaseshift https://<your-deployment>/api/mcp
+claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/api/mcp
 ```
+
+Cursor (`.cursor/mcp.json`):
+
+```json
+{ "mcpServers": { "phaseshift": { "url": "https://phaseshift-2wnj.onrender.com/api/mcp" } } }
+```
+
+Claude Desktop and other clients that only speak stdio, through the `mcp-remote` bridge:
+
+```json
+{ "mcpServers": { "phaseshift": { "command": "npx", "args": ["-y", "mcp-remote", "https://phaseshift-2wnj.onrender.com/api/mcp"] } } }
+```
+
+A self-hosted copy works the same way with its own URL.
 
 Tools: `phaseshift_fill_check { address, side, quotePrice, sizeUsd? }`, `phaseshift_trade_guard { address, side?, quotePrice?, sizeUsd? }`, `phaseshift_investigate { address, at? }`, `phaseshift_get_case { id }`, `phaseshift_list_cases`.
 
@@ -154,6 +182,8 @@ npm run dev               # http://localhost:3000
 | `DISCORD_WEBHOOK_URL` | no | n/a | Discord alerts for autonomous cases (discord.com webhook URLs only) |
 
 ### API
+
+Examples use a local server. For the live one, replace `localhost:3000` with `phaseshift-2wnj.onrender.com` and `http` with `https`.
 
 ```bash
 # full report as JSON

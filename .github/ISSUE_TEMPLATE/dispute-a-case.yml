@@ -1,0 +1,47 @@
+name: Dispute a case
+description: A PHASESHIFT case reached a status you believe the evidence does not support.
+title: "Dispute: <case id>"
+labels: [case-dispute]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PHASESHIFT states what the data supports, so a wrong status is a bug in a rule or a threshold, not a matter of opinion.
+        A dispute that names the explanation, the check and the evidence can be reproduced and turned into a test.
+  - type: input
+    id: case
+    attributes:
+      label: Case id or link
+      placeholder: PS-xxxxxxxx or https://…/case/PS-xxxxxxxx
+    validations:
+      required: true
+  - type: dropdown
+    id: hypothesis
+    attributes:
+      label: Which explanation is wrong?
+      options:
+        - H-LIQ Liquidity withdrawal
+        - H-CON Concentrated wallet flow
+        - H-CRD Coordinated actors
+        - H-INS Insider or early-holder exit
+        - H-MKT Market-wide move
+        - H-VEN Single-venue dislocation
+        - H-BRD Broad participation
+        - H-WSH Inflated activity
+        - Trade Guard verdict
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What status should it have, and which check is wrong?
+      description: Quote the check line from the case, then say what the data shows instead.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Transaction signatures, block times, explorer links or CoinGecko responses. Never paste API keys.
+    validations:
+      required: true

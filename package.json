@@ -1,7 +1,17 @@
 {
   "name": "phaseshift",
   "version": "1.0.0",
+  "private": true,
   "description": "Autonomous market-forensics agent for Solana long-tail pools, powered by CoinGecko API",
+  "homepage": "https://phaseshift-2wnj.onrender.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bryantdothl/phaseshift.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +22,6 @@
     "cases": "tsx --conditions=react-server scripts/find-cases.ts",
     "smoke": "tsx scripts/smoke.ts"
   },
-  "license": "MIT",
   "dependencies": {
     "next": "^15.5.29",
     "react": "^19.3.1",
@@ -28,7 +37,6 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
-  "private": true,
   "overrides": {
     "postcss": "^8.5.34"
   }

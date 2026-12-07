@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How statuses are decided
+    url: https://github.com/bryantdothl/phaseshift/blob/main/docs/METHODOLOGY.md
+    about: Every rule and threshold, before you open a dispute.
