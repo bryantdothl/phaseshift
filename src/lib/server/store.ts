@@ -106,3 +106,79 @@ export async function recentlyScanned(pool: string, cooldownSec = 6 * 3600): Pro
   mem.seen.set(pool, Date.now());
   return false;
 }
+
+/* ---------------------------------------------------------------- tripwires */
+
+export interface Tripwire {
+  address: string;
+  label?: string;
+  setAt: string;
+  lastVerdict?: string;
+  lastCaseId?: string;
+  lastCheckedAt?: string;
+}
+
+const TRIPWIRE_MAX = 25;
+const TRIPWIRE_TTL = 7 * 24 * 3600;
+const memTrip = new Map<string, Tripwire>();
+const memRot: string[] = [];
+let memCounter = 0;
+
+/** Verdict severity used to decide whether a change is a worsening. */
+export const VERDICT_RANK: Record<string, number> = { NO_RED_FLAGS_FOUND: 0, INCOMPLETE: 0, CAUTION: 1, RED_FLAGS: 2 };
+
+export async function listTripwires(): Promise<Tripwire[]> {
+  if (storeKind() === "redis") {
+    const ids = ((await redis(["LRANGE", "trip:list", 0, TRIPWIRE_MAX - 1])) as string[]) ?? [];
+    const out: Tripwire[] = [];
+    for (const id of ids) {
+      const raw = (await redis(["GET", `trip:${id}`])) as string | null;
+      if (raw) out.push(JSON.parse(raw));
+    }
+    return out;
+  }
+  return [...memTrip.values()];
+}
+
+/** Adds a tripwire (expires after 7 days). Returns false when the list is full. */
+export async function setTripwire(address: string, label?: string): Promise<boolean> {
+  const existing = (await listTripwires()).find((t) => t.address === address);
+  if (!existing && (await listTripwires()).length >= TRIPWIRE_MAX) return false;
+  const t: Tripwire = existing ?? { address, label, setAt: new Date().toISOString() };
+  if (storeKind() === "redis") {
+    await redis(["SET", `trip:${address}`, JSON.stringify(t), "EX", TRIPWIRE_TTL]);
+    if (!existing) await redis(["RPUSH", "trip:list", address]);
+  } else {
+    memTrip.set(address, t);
+    if (!existing) memRot.push(address);
+  }
+  return true;
+}
+
+export async function updateTripwire(t: Tripwire): Promise<void> {
+  if (storeKind() === "redis") await redis(["SET", `trip:${t.address}`, JSON.stringify(t), "KEEPTTL"]);
+  else memTrip.set(t.address, t);
+}
+
+/** Next tripwire in round-robin order; drops expired entries from the rotation. */
+export async function nextTripwire(): Promise<Tripwire | null> {
+  for (let i = 0; i < TRIPWIRE_MAX; i++) {
+    let id: string | null;
+    if (storeKind() === "redis") id = (await redis(["LMOVE", "trip:list", "trip:list", "LEFT", "RIGHT"])) as string | null;
+    else {
+      id = memRot.shift() ?? null;
+      if (id) memRot.push(id);
+    }
+    if (!id) return null;
+    const t = storeKind() === "redis" ? ((await redis(["GET", `trip:${id}`])) as string | null) : memTrip.has(id) ? JSON.stringify(memTrip.get(id)) : null;
+    if (t) return JSON.parse(t);
+    if (storeKind() === "redis") await redis(["LREM", "trip:list", 0, id]);
+  }
+  return null;
+}
+
+/** Alternates scheduled scans between discovery (even) and tripwires (odd). */
+export async function scanTick(): Promise<number> {
+  if (storeKind() === "redis") return Number(await redis(["INCR", "scan:count"]));
+  return ++memCounter;
+}

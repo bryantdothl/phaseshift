@@ -54,6 +54,7 @@ export type ObservationKind =
   | "insider_activity"
   | "wallet_origin"
   | "launch_context"
+  | "token_extensions"
   | "data_gap";
 
 export interface TimeBound {

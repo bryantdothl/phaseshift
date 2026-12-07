@@ -90,12 +90,23 @@ export interface MarketDataSource {
   discoverPools(purpose: string): Promise<Sourced<PoolSummary[]>>;
 }
 
+export interface MintExtension {
+  /** Extension name as reported by the RPC's jsonParsed encoding, e.g. "permanentDelegate". */
+  name: string;
+  /** Plain-language effect for a holder. */
+  effect: string;
+  /** "red" = issuer can take, freeze or block holders' tokens; "caution" = changes how transfers behave; "info" = no holder impact. */
+  severity: "red" | "caution" | "info";
+}
+
 export interface MintAccount {
   mintAuthority: string | null;
   freezeAuthority: string | null;
   supply: string;
   decimals: number;
   programOwner: string;
+  /** Token-2022 extensions (empty for classic SPL tokens). */
+  extensions: MintExtension[];
 }
 
 export interface TxConfirmation {

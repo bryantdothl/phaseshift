@@ -20,7 +20,9 @@ engine/agent.ts                      pure orchestration; talks only to engine/po
    └── lib/solana/rpc.ts             getAccountInfo, getTransaction, getSignaturesForAddress; host-only provenance
 lib/server/store.ts                  Upstash/Vercel KV REST or in-memory archive
 lib/server/mcp.ts                    MCP JSON-RPC (initialize, tools/list, tools/call)
-lib/server/notify.ts                 optional Telegram alerts
+lib/server/notify.ts                 optional Telegram and Discord alerts
+api/cron/scan                        odd ticks: next tripwire (alert on worse verdict); even ticks: discovery
+api/tripwire                         set / list tripwires (25 max, 7-day expiry)
 ```
 
 ## Agent state machine

@@ -10,6 +10,9 @@ Comparison is based only on public README text of other Long Tail AI Agents entr
 | Token Watchdog | verifies new tokens with market data and on-chain checks |
 | Long Tail Due-Diligence Agent | 0–100 risk score from CoinGecko, GeckoTerminal and mint data |
 | Token Diligence Agent | memo with rubric: price history, liquidity, holder concentration, security flags |
+| Mintseer (Solana Mobile track, Android app) | 19 rule-based pre-buy safety checks with a 4-level verdict and 0–100 score, watchlist alerts on price/liquidity/authority changes, wallet holdings view, Jupiter swap, dApp browser; states it is not an AI agent |
+
+Mintseer was reviewed on 2026-12-07 for capability gaps only. Two gaps were closed in PHASESHIFT's own way, with its own naming and logic: Token-2022 extension decoding (from the existing mint read) and tripwires (re-investigation that alerts on a worsening Trade Guard verdict, not on price or liquidity thresholds). PHASESHIFT has no numeric score, no swap, no wallet view and no mobile app.
 
 ## Where PHASESHIFT differs (as implemented, verifiable in code)
 
@@ -28,6 +31,8 @@ Comparison is based only on public README text of other Long Tail AI Agents entr
 | **Autonomous scan + case archive** | scheduled discover → investigate → archive → alert | `api/cron/scan` |
 | **Agent-callable (MCP)** | other agents can invoke the investigation as a tool | `api/mcp` |
 | **Trade Guard** | evidence-linked pre-trade verdict bots can act on (HTTP + MCP) | `engine/guard.ts`, `api/guard` |
+| **Token-2022 extension decoding** | holder impact of each extension, in the guard | `rpc.ts` `classifyExtensions` |
+| **Tripwires** | autonomous re-investigation, alert only on a worse verdict | `api/tripwire`, `api/cron/scan` |
 | **Threshold sensitivity** | every conclusion re-checked at ±25% thresholds and labelled STABLE / SENSITIVE | `hypotheses.ts` |
 | **Reproducible validation** | one command recomputes false-positive rates on live calm vs volatile pools | `scripts/validate.ts` |
 

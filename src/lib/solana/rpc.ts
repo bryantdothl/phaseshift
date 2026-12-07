@@ -1,5 +1,5 @@
 import "server-only";
-import type { ChainSource, MintAccount, Sourced, TxConfirmation } from "@/engine/ports";
+import type { ChainSource, MintAccount, MintExtension, Sourced, TxConfirmation } from "@/engine/ports";
 import type { SourceCall } from "@/engine/types";
 import type { WalletOrigin } from "@/engine/forensics";
 import { Budget, fetchJson } from "../http";
@@ -22,6 +22,61 @@ function safeHost(url: string): string {
   }
 }
 
+/**
+ * Reads Token-2022 extensions from a jsonParsed mint. Classifies only what the extension can do to a
+ * holder; unknown extensions are listed as "info" with their raw name, never dropped.
+ */
+export function classifyExtensions(raw: unknown): MintExtension[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MintExtension[] = [];
+  for (const e of raw as { extension?: string; state?: Record<string, unknown> }[]) {
+    const name = typeof e?.extension === "string" ? e.extension : "unknown";
+    const st = (e?.state ?? {}) as Record<string, unknown>;
+    switch (name) {
+      case "permanentDelegate":
+        if (typeof st.delegate === "string" && st.delegate)
+          out.push({ name, severity: "red", effect: `Permanent delegate ${st.delegate.slice(0, 4)}…${st.delegate.slice(-4)} can transfer or burn tokens from any holder` });
+        break;
+      case "defaultAccountState":
+        out.push(
+          st.accountState === "frozen"
+            ? { name, severity: "red", effect: "New token accounts start frozen; holders need the freeze authority to unfreeze them" }
+            : { name, severity: "info", effect: `Default account state: ${String(st.accountState ?? "initialized")}` },
+        );
+        break;
+      case "pausableConfig":
+        out.push(
+          st.paused === true
+            ? { name, severity: "red", effect: "Token is paused: transfers are blocked" }
+            : { name, severity: "caution", effect: "Issuer can pause all transfers" },
+        );
+        break;
+      case "nonTransferable":
+        out.push({ name, severity: "red", effect: "Tokens cannot be transferred, so they cannot be sold" });
+        break;
+      case "transferFeeConfig": {
+        const fee = (st.newerTransferFee ?? st.olderTransferFee) as { transferFeeBasisPoints?: number } | undefined;
+        const bps = Number(fee?.transferFeeBasisPoints ?? 0);
+        out.push(bps > 0 ? { name, severity: "caution", effect: `Every transfer pays a ${(bps / 100).toFixed(2)}% fee to the issuer` } : { name, severity: "info", effect: "Transfer fee configured at 0%" });
+        break;
+      }
+      case "transferHook":
+        out.push(
+          typeof st.programId === "string" && st.programId
+            ? { name, severity: "caution", effect: `Every transfer calls program ${st.programId.slice(0, 4)}…${st.programId.slice(-4)}, which can reject it` }
+            : { name, severity: "info", effect: "Transfer hook slot present, no program set" },
+        );
+        break;
+      case "mintCloseAuthority":
+        if (typeof st.closeAuthority === "string" && st.closeAuthority) out.push({ name, severity: "caution", effect: "Mint can be closed by its close authority" });
+        break;
+      default:
+        out.push({ name, severity: "info", effect: `Extension ${name}` });
+    }
+  }
+  return out;
+}
+
 export function parseMintAccount(raw: unknown): MintAccount | null {
   const v = (raw as { result?: { value?: { owner?: string; data?: { parsed?: { type?: string; info?: Record<string, unknown> } } } } })
     ?.result?.value;
@@ -35,6 +90,7 @@ export function parseMintAccount(raw: unknown): MintAccount | null {
     supply: String(i.supply ?? ""),
     decimals: Number(i.decimals ?? 0),
     programOwner: v.owner,
+    extensions: classifyExtensions(i.extensions),
   };
 }
 

@@ -58,7 +58,7 @@ function makeFake(opts: { liquidity400?: boolean } = {}) {
     discoverPools: async () => ok("/mega", [pool(POOL, "TST / SOL", 40_000)]),
   };
   const chain: ChainSource = {
-    mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } }),
+    mintAccount: async () => ({ call: mk("rpc getAccountInfo"), data: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", extensions: [] } }),
     walletOrigin: async (w) => ({ call: mk("rpc getSignaturesForAddress"), extraCalls: [mk("rpc getTransaction")], data: { wallet: w, funder: w.startsWith("whale") ? "FunderX" : `f-${w}`, firstSeen: NOW - 2 * 86400, complete: true } }),
     confirmTx: async (sig) => ({ call: mk("rpc getTransaction"), data: { signature: sig, slot: 1, blockTime: sig === "LP1" ? crash - 120 : crash + 10, success: true } }),
   };

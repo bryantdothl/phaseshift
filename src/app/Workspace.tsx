@@ -758,6 +758,8 @@ function Related({ report }: { report: InvestigationReport }) {
 
 function CaseLinks({ report }: { report: InvestigationReport }) {
   const [copied, setCopied] = useState(false);
+  const [trip, setTrip] = useState<"idle" | "set" | "error">("idle");
+  const watchAddr = report.target.token ?? report.target.input;
   const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
   const replay = report.target.input && anomaly ? `/?address=${encodeURIComponent(report.target.input)}&at=${anomaly.time.start}` : null;
   return (
@@ -779,6 +781,27 @@ function CaseLinks({ report }: { report: InvestigationReport }) {
         <a className="chip" href={replay} title="Re-run this investigation on the same moment">
           reproduce
         </a>
+      )}
+      {watchAddr && (
+        <button
+          className="chip"
+          disabled={trip === "set"}
+          title="The autonomous scanner re-investigates this token for 7 days and alerts only if its Trade Guard verdict gets worse"
+          onClick={async () => {
+            try {
+              const res = await fetch("/api/tripwire", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ address: watchAddr, label: report.target.symbol }),
+              });
+              setTrip(res.ok ? "set" : "error");
+            } catch {
+              setTrip("error");
+            }
+          }}
+        >
+          {trip === "set" ? "tripwire set (7 days)" : trip === "error" ? "tripwire failed" : "set tripwire"}
+        </button>
       )}
       {report.fingerprint && (
         <span className="mono dim fp" title="SHA-256 of call log, observation values and statuses">

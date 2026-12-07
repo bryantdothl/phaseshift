@@ -732,6 +732,20 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
             derivedFrom: [],
             details: { ...mint.data },
           });
+          if (mint.data.extensions.length) {
+            const worst = mint.data.extensions.some((e) => e.severity === "red") ? "red" : mint.data.extensions.some((e) => e.severity === "caution") ? "caution" : "info";
+            store.addObservation({
+              kind: "token_extensions",
+              basis: "observed",
+              subject: token,
+              label: `Token-2022 extensions: ${mint.data.extensions.map((e) => e.effect).join("; ")}`,
+              value: worst,
+              time: { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "snapshot" },
+              sourceCallIds: [mint.call.id],
+              derivedFrom: [],
+              details: { extensions: mint.data.extensions },
+            });
+          }
           if (ti.data) {
             const cgRevoked = (x: string | null) => x === null || x.toLowerCase() === "no";
             const agree = cgRevoked(ti.data.mintAuthority) === (mint.data.mintAuthority === null) && cgRevoked(ti.data.freezeAuthority) === (mint.data.freezeAuthority === null);

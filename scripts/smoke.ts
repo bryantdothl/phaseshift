@@ -38,6 +38,7 @@ async function main() {
   const cj = cases.res.status === 200 ? ((await cases.res.json()) as { store: string; cases: unknown[] }) : null;
   add("Case archive", cj?.store === "redis", cj ? `store=${cj.store}, ${cj.cases.length} cases${cj.store !== "redis" ? " (set UPSTASH_* for persistent links)" : ""}` : `HTTP ${cases.res.status}`);
   add("Case feed page", (await get("/cases")).res.status === 200, "/cases");
+  add("Tripwire list", (await get("/api/tripwire")).res.status === 200, "/api/tripwire");
 
   const mcp = await get("/api/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
   const mj = mcp.res.status === 200 ? ((await mcp.res.json()) as { result?: { tools?: unknown[] } }) : null;

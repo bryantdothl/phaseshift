@@ -76,6 +76,8 @@ Maps every requirement of the PHASESHIFT execution brief to its state and the ev
 | Endpoint matrix | IMPLEMENTED | `docs/ENDPOINTS.md` (live column pending) |
 | Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
+| Security-related token observations with limits | TESTED | authorities + Token-2022 extensions, `tests/parsers.test.ts`, `tests/guard.test.ts` |
+| Monitoring | TESTED | autonomous scan alternating discovery and tripwires, `tests/tripwire.test.ts` |
 
 ## Quantitative methods and validation (part 9)
 

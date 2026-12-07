@@ -1,10 +1,10 @@
-import { listCases, storeKind } from "@/lib/server/store";
+import { listCases, listTripwires, storeKind } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "PHASESHIFT — case feed" };
 
 export default async function Cases() {
-  const [cases, kind] = await Promise.all([listCases(50), Promise.resolve(storeKind())]);
+  const [cases, kind, trips] = await Promise.all([listCases(50), Promise.resolve(storeKind()), listTripwires()]);
   return (
     <div className="shell">
       <div className="top">
@@ -23,6 +23,28 @@ export default async function Cases() {
         Investigations opened by people, by other agents over MCP, and by PHASESHIFT itself on its scheduled scan.{" "}
         {kind === "memory" ? "Archive is in-memory on this deployment (resets on restart)." : "Archive is persistent."}
       </p>
+      {trips.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <header>
+            <h2>Tripwires</h2>
+            <small>re-investigated by the autonomous scanner; alerts fire only when the Trade Guard verdict worsens</small>
+          </header>
+          <div className="body">
+            <table className="table">
+              <tbody>
+                {trips.map((t) => (
+                  <tr key={t.address}>
+                    <td className="mono">{t.label ?? `${t.address.slice(0, 4)}…${t.address.slice(-4)}`}</td>
+                    <td className="mono dim">{t.lastVerdict?.replaceAll("_", " ") ?? "not checked yet"}</td>
+                    <td className="mono dim">{t.lastCheckedAt ? `${t.lastCheckedAt.replace("T", " ").slice(0, 16)} UTC` : `set ${t.setAt.replace("T", " ").slice(0, 16)} UTC`}</td>
+                    <td className="mono">{t.lastCaseId ? <a href={`/case/${t.lastCaseId}`}>{t.lastCaseId}</a> : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {cases.length === 0 ? (
         <div className="notice">
           <h3>No cases yet</h3>

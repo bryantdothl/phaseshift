@@ -41,9 +41,17 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
 
 Every report ends with a deterministic verdict that a bot can act on: **RED_FLAGS** (on-chain mint/freeze authority live, or a liquidity pull together with coordinated or insider selling), **CAUTION** (one risk pattern supported), **INCOMPLETE** (the risk patterns could not be tested) or **NO_RED_FLAGS_FOUND**. Each verdict lists its reasons and the hypothesis/observation ids behind them. Bots call `GET /api/guard?address=…` or the `phaseshift_trade_guard` MCP tool before swapping; see [`examples/`](examples/). It is not a price prediction or financial advice.
 
-### Autonomous mode
+### Token-2022 extension forensics
 
-`/api/cron/scan` runs the whole loop with no human input: discover the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, and optionally alert a Telegram channel. It runs daily on Vercel Cron and every 30 minutes through the included GitHub Actions workflow. All cases, including autonomous ones, appear in the **case feed** at `/cases`.
+The same on-chain mint read that checks authorities also decodes Token-2022 extensions and says what each can do to a holder: a **permanent delegate** can move or burn anyone's tokens, a **frozen default state**, **paused** or **non-transferable** token blocks selling (all RED_FLAGS); a **transfer fee**, **transfer hook**, pausable config or closable mint changes how transfers behave (CAUTION). Unknown extensions are listed, never dropped. No extra RPC call is needed.
+
+### Autonomous mode and tripwires
+
+`/api/cron/scan` runs the whole loop with no human input. Scheduled runs alternate between two jobs:
+- **discovery**: find the pool with the largest short-term move (skipping pools investigated in the last 6 hours), investigate, archive, alert;
+- **tripwires**: re-investigate the next token someone set a tripwire on (case page → "set tripwire", or `POST /api/tripwire`). The alert fires only when its Trade Guard verdict gets **worse** (or is RED_FLAGS the first time), so quiet tokens stay quiet. Tripwires expire after 7 days; at most 25 at once.
+
+Alerts go to Telegram and/or Discord when configured. It runs daily on Vercel Cron and every 30 minutes through the included GitHub Actions workflow. All cases, including autonomous ones, appear in the **case feed** at `/cases`.
 
 <a id="mcp"></a>
 
@@ -103,7 +111,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 69 unit, adapter and end-to-end tests, no network needed
+npm test                  # 74 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)

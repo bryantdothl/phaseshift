@@ -31,3 +31,18 @@ describe("trade guard", () => {
     expect(evaluateGuard({ hypotheses: all({ "H-MKT": "SUPPORTED" }), observations: [auth(true)], stopReason: "evidence_sufficient" }).verdict).toBe("NO_RED_FLAGS_FOUND");
   });
 });
+
+describe("trade guard: Token-2022 extensions", () => {
+  const ext = (severity: string, effect: string): Observation => ({
+    id: "O7", kind: "token_extensions", basis: "observed", subject: "m", label: effect, value: severity,
+    time: { start: 0, end: 0, granularitySec: 0, origin: "snapshot" }, sourceCallIds: ["C1"], derivedFrom: [], details: { extensions: [{ name: "x", severity, effect }] },
+  });
+  it("a permanent delegate is a red flag even when every hypothesis is clean", () => {
+    const g = evaluateGuard({ hypotheses: all({}), observations: [auth(true), ext("red", "Permanent delegate can transfer or burn tokens from any holder")], stopReason: "evidence_sufficient" });
+    expect(g.verdict).toBe("RED_FLAGS");
+    expect(g.evidence).toContain("O7");
+  });
+  it("a transfer fee is a caution", () => {
+    expect(evaluateGuard({ hypotheses: all({}), observations: [auth(true), ext("caution", "Every transfer pays a 5.00% fee")], stopReason: "evidence_sufficient" }).verdict).toBe("CAUTION");
+  });
+});

@@ -46,6 +46,22 @@ This is an approximation: it ignores price-driven changes to the reserve's USD v
 | Follow-on share | directional volume after the first ≥ p90 trade from wallets not seen before it | – |
 | CP counterfactual | price ratio (H/(H+V))² for net sell V into quote reserve H = reserve/2; amplification = ln(ratio after LP change) / ln(ratio with LP kept) | fee-less; constant-product pools only (PumpSwap) |
 
+## 4b-2. Token-2022 extensions (`classifyExtensions` in `src/lib/solana/rpc.ts`)
+
+Read from `getAccountInfo` (jsonParsed) on the mint, the same call as the authority check.
+
+| Extension | Classified as | Why |
+|---|---|---|
+| `permanentDelegate` (delegate set) | red | delegate can transfer or burn tokens from any holder |
+| `defaultAccountState` = frozen | red | new holders start frozen |
+| `pausableConfig` paused | red | transfers blocked |
+| `nonTransferable` | red | tokens cannot be sold |
+| `pausableConfig` not paused | caution | issuer can pause transfers |
+| `transferFeeConfig` > 0 bps | caution | each transfer pays a fee to the issuer |
+| `transferHook` with a program | caution | an external program can reject transfers |
+| `mintCloseAuthority` set | caution | mint can be closed |
+| anything else | info | listed by name |
+
 ## 4c. Launch context
 
 If CoinGecko's token info reports that the token completed a launchpad bonding curve (`launchpad_details.completed_at`), the agent records the time from graduation to the anomalous candle. Post-graduation dumps are a common long-tail pattern; this is context only and feeds no hypothesis.

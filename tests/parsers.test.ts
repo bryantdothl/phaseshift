@@ -54,3 +54,27 @@ describe("Solana RPC parsers", () => {
     expect(parseTransaction("S", { result: null })).toBeNull();
   });
 });
+
+describe("Token-2022 extensions", () => {
+  it("classifies holder-impacting extensions and keeps unknown ones", async () => {
+    const { classifyExtensions, parseMintAccount } = await import("@/lib/solana/rpc");
+    const ext = classifyExtensions([
+      { extension: "permanentDelegate", state: { delegate: "DeLeGaTe1111111111111111111111111111111111" } },
+      { extension: "transferFeeConfig", state: { newerTransferFee: { transferFeeBasisPoints: 250 } } },
+      { extension: "transferHook", state: { programId: "HooK111111111111111111111111111111111111111" } },
+      { extension: "defaultAccountState", state: { accountState: "frozen" } },
+      { extension: "metadataPointer", state: {} },
+      { extension: "permanentDelegate", state: { delegate: null } },
+    ]);
+    expect(ext.map((e) => [e.name, e.severity])).toEqual([
+      ["permanentDelegate", "red"],
+      ["transferFeeConfig", "caution"],
+      ["transferHook", "caution"],
+      ["defaultAccountState", "red"],
+      ["metadataPointer", "info"],
+    ]);
+    expect(ext[1]!.effect).toContain("2.50%");
+    const m = parseMintAccount({ result: { value: { owner: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", data: { parsed: { type: "mint", info: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 9, extensions: [{ extension: "nonTransferable" }] } } } } } });
+    expect(m?.extensions[0]).toMatchObject({ name: "nonTransferable", severity: "red" });
+  });
+});
