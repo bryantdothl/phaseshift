@@ -39,7 +39,7 @@ import type {
 } from "./types";
 
 export const WSOL = "So11111111111111111111111111111111111111112";
-export const ATTRIBUTION = "Data by CoinGecko API";
+export const ATTRIBUTION = "Data provided by CoinGecko";
 const CANDLE_SEC = 300; // 5-minute candles
 const LEAD_SEC = 2 * 3600; // look back before the anomaly
 const TRAIL_SEC = 3600; // look after it

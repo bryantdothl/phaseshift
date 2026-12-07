@@ -167,8 +167,9 @@ export default function Workspace({ initial }: { initial?: InvestigationReport }
 
       <footer className="attr">
         <span>
-          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-            Data by CoinGecko API
+          Data provided by{" "}
+          <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">
+            CoinGecko
           </a>{" "}
           · on-chain checks via Solana JSON-RPC
         </span>

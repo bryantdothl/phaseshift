@@ -14,7 +14,7 @@ const TOOLS = [
     name: "phaseshift_investigate",
     title: "Investigate a Solana token or pool move",
     description:
-      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal, concentrated flow, coordinated actors, insider exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data by CoinGecko API.",
+      "Runs a PHASESHIFT forensic investigation on a Solana token mint or pool address: detects the most unusual recent price move, reconstructs it from trades and liquidity events, and tests eight competing explanations (liquidity withdrawal, concentrated flow, coordinated actors, insider exit, market-wide move, single-venue dislocation, broad participation, inflated activity). Returns statuses with evidence. Data provided by CoinGecko.",
     inputSchema: {
       type: "object",
       properties: {

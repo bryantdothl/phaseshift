@@ -57,7 +57,12 @@ export default async function Cases() {
         </div>
       )}
       <footer className="attr">
-        <span>Data by CoinGecko API</span>
+        <span>
+          Data provided by{" "}
+          <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">
+            CoinGecko
+          </a>
+        </span>
         <span>Findings describe what the data supports. Not financial advice.</span>
       </footer>
     </div>

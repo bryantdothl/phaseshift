@@ -32,6 +32,6 @@ export function reportToMarkdown(r: InvestigationReport, baseUrl?: string): stri
   L.push("", "## Limitations", "", ...r.limitations.map((x) => `- ${x}`));
   L.push("", "## Call log", "", "| Id | Provider | Status | Endpoint | Purpose | Retrieved |", "|---|---|---|---|---|---|");
   for (const c of r.calls) L.push(`| ${c.id} | ${c.provider} | ${c.httpStatus ?? "ERR"} | \`${c.endpoint}\` | ${c.purpose} | ${c.retrievedAt ?? `failed: ${c.error}`} |`);
-  L.push("", r.attribution, "");
+  L.push("", `${r.attribution} (https://www.coingecko.com)`, "");
   return L.join("\n");
 }

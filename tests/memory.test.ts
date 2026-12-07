@@ -37,13 +37,13 @@ describe("markdown export", () => {
         { id: "O2", kind: "price_return", basis: "computed", subject: "p", label: "ret", value: -0.1, time: { start: 0, end: 600, granularitySec: 600, origin: "window" }, sourceCallIds: [], derivedFrom: ["O1"], method: "ln" },
       ],
       entities: [], edges: [], timeline: [], hypotheses: [h("H-LIQ", "SUPPORTED")], quality: [], limitations: ["l"], summary: [], brief: ["b"],
-      guard: { verdict: "CAUTION", reasons: ["r"], evidence: [], rules: "rules" }, attribution: "Data by CoinGecko API",
+      guard: { verdict: "CAUTION", reasons: ["r"], evidence: [], rules: "rules" }, attribution: "Data provided by CoinGecko",
     } as unknown as InvestigationReport;
     const md = reportToMarkdown(r, "https://x.app");
     expect(md).toContain("## Observations (read from sources)");
     expect(md).toContain("## Calculations");
     expect(md).toContain("| C1 | coingecko | 200 |");
     expect(md).toContain("https://x.app/case/PS-TEST");
-    expect(md.trim().endsWith("Data by CoinGecko API")).toBe(true);
+    expect(md.trim().endsWith("Data provided by CoinGecko (https://www.coingecko.com)")).toBe(true);
   });
 });

@@ -6,7 +6,7 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden dump in a PumpSwap or Meteora pool who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
-Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data by CoinGecko API.
+Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Data provided by [CoinGecko](https://www.coingecko.com).
 
 ---
 
@@ -181,7 +181,7 @@ All code in this repository was written from 1 December 2026 onward for this hac
 
 ## Attribution
 
-Market and onchain data by [CoinGecko API](https://www.coingecko.com/en/api). On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
+Data provided by [CoinGecko](https://www.coingecko.com), following CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide): shown in the app footer, case feed, share cards, Markdown reports and every API/MCP response. On-chain checks via Solana JSON-RPC. PHASESHIFT is not affiliated with or endorsed by CoinGecko or Superteam.
 
 ## License
 

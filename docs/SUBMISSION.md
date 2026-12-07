@@ -42,7 +42,7 @@ The demo token and time must be chosen from a real live run; the narration is ad
 
 - [x] Public repo, MIT license
 - [x] README: setup, `.env.example` without keys, CoinGecko and Solana sections
-- [x] Attribution "Data by CoinGecko API" in UI footer and reports
+- [x] Attribution "Data provided by CoinGecko" in UI footer and reports
 - [x] CI: typecheck, tests, build, dependency audit, secret scan on every push
 - [ ] Deployment live with key configured
 - [ ] `/api/verify` results recorded in docs/ENDPOINTS.md

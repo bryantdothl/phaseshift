@@ -13,7 +13,7 @@ export async function notifyCase(c: CaseSummary): Promise<"sent" | "skipped" | "
     c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : "No explanation supported without contradiction",
     c.contradicted.length ? `Ruled out: ${c.contradicted.join(", ")}` : "",
     base ? `${base}/case/${c.id}` : "",
-    "Data by CoinGecko API",
+    "Data provided by CoinGecko",
   ].filter(Boolean);
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
