@@ -200,6 +200,8 @@ export interface InvestigationReport {
   brief: string[];
   /** Pre-trade gate derived deterministically from the hypotheses and on-chain authorities. */
   guard: import("./guard").GuardResult;
+  /** Archived cases with the same evidence pattern (set by the server's REMEMBER step). */
+  related?: import("./memory").RelatedCase[];
   /** SHA-256 over the call log and observation values, set by the server. */
   fingerprint?: string;
   attribution: string;

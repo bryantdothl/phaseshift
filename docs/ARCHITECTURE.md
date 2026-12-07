@@ -35,7 +35,7 @@ lib/server/notify.ts                 optional Telegram alerts
 | CONNECT | observations | precedes / overlaps / funded_by / provenance edges | – |
 | HYPOTHESIZE / FALSIFY | findings | 8 statuses + supports/contradicts edges | – |
 | VALIDATE | calls, observations | quality table | – |
-| REPORT / REMEMBER | all | report JSON + brief; archive done by the server runner | REMEMBER marked skipped inside the engine |
+| REPORT / REMEMBER | all | report + brief + guard; the server runner compares the case with the archive (evidence-pattern agreement ≥ 75% on decisive explanations, same direction) and archives it | archive unavailable → noted, report still returned |
 
 Planner rules inside INVESTIGATE: counterfactual only when liquidity events and trades exist; second-venue check only if another pool has ≥ $5k liquidity; benchmark only if the token is not SOL; holders only if the window is within 7 days; insider test only when CoinGecko gives a developer address or top traders; funding ancestry for the top 4 wallets on the moving side; RPC timestamp checks for the 2 largest exact-time events.
 

@@ -1,0 +1,37 @@
+import type { InvestigationReport } from "./types";
+
+const t = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+
+/** Human-readable report that keeps observations, calculations and interpretations separate. */
+export function reportToMarkdown(r: InvestigationReport, baseUrl?: string): string {
+  const L: string[] = [];
+  L.push(`# PHASESHIFT case ${r.id}`, "");
+  L.push(`- Target: ${r.target.symbol ?? "unknown"} · token \`${r.target.token ?? "—"}\` · pool \`${r.target.pool ?? "—"}\`${r.target.dex ? ` (${r.target.dex})` : ""}`);
+  if (r.window) L.push(`- Event window: ${t(r.window.start)} → ${t(r.window.end)}`);
+  L.push(`- Investigated: ${r.startedAt} → ${r.finishedAt} · stopped: ${r.stopReason.replaceAll("_", " ")}`);
+  if (r.fingerprint) L.push(`- Evidence fingerprint (SHA-256): \`${r.fingerprint}\``);
+  if (baseUrl) L.push(`- Case link: ${baseUrl.replace(/\/$/, "")}/case/${r.id}`);
+  L.push("", `## Trade Guard: ${r.guard.verdict.replaceAll("_", " ")}`, "", ...r.guard.reasons.map((x) => `- ${x}`), "", `_Rules: ${r.guard.rules}_`, "");
+  if (r.brief.length) L.push("## Brief", "", ...r.brief, "");
+  L.push("## Explanations tested", "", "| Explanation | Status | Checks |", "|---|---|---|");
+  for (const h of r.hypotheses) L.push(`| ${h.title} | ${h.status.replace("_", " ")} | ${h.checks.map((c) => `${c.outcome === "supports" ? "+" : c.outcome === "contradicts" ? "−" : "?"} ${c.description} [${c.observationIds.join(", ")}]`).join("<br>")} |`);
+  const sec = (title: string, basis: string) => {
+    const rows = r.observations.filter((o) => o.basis === basis);
+    if (!rows.length) return;
+    L.push("", `## ${title}`, "", "| Id | Observation | Value | Time | Source / method |", "|---|---|---|---|---|");
+    for (const o of rows) {
+      const time = o.time.start === o.time.end ? t(o.time.start) : `${t(o.time.start)} → ${t(o.time.end)}`;
+      const src = basis === "observed" ? o.sourceCallIds.join(", ") : `${o.method ?? ""} (from ${[...o.derivedFrom, ...o.sourceCallIds].join(", ")})`;
+      L.push(`| ${o.id} | ${o.label.replaceAll("|", "/")} | ${String(o.value)} ${o.unit ?? ""} | ${time} | ${src.replaceAll("|", "/")} |`);
+    }
+  };
+  sec("Observations (read from sources)", "observed");
+  sec("Calculations", "computed");
+  sec("Interpretations (rule-based)", "inferred");
+  L.push("", "## Data quality", "", ...r.quality.map((q) => `- **${q.status.toUpperCase()}** ${q.check}: ${q.detail}`));
+  L.push("", "## Limitations", "", ...r.limitations.map((x) => `- ${x}`));
+  L.push("", "## Call log", "", "| Id | Provider | Status | Endpoint | Purpose | Retrieved |", "|---|---|---|---|---|---|");
+  for (const c of r.calls) L.push(`| ${c.id} | ${c.provider} | ${c.httpStatus ?? "ERR"} | \`${c.endpoint}\` | ${c.purpose} | ${c.retrievedAt ?? `failed: ${c.error}`} |`);
+  L.push("", r.attribution, "");
+  return L.join("\n");
+}

@@ -35,7 +35,7 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
    - **constant-product counterfactual**: the window's net flow replayed through x·y=k twice, with and without the removed liquidity, giving an amplification factor (a labelled model value);
    - **wash-like round trips**, **arrival burstiness** and **follow-on selling** by new wallets after the first large trade.
 7. **Hypothesize / falsify** – eight explanations are tested with deterministic rules: *liquidity withdrawal*, *concentrated wallet flow*, *coordinated actors*, *insider or early-holder exit*, *market-wide move*, *single-venue dislocation*, *broad participation*, *inflated activity*. Each is SUPPORTED, CONTRADICTED, INCONCLUSIVE or INSUFFICIENT DATA, with the checks behind it and what would change it.
-8. **Validate / report / remember** – data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, and an archive of past cases.
+8. **Validate / report / remember** – data-quality checks, a plain-language case brief assembled only from observation labels, a SHA-256 fingerprint of the evidence, a permanent case link, Markdown and JSON export, and case memory: each new case is compared with archived ones by its evidence pattern (which explanations were supported or ruled out), so a repeat of a known rug pattern is surfaced with links to the earlier cases.
 
 ### Trade Guard: from investigation to decision
 
@@ -103,7 +103,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env — never commit it
-npm test                  # 58 unit, adapter and end-to-end tests, no network needed
+npm test                  # 62 unit, adapter and end-to-end tests, no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run dev               # http://localhost:3000
@@ -136,6 +136,9 @@ curl -X POST localhost:3000/api/investigate -H 'content-type: application/json' 
 
 # stream stage and call progress as NDJSON, then the report
 curl -N -X POST 'localhost:3000/api/investigate?stream=1' -H 'content-type: application/json' -d '{}'
+
+# archived case as Markdown
+curl 'localhost:3000/api/cases/<case id>?format=md'
 
 # pre-trade guard verdict for bots
 curl 'localhost:3000/api/guard?address=<token mint>'

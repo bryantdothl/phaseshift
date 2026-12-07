@@ -6,7 +6,8 @@ import type { InvestigationReport, SourceCall, StageRecord } from "@/engine/type
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
 import { Budget } from "../http";
 import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
-import { saveCase, type CaseSummary } from "./store";
+import { closestCases, signatureOf } from "@/engine/memory";
+import { directionOf, listCases, saveCase, type CaseSummary } from "./store";
 
 export class NotConfigured extends Error {}
 
@@ -57,6 +58,17 @@ export async function runInvestigation(input: { address?: string; at?: number },
   });
   report.fingerprint = fingerprint(report);
   if (report.stopReason !== "invalid_input") {
+    // REMEMBER: compare with archived cases by evidence pattern, then archive this one.
+    const remember = report.stages.find((s) => s.stage === "REMEMBER");
+    try {
+      if (report.hypotheses.length) {
+        report.related = closestCases(signatureOf(report.hypotheses, directionOf(report)), await listCases(100), report.id);
+        if (remember) remember.notes = [`Compared with archived cases: ${report.related.length} with the same evidence pattern (≥ 75% agreement on decisive explanations)`];
+      }
+      if (remember) remember.status = "done";
+    } catch {
+      if (remember) remember.notes = ["Archive unavailable for comparison"];
+    }
     try {
       await saveCase(report, hooks.origin ?? "user");
     } catch (e) {

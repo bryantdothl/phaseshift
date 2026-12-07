@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
+import { reportToMarkdown } from "@/engine/markdown";
 
 const STAGES: StageName[] = ["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"];
 const STATUS_LABEL: Record<HypothesisResult["status"], string> = {
@@ -289,6 +290,7 @@ function Report({ report, selected, onSelect }: { report: InvestigationReport; s
         <div className="col">
           <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} />
           <Inspector id={selected} obs={obs} calls={calls} />
+          <Related report={report} />
           <CallLog calls={report.calls} />
           <Export report={report} />
         </div>
@@ -660,19 +662,57 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
 }
 
 function Export({ report }: { report: InvestigationReport }) {
-  function download() {
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  function download(kind: "json" | "md") {
+    const body = kind === "json" ? JSON.stringify(report, null, 2) : reportToMarkdown(report, window.location.origin);
+    const blob = new Blob([body], { type: kind === "json" ? "application/json" : "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${report.id}.json`;
+    a.download = `${report.id}.${kind}`;
     a.click();
     URL.revokeObjectURL(url);
   }
   return (
-    <button className="btn" onClick={download}>
-      Export full report (JSON with call log)
-    </button>
+    <div style={{ display: "flex", gap: 8 }}>
+      <button className="btn" style={{ flex: 1 }} onClick={() => download("md")}>
+        Export report (Markdown)
+      </button>
+      <button className="btn" style={{ flex: 1 }} onClick={() => download("json")}>
+        Export data (JSON + call log)
+      </button>
+    </div>
+  );
+}
+
+function Related({ report }: { report: InvestigationReport }) {
+  if (!report.related) return null;
+  return (
+    <section className="panel">
+      <header>
+        <h2>Case memory</h2>
+        <small>archived cases with the same evidence pattern</small>
+      </header>
+      <div className="body">
+        {report.related.length === 0 ? (
+          <div className="dim" style={{ fontSize: 12.5 }}>No archived case matches this pattern yet.</div>
+        ) : (
+          <table className="table">
+            <tbody>
+              {report.related.map((c) => (
+                <tr key={c.id}>
+                  <td className="mono">
+                    <a href={`/case/${c.id}`}>{c.id}</a>
+                  </td>
+                  <td>{c.symbol ?? "—"}</td>
+                  <td className="mono">{Math.round(c.similarity * 100)}% match</td>
+                  <td className="mono dim">{c.guard?.replaceAll("_", " ") ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </section>
   );
 }
 

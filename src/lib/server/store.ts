@@ -1,5 +1,6 @@
 import "server-only";
 import type { InvestigationReport } from "@/engine/types";
+import { signatureOf, type Signature } from "@/engine/memory";
 
 /**
  * Case archive. Uses Upstash Redis REST (also what Vercel's KV integration provides) when configured,
@@ -18,6 +19,7 @@ export interface CaseSummary {
   contradicted: string[];
   stopReason: string;
   guard?: string;
+  signature?: Signature;
 }
 
 const TTL = 60 * 60 * 24 * 30;
@@ -55,7 +57,13 @@ export function summarize(r: InvestigationReport, origin: CaseSummary["origin"])
     contradicted: r.hypotheses.filter((h) => h.status === "CONTRADICTED").map((h) => h.title),
     stopReason: r.stopReason,
     guard: r.guard?.verdict,
+    signature: signatureOf(r.hypotheses, directionOf(r)),
   };
+}
+
+export function directionOf(r: InvestigationReport): "up" | "down" | null {
+  const ret = r.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
+  return typeof ret?.value === "number" ? (ret.value < 0 ? "down" : "up") : null;
 }
 
 export async function saveCase(r: InvestigationReport, origin: CaseSummary["origin"]): Promise<void> {
