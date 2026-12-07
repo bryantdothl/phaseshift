@@ -30,5 +30,5 @@ Solana JSON-RPC (any provider via `SOLANA_RPC_URL`):
 | Method | Params | Module | Live status |
 |---|---|---|---|
 | `getAccountInfo` | jsonParsed, finalized | mint/freeze authority check | pending |
-| `getTransaction` | json / jsonParsed, finalized, maxSupportedTransactionVersion 0 | block-time cross-check; first-funder lookup | pending |
+| `getTransaction` | json / jsonParsed, finalized, maxSupportedTransactionVersion 1 (mainnet now carries version 1 transactions) | block-time cross-check; first-funder lookup | pending |
 | `getSignaturesForAddress` | limit 1000, finalized | wallet age and oldest transaction | pending |

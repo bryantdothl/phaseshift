@@ -34,3 +34,14 @@ describe("hypothesis statuses", () => {
     expect(s["H-VEN"]).toBe("INSUFFICIENT_DATA");
   });
 });
+
+describe("market-wide move against the benchmark", () => {
+  it("SOL moving the opposite way contradicts a market-wide explanation", () => {
+    const s = byId({ direction: "up", primaryReturn: m(Math.log(1.355)), benchmarkReturn: m(Math.log(1 - 0.0744)) });
+    expect(s["H-MKT"]).toBe("CONTRADICTED");
+  });
+  it("SOL moving the same way but only part of the distance stays undecided", () => {
+    const s = byId({ direction: "up", primaryReturn: m(Math.log(1.355)), benchmarkReturn: m(Math.log(1.02)) });
+    expect(s["H-MKT"]).toBe("INSUFFICIENT_DATA");
+  });
+});

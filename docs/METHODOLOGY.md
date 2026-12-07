@@ -75,7 +75,7 @@ Status: no evaluable check → INSUFFICIENT DATA; supports only → SUPPORTED; c
 |---|---|---|
 | Liquidity withdrawal | ≥ 20% of est. pre-event liquidity removed; a removal strictly precedes the move; CP amplification ≥ 1.5× | < 2% removed; no removal precedes the move; amplification < 1.1× |
 | Concentrated wallet flow | top-3 ≥ 50% and HHI ≥ 0.25 of directional volume (≥ 10 trades) | top-3 < 25%; or ≥ 30 directional wallets with top-3 < 50% |
-| Market-wide move | SOL benchmark moved ≥ 3% the same way | SOL moved < 1% |
+| Market-wide move | SOL benchmark moved ≥ 3% the same way | SOL moved < 1%, or moved the opposite way |
 | Single-venue dislocation | second pool moved < ⅓ of the primary move | second pool moved ≥ ⅔ of it |
 | Coordinated actors | ≥ 30% of directional volume in shared blocks; ≥ 2 top wallets with the same first funder; ≥ 50% of traced top wallets created within 7 days | < 5% in shared blocks; ≥ 2 wallets traced and no shared funder |
 | Insider or early-holder exit | developer wallet sold or removed liquidity in the window; ≥ 30% of directional volume from lifetime top-profit traders | developer inactive in the window; top-profit traders < 5% |

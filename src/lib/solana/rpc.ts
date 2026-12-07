@@ -169,7 +169,7 @@ export class SolanaRpcSource implements ChainSource {
     const oldest = list[list.length - 1]!;
     const tx = await this.rpc(
       "getTransaction",
-      [oldest.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
+      [oldest.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 1 }],
       `getTransaction(${oldest.signature.slice(0, 12)}…)`,
       `${purpose}: first transaction`,
     );
@@ -184,7 +184,7 @@ export class SolanaRpcSource implements ChainSource {
   async confirmTx(signature: string, purpose: string): Promise<Sourced<TxConfirmation>> {
     const r = await this.rpc(
       "getTransaction",
-      [signature, { encoding: "json", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
+      [signature, { encoding: "json", commitment: "finalized", maxSupportedTransactionVersion: 1 }],
       `getTransaction(${signature.slice(0, 12)}…)`,
       purpose,
     );

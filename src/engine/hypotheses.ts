@@ -258,6 +258,8 @@ function marketWide(f: Findings, T: Thresholds): HypothesisResult {
       checks.push({ id: "H-MKT-1", description: `SOL moved ${retPct(b)} in the same direction over the window`, outcome: "supports", observationIds: [f.benchmarkReturn.obsId, f.primaryReturn.obsId] });
     } else if (Math.abs(b) < T.benchmarkFlat) {
       checks.push({ id: "H-MKT-1", description: `SOL moved only ${retPct(b)} while the pool moved ${retPct(f.primaryReturn.value)}`, outcome: "contradicts", observationIds: [f.benchmarkReturn.obsId, f.primaryReturn.obsId] });
+    } else if (!sameSign) {
+      checks.push({ id: "H-MKT-1", description: `SOL moved ${retPct(b)}, the opposite way to the pool (${retPct(f.primaryReturn.value)})`, outcome: "contradicts", observationIds: [f.benchmarkReturn.obsId, f.primaryReturn.obsId] });
     } else {
       checks.push({ id: "H-MKT-1", description: `SOL moved ${retPct(b)}: not flat, not large enough to explain the move`, outcome: "missing", observationIds: [f.benchmarkReturn.obsId] });
     }
