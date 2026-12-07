@@ -1097,6 +1097,12 @@ function CoinContext({ report }: { report: InvestigationReport }) {
   const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
   const range = report.window ? `${day(report.window.start - 86400)} to ${day(report.window.end + 86400)}` : "the days around the move";
   const tokenChecked = ctx.checked.find((c) => c.scope === "token");
+  /** Where the note sits against the event window: only notes from before or during the move could bear on why it happened. */
+  const timing = (iso: string) => {
+    const t = Date.parse(iso) / 1000;
+    if (!report.window || !Number.isFinite(t)) return "date only";
+    return t < report.window.start ? "before the move" : t <= report.window.end ? "during the move" : "after the move";
+  };
   const failed = ctx.checked.filter((c) => !c.ok);
   return (
     <section className="panel coin-context">
@@ -1123,7 +1129,7 @@ function CoinContext({ report }: { report: InvestigationReport }) {
             {ctx.insights.map((it, i) => (
               <li key={`${it.callId}-${i}`}>
                 <div className="ctx-meta mono">
-                  {it.postedAt.slice(0, 16).replace("T", " ")} UTC · {it.coinId} · {it.callId}
+                  {it.postedAt.slice(0, 16).replace("T", " ")} UTC · {timing(it.postedAt)} · {it.coinId} · {it.callId}
                 </div>
                 <b>{it.title}</b>
                 {it.description && <p>{it.description}</p>}

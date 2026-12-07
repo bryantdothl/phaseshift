@@ -12,7 +12,7 @@ Rules from the form itself:
 ### 1. Link to Your Submission (required)
 https://phaseshift-2wnj.onrender.com
 
-Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 12 of 12 checks OK (2026-12-07 18:24 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, a newly ready pool investigated within 5 minutes (plus a 15-minute timer for tripwires), and live prices every second while a page is open.
+Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 13 of 13 checks OK (2026-12-07 21:07 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, a newly ready pool investigated within 5 minutes (plus a 15-minute timer for tripwires), and live prices every second while a page is open.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -39,11 +39,12 @@ Detection: /pools/{pool}/ohlcv/minute (5-minute candles) gives each pool its own
 Reconstruction: /pools/{pool}/trades/range returns the trades in the event window (up to 900) with block timestamps and wallets, used for wallet concentration, same-block selling and round trips. /pools/{pool}/liquidity_events shows whether liquidity providers left before the drop (PumpSwap and Meteora DAMM v2).
 Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC benchmark pool.
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling), /tokens/{token}/top_holders (how concentrated supply is, and whether the largest holders moved the price).
+Narrative: /insights (Coin Insights) for Solana and, when the token has a CoinGecko coin page, for that coin, from the day before to the day after the move. Each note is marked before, during or after the move and shown next to the evidence; the tests and the verdict never read it.
 Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
 Monitoring, around the clock: /onchain/networks/solana/new_pools every 60 seconds (Just launched), the megafilter every 2 minutes on three boards (moving now, most volume, new pools), and 5-minute candles for 12 pools every 5 minutes to build the Ready to analyse list with the same detector the investigation uses; the autonomous scan investigates the strongest ready pool.
 Live prices: the WebSocket channel OnchainSimpleTokenPrice streams prices (about every second) to the radar, the ready list and case pages, only while someone is watching.
 
-All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 12 of 12 checks OK, including every Analyst-only endpoint used.
+All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 13 of 13 checks OK, including every Analyst-only endpoint used (megafilter, trades/range, liquidity_events, holders_chart, top_traders, top_holders, insights).
 ```
 
 ### 7. How does your project use Solana? (required)
@@ -120,7 +121,7 @@ Say only what the screen shows; do not reuse numbers from an earlier case for a 
 - [x] Deployment live, production URL public (no login): https://phaseshift-2wnj.onrender.com
 - [x] `COINGECKO_API_KEY` set in Render (owner pasted it in the Environment tab, 2026-12-07)
 - [ ] `npm run smoke -- <url>` all PASS
-- [x] `/api/verify` results recorded in docs/ENDPOINTS.md (12 of 12 OK)
+- [x] `/api/verify` results recorded in docs/ENDPOINTS.md (13 of 13 OK)
 - [ ] `npm run validate` → docs/VALIDATION.md committed
 - [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
 - [x] 4 screenshots from a real run in the README (required by the listing)
