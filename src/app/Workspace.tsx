@@ -176,13 +176,28 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
         </form>
       </div>
 
+      {phase.kind === "idle" && (
+        <p className="query-help">
+          <b>Investigate</b> a token mint or pool address (about 10 to 20 seconds) · <b>Discover</b> lets the agent pick the most unusual pool itself · <b>Past time</b> replays an earlier
+          moment with only the data that existed then
+        </p>
+      )}
       <StageRail report={report ?? (phase.kind === "idle" ? featured ?? null : null)} running={busy} live={live} />
       <div className="status-line" aria-live="polite">
         {busy && (lastCall ? `call ${callCount} · ${lastCall}` : "Starting investigation on the server…")}
         {report && `${report.id} · ${report.calls.length} source calls · stopped: ${report.stopReason.replaceAll("_", " ")}`}
       </div>
 
-      {phase.kind === "idle" && <Intro />}
+      {phase.kind === "idle" && (
+        <Intro
+          busy={busy}
+          onTry={() => {
+            setAddress(EXAMPLE_MINT);
+            run(EXAMPLE_MINT);
+          }}
+          onDiscover={() => run(undefined)}
+        />
+      )}
       {phase.kind === "idle" && status}
       {phase.kind === "idle" && featured && (
         <>
@@ -211,6 +226,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
             </span>
           </div>
           <div className="phase-in" key={featured.id}>
+            <ReadGuide />
             <Report report={featured} selected={selected} onSelect={setSelected} archived />
           </div>
         </>
@@ -223,6 +239,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
       )}
       {report && (
         <div key={report.id} className="phase-in">
+          <ReadGuide />
           <Report report={report} selected={selected} onSelect={setSelected} archived={!!initial && report === initial} />
         </div>
       )}
@@ -260,22 +277,85 @@ function StageRail({ report, running, live }: { report: InvestigationReport | nu
   );
 }
 
-function Intro() {
+const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
+
+function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () => void; busy: boolean }) {
   return (
     <section className="intro">
+      <p className="intro-kicker mono">For traders and trading bots on Solana · AI agent · CoinGecko on-chain data</p>
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
-      <p>
-        Paste a Solana token or pool address, or press Discover and the agent picks an unusual pool itself. It finds the anomalous move, rebuilds it from block-timestamped trades and liquidity
-        events, traces who funded the wallets behind it, tests eight competing explanations, and links each number to the call that produced it. The latest finished case is below.
+      <p className="intro-lede">
+        It rebuilds the move from block-timestamped trades and liquidity events, traces who funded the wallets behind it, tests eight competing explanations and ends with one decision a
+        bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API call it came from.
       </p>
-      <div className="chain">
-        {["observation", "→", "time reconstruction", "→", "evidence links", "→", "competing explanations", "→", "contradiction search", "→", "audit trail"].map((x, i) => (
-          <span key={i} style={{ "--i": i } as CSSProperties}>
-            {x}
+      <div className="start-grid">
+        <article className="start-card primary">
+          <span className="start-n mono">1</span>
+          <h2>Investigate a token</h2>
+          <p>Paste a mint or pool address in the bar above. In about 10 to 20 seconds you get the verdict, what the data supports and rules out, and the evidence behind it.</p>
+          <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
+            Try it on a real token
+          </button>
+        </article>
+        <article className="start-card">
+          <span className="start-n mono">2</span>
+          <h2>Let the agent pick</h2>
+          <p>No address needed. The agent screens Solana&apos;s top movers, skips pools without enough history and investigates the most unusual move it finds.</p>
+          <button className="btn" type="button" disabled={busy} onClick={onDiscover}>
+            Discover
+          </button>
+        </article>
+        <article className="start-card">
+          <span className="start-n mono">3</span>
+          <h2>Watch the market</h2>
+          <p>The radar tracks about 100 Solana pools, refreshed every 2 minutes, with plain flags for spikes, thin liquidity, one-sided flow and new pools.</p>
+          <a className="btn" href="/radar">
+            Open the radar
+          </a>
+        </article>
+        <article className="start-card">
+          <span className="start-n mono">4</span>
+          <h2>Plug it into a bot or wallet</h2>
+          <p>Agents call it over MCP or HTTP before a trade. Traders use it as a Solana Blink and can record the verdict on-chain with their own wallet.</p>
+          <span className="start-links">
+            <a className="btn" href="/mcp">
+              For agents
+            </a>
+            <a className="btn" href="/blink">
+              Blink
+            </a>
           </span>
-        ))}
+        </article>
       </div>
     </section>
+  );
+}
+
+/** Numbered guide above the featured case: each step scrolls to the part of the report it explains. */
+function ReadGuide() {
+  const steps: [string, string, string][] = [
+    ["read-verdict", "Verdict", "Trade Guard result and what a bot would do"],
+    ["read-plain", "In plain words", "the key numbers explained without jargon"],
+    ["read-explanations", "Explanations", "eight causes, each supported, ruled out or untestable"],
+    ["read-evidence", "Evidence", "how each observation connects to its source and cause"],
+    ["read-sources", "Sources", "every CoinGecko and Solana call, in order, with latency"],
+  ];
+  return (
+    <nav className="read-guide" aria-label="How to read this case">
+      <span className="mono dim">Read a case in 30 seconds</span>
+      {steps.map(([id, t, d], i) => (
+        <a key={id} href={`#${id}`} onClick={(e) => {
+          const el = document.getElementById(id);
+          if (el) {
+            e.preventDefault();
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }}>
+          <b className="mono">{i + 1}</b> {t}
+          <span>{d}</span>
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -378,7 +458,7 @@ function PlainReading({ report }: { report: InvestigationReport }) {
   }
   if (report.guard) lines.push(GUARD_PLAIN[report.guard.verdict] ?? "");
   return (
-    <section className="panel plain-reading">
+    <section id="read-plain" className="panel plain-reading">
       <header>
         <h2>In plain words</h2>
         <small>what the numbers above mean</small>
@@ -437,7 +517,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
 
   return (
     <>
-      <section className="panel case" style={{ marginTop: 16 }}>
+      <section id="read-verdict" className="panel case" style={{ marginTop: 16 }}>
         <div>
           <div className="dim mono" style={{ fontSize: 11, letterSpacing: "0.12em", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             CASE {report.id} <LabelBadge l={reportLabel(report, { archived })} />
@@ -630,7 +710,7 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
   const callIds = [...new Set(obsIds.flatMap((id) => obs.get(id)!.sourceCallIds))];
   if (obsIds.length === 0) {
     return (
-      <section className="panel graph">
+      <section id="read-evidence" className="panel graph">
         <header>
           <h2>Evidence relationships</h2>
         </header>
@@ -722,7 +802,7 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
 function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResult[]; obs: Map<string, Observation>; onSelect: (id: string) => void; robustness?: InvestigationReport["robustness"] }) {
   const stable = new Map(robustness?.byHypothesis.map((b) => [b.id, b.stable]) ?? []);
   return (
-    <section className="panel">
+    <section id="read-explanations" className="panel">
       <header>
         <h2>Competing explanations</h2>
         <small>
@@ -904,7 +984,7 @@ function Quality({ report }: { report: InvestigationReport }) {
 
 function CallLog({ calls }: { calls: SourceCall[] }) {
   return (
-    <section className="panel">
+    <section id="read-sources" className="panel">
       <header>
         <h2>Agent call log</h2>
         <small>
