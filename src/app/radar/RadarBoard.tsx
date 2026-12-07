@@ -183,7 +183,10 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
                   <div>
                     <b>{r.symbol}</b>{r.name.includes("/") && <span className="dim small"> / {r.name.split("/").slice(1).join("/").trim()}</span>}
                     <div className="dim small mono">
-                      {r.dex ?? "dex n/a"} · {age(r.ageHours)} · {r.pool.slice(0, 4)}…{r.pool.slice(-4)}
+                      {r.dex ?? "dex n/a"} · {age(r.ageHours)} ·{" "}
+                      <a href={`https://www.geckoterminal.com/solana/pools/${r.pool}`} target="_blank" rel="noreferrer" title="Pool chart on GeckoTerminal">
+                        {r.pool.slice(0, 4)}…{r.pool.slice(-4)}
+                      </a>
                       {r.firstSeenAt && (
                         <span className={now - Date.parse(r.firstSeenAt) < 5 * 60_000 ? "rd-fresh" : undefined}>
                           {" "}

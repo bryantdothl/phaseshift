@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
 import { shareNote } from "@/engine/sharenote";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
+import { docsForCall, geckoPool, linksForObservation, solscanAccount, solscanToken, type OutLink } from "@/lib/links";
 
 const STAGES: StageName[] = ["DISCOVER", "SCREEN", "DETECT", "RECONSTRUCT", "INVESTIGATE", "CONNECT", "HYPOTHESIZE", "FALSIFY", "VALIDATE", "REPORT", "REMEMBER"];
 const STATUS_LABEL: Record<HypothesisResult["status"], string> = {
@@ -547,6 +548,42 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
   const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
   const ret = report.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
 
+  /**
+   * One place that decides where a click goes. An explanation (H-…) scrolls to its card, a source call (C…) to its row in
+   * the call log, an observation (O…) opens in the provenance panel; the target flashes so the eye lands on it.
+   */
+  const go = useCallback(
+    (id: string) => {
+      const flash = (el: HTMLElement | null) => {
+        if (!el) return;
+        el.classList.remove("flash");
+        void el.offsetWidth;
+        el.classList.add("flash");
+        window.setTimeout(() => el.classList.remove("flash"), 1800);
+      };
+      if (id.startsWith("H-")) {
+        const card = document.getElementById(`hyp-${id}`);
+        card?.scrollIntoView({ behavior: "smooth", block: "center" });
+        flash(card);
+        return;
+      }
+      onSelect(id);
+      if (calls.has(id)) {
+        const row = document.getElementById(`call-${id}`);
+        row?.scrollIntoView({ behavior: "smooth", block: "center" });
+        flash(row);
+      }
+      window.requestAnimationFrame(() => {
+        const panel = document.getElementById("provenance");
+        if (!panel) return;
+        const r = panel.getBoundingClientRect();
+        if (!calls.has(id) && (r.top > window.innerHeight - 80 || r.bottom < 80)) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        flash(panel);
+      });
+    },
+    [onSelect, calls],
+  );
+
   return (
     <>
       <section id="read-verdict" className="panel case" style={{ marginTop: 16 }}>
@@ -564,8 +601,27 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           <h1>
             {report.target.symbol ?? "Unknown token"} {report.target.token && <LivePrice token={report.target.token} />}
           </h1>
-          <div className="addr">token {report.target.token ?? "n/a"}</div>
-          <div className="addr">pool {report.target.pool ?? "n/a"} {report.target.dex ? `· ${report.target.dex}` : ""}</div>
+          <div className="addr">
+            token{" "}
+            {report.target.token ? (
+              <a href={solscanToken(report.target.token).href} target="_blank" rel="noreferrer" title="Token on Solscan">
+                {report.target.token}
+              </a>
+            ) : (
+              "not resolved"
+            )}
+          </div>
+          <div className="addr">
+            pool{" "}
+            {report.target.pool ? (
+              <a href={geckoPool(report.target.pool).href} target="_blank" rel="noreferrer" title="Pool chart on GeckoTerminal">
+                {report.target.pool}
+              </a>
+            ) : (
+              "not resolved"
+            )}{" "}
+            {report.target.dex ? `· ${report.target.dex}` : ""}
+          </div>
           {report.guard && (
             <div className="guard" data-v={report.guard.verdict} title={report.guard.rules}>
               <span className="guard-v">TRADE GUARD · {report.guard.verdict.replaceAll("_", " ")}</span>
@@ -623,15 +679,15 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
 
       <div className="grid">
         <div className="col">
-          <Counterfactual report={report} onSelect={onSelect} />
-          <Timeline report={report} obs={obs} selected={selected} onSelect={onSelect} />
-          <EvidenceGraph report={report} obs={obs} selected={selected} onSelect={onSelect} />
-          <Actors report={report} obs={obs} onSelect={onSelect} />
+          <Counterfactual report={report} onSelect={go} />
+          <Timeline report={report} obs={obs} selected={selected} onSelect={go} />
+          <EvidenceGraph report={report} obs={obs} selected={selected} onSelect={go} />
+          <Actors report={report} obs={obs} onSelect={go} />
           <Quality report={report} />
           <Related report={report} />
         </div>
         <div className="col">
-          <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={onSelect} robustness={report.robustness} />
+          <Hypotheses hyps={report.hypotheses} obs={obs} onSelect={go} robustness={report.robustness} />
           <div className="col-sticky">
             <Inspector id={selected} obs={obs} calls={calls} report={report} archived={archived} />
           </div>
@@ -786,7 +842,25 @@ function EvidenceGraph({ report, obs, selected, onSelect }: { report: Investigat
   const node = (id: string, kind: string, label: string, sub?: string) => {
     const p = pos.get(id)!;
     return (
-      <g key={id} className="node" data-active={focus === id ? 1 : 0} onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)} onClick={() => onSelect(id)}>
+      <g
+        key={id}
+        className="node"
+        data-active={focus === id ? 1 : 0}
+        role="button"
+        tabIndex={0}
+        aria-label={`${kind} ${label}: ${id.startsWith("H-") ? "go to this explanation" : id.startsWith("C") ? "go to this call in the log" : "show where this value came from"}`}
+        onMouseEnter={() => setHover(id)}
+        onMouseLeave={() => setHover(null)}
+        onFocus={() => setHover(id)}
+        onBlur={() => setHover(null)}
+        onClick={() => onSelect(id)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelect(id);
+          }
+        }}
+      >
         <rect x={p.x} y={p.y} width={p.w} height={nodeH} rx={4} />
         <text className="k" x={p.x + 8} y={p.y + 13}>
           {kind}
@@ -854,7 +928,7 @@ function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResul
       ) : (
         <div className="hyps">
           {hyps.map((h, i) => (
-            <article key={h.id} className="hyp" style={{ "--i": i } as CSSProperties}>
+            <article key={h.id} id={`hyp-${h.id}`} className="hyp" style={{ "--i": i } as CSSProperties}>
               <div className="hyp-head">
                 <h3>{h.title}</h3>
                 <span style={{ display: "inline-flex", gap: 6 }}>
@@ -905,7 +979,7 @@ function Inspector({ id, obs, calls, report, archived }: { id: string | null; ob
   const o = id ? obs.get(id) : fallback;
   const c = id && !o ? calls.get(id) : undefined;
   return (
-    <section className="panel inspector">
+    <section id="provenance" className="panel inspector">
       <header>
         <h2>Provenance</h2>
         <small>{id ?? (fallback ? `${fallback.id} · the detected move` : "select any item")}</small>
@@ -953,6 +1027,7 @@ function Inspector({ id, obs, calls, report, archived }: { id: string | null; ob
                 </>
               )}
             </dl>
+            <OutLinks links={linksForObservation(o, report)} />
             {o.sourceCallIds.length > 0 && (
               <ul className="calls">
                 {o.sourceCallIds.map((cid) => {
@@ -973,15 +1048,54 @@ function Inspector({ id, obs, calls, report, archived }: { id: string | null; ob
   );
 }
 
+/** Links that leave PHASESHIFT: Solscan for transactions, wallets and tokens, GeckoTerminal for pools. */
+function OutLinks({ links }: { links: OutLink[] }) {
+  if (!links.length) return null;
+  return (
+    <div className="out-links">
+      {links.map((l) => (
+        <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
+          {l.label}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** The official reference page for the endpoint or RPC method behind a call. */
+function CallLinks({ c }: { c: SourceCall }) {
+  const d = docsForCall(c);
+  if (!d) return null;
+  return (
+    <div className="out-links">
+      <a href={d.href} target="_blank" rel="noreferrer">
+        {d.label}
+      </a>
+    </div>
+  );
+}
+
 function CallItem({ c }: { c: SourceCall }) {
   return (
     <li data-ok={c.ok ? 1 : 0}>
       <div>
-        {c.id} · {c.provider} · HTTP {c.httpStatus ?? "n/a"} · {c.latencyMs ?? "n/a"}ms
+        {c.id} · {c.provider === "coingecko" ? "CoinGecko" : "Solana RPC"} · {c.httpStatus ? `HTTP ${c.httpStatus}` : "no response"}
+        {typeof c.latencyMs === "number" ? ` · ${c.latencyMs} ms` : ""}
       </div>
       <div>{c.endpoint}</div>
       <div className="dim">{c.purpose}</div>
       <div className="dim">retrieved {c.retrievedAt ?? `failed (${c.error})`}</div>
+      <div className="out-links">
+        <a href={`#call-${c.id}`}>Show in the call log</a>
+        {(() => {
+          const d = docsForCall(c);
+          return d ? (
+            <a href={d.href} target="_blank" rel="noreferrer">
+              {d.label}
+            </a>
+          ) : null;
+        })()}
+      </div>
     </li>
   );
 }
@@ -1039,7 +1153,7 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
         <table className="table">
           <tbody>
             {calls.map((c) => (
-              <tr key={c.id}>
+              <tr key={c.id} id={`call-${c.id}`}>
                 <td className="mono">{c.id}</td>
                 <td className="q mono" data-s={c.ok ? "pass" : "fail"}>
                   {c.httpStatus ?? "ERR"}
@@ -1057,6 +1171,7 @@ function CallLog({ calls }: { calls: SourceCall[] }) {
                   <div className="mono dim" style={{ fontSize: 10.5 }}>
                     {c.endpoint}
                   </div>
+                  <CallLinks c={c} />
                 </td>
               </tr>
             ))}
@@ -1344,10 +1459,16 @@ function Actors({ report, obs, onSelect }: { report: InvestigationReport; obs: M
                 <td className="mono">{r.od?.firstSeen ? new Date(r.od.firstSeen * 1000).toISOString().slice(0, 10) : r.od && !r.od.complete ? "before its last 1,000 txs" : "not traced"}</td>
                 <td className="mono">
                   {r.f ? (
-                    <span className={r.shared ? "shared" : ""} title={r.shared ? "Shared with another wallet in this case" : ""}>
+                    <a
+                      className={r.shared ? "shared" : ""}
+                      href={solscanAccount(r.f).href}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={r.shared ? "Funder on Solscan · shared with another wallet in this case" : "Funder on Solscan"}
+                    >
                       {r.f.slice(0, 4)}…{r.f.slice(-4)}
                       {r.shared ? " ◆ shared" : ""}
-                    </span>
+                    </a>
                   ) : (
                     <span className="dim">{!r.od ? "not traced" : !r.od.complete ? "older than its last 1,000 txs" : "no SOL transfer in"}</span>
                   )}

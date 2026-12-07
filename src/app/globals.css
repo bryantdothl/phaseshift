@@ -564,3 +564,13 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .ctx-list b { display: block; color: var(--ink); font-size: 14px; margin: 2px 0 4px; }
 .ctx-list p { margin: 0; color: var(--ink-2); font-size: 13px; max-width: 100ch; }
 .ctx-meta { font-size: 11px; color: var(--ink-3); }
+
+.out-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 2px; font-size: 12px; }
+.out-links a { color: var(--signal); text-decoration: underline; text-underline-offset: 2px; }
+.calls .out-links { margin-top: 4px; }
+.flash { animation: flash-target 1.8s ease-out; }
+@keyframes flash-target { 0% { box-shadow: 0 0 0 2px var(--signal); } 100% { box-shadow: 0 0 0 2px transparent; } }
+tr.flash td { animation: flash-row 1.8s ease-out; }
+@keyframes flash-row { 0% { background: color-mix(in srgb, var(--signal) 22%, transparent); } 100% { background: transparent; } }
+[id^="hyp-"], [id^="call-"], #provenance { scroll-margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .flash, tr.flash td { animation: none; outline: 2px solid var(--signal); } }

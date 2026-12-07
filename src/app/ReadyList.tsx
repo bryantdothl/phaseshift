@@ -86,7 +86,10 @@ export default function ReadyList({ initial, compact = false }: { initial: Watch
                   <span className="ready-state mono">{STATE[it.screen.state]}</span>
                   <b>{r.symbol}</b>
                   <span className="dim small">
-                    {r.dex ?? "dex n/a"} · {it.board === "new" ? "new pool" : "top mover"} · liquidity {money(r.liquidityUsd)}
+                    {r.dex ?? "dex n/a"} · {it.board === "new" ? "new pool" : "top mover"} · liquidity {money(r.liquidityUsd)} ·{" "}
+                    <a href={`https://www.geckoterminal.com/solana/pools/${r.pool}`} target="_blank" rel="noreferrer" title="Pool chart on GeckoTerminal">
+                      chart
+                    </a>
                   </span>
                 </div>
                 <div className="ready-move mono">

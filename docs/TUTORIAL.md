@@ -77,6 +77,26 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 | Case memory | earlier cases with the same evidence pattern | open a related case |
 | Export | **Export report (Markdown)** and **Export data (JSON + call log)** | download |
 
+### Where each click goes
+
+The same rules hold on every case, for any token.
+
+| You click | What happens |
+|---|---|
+| A row in the event sequence, an observation in the evidence graph, an evidence chip (O…) | The provenance panel opens on it: value, method, event, retrieval and processing times, the calls behind it, and links to the thing itself |
+| A source in the evidence graph (C…) | The page scrolls to that call in the agent call log and highlights it; the provenance panel shows the call |
+| An explanation in the evidence graph (H-…) | The page scrolls to that explanation's card and highlights it |
+| **Transaction on Solscan** | The trade, liquidity event or confirmed transaction on solscan.io |
+| **Wallet on Solscan**, **Funder on Solscan**, a wallet or funder in the Actors table | The account on solscan.io |
+| The token address in the case header | The token on solscan.io |
+| The pool address in the case header, **Pool on GeckoTerminal**, a pool address on the radar, **chart** in the Ready list | The pool's chart on GeckoTerminal |
+| **Endpoint reference (CoinGecko docs)** | The CoinGecko API reference page for the endpoint behind that call |
+| **getTransaction reference** and the other Solana RPC links | The Solana RPC reference page for that method |
+| **Show in the call log** | The call's row in the agent call log |
+| A verdict on the radar or in the Ready list, a case in the case feed | That case page |
+
+Graph nodes also work from the keyboard: Tab to a node, then Enter.
+
 ## 4. Let the agent pick: Discover
 
 Press **Discover** (top bar or card 02) with an empty address. The agent takes the top four Solana pools on CoinGecko's 1-hour trending list (on-chain megafilter), checks their 5-minute history in parallel, skips pools that are too new or show no move above the threshold (it names them and says why), and investigates the first one that qualifies. It takes about 8 to 15 seconds.
