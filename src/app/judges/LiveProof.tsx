@@ -13,6 +13,8 @@ type Status = {
   livePrices: { connected: boolean; tokens: number; responsesToday: number; lastTickAt: string | null; reason: string | null };
 };
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 const ago = (iso: string | null, now: number) => {
   if (!iso) return "starting now";
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
@@ -51,8 +53,8 @@ export default function LiveProof() {
   };
   const rows: [string, string, string, string][] = [
     ["Just launched", `every ${st.radar.justLaunchedEverySec} s`, ago(st.radar.justLaunchedUpdatedAt, now), `${st.radar.justLaunched} newest Solana pools`],
-    ["Radar boards", `every ${st.radar.everyMin} min`, ago(st.radar.updatedAt, now), `${st.radar.refreshes} refreshes since start${st.radar.lastError ? ` · ${st.radar.lastError}` : ""}`],
-    ["Ready to analyse", `every ${st.watchlist.everyMin} min`, ago(st.watchlist.updatedAt, now), `${st.watchlist.ready} ready of ${st.watchlist.screened} screened`],
+    ["Radar boards", `every ${st.radar.everyMin} min`, ago(st.radar.updatedAt, now), `${plural(st.radar.refreshes, "refresh", "refreshes")} since start${st.radar.lastError ? ` · ${st.radar.lastError}` : ""}`],
+    ["Ready to analyse", `every ${st.watchlist.everyMin} min`, ago(st.watchlist.updatedAt, now), st.watchlist.updatedAt ? `${st.watchlist.ready} ready of ${st.watchlist.screened} screened` : "first screening is running"],
     [
       "Autonomous investigation",
       `within 5 min of a pool turning ready; timer every ${st.autonomousScan.everyMin} min`,
@@ -68,13 +70,13 @@ export default function LiveProof() {
       "Keep-warm",
       st.keepWarm.enabled ? `30 s after start, then every ${st.keepWarm.everyMin} min` : "off on this host",
       st.keepWarm.lastPingAt ? ago(st.keepWarm.lastPingAt, now) : st.keepWarm.enabled ? firstIn(30) : "off on this host",
-      st.keepWarm.lastStatus ? `last ping HTTP ${st.keepWarm.lastStatus} · ${st.keepWarm.pings} pings since start` : "pings the public URL so the free host stays awake",
+      st.keepWarm.lastStatus ? `last ping HTTP ${st.keepWarm.lastStatus} · ${plural(st.keepWarm.pings, "ping", "pings")} since start` : "pings the public URL so the free host stays awake",
     ],
     [
       "Live prices",
       "about 1 s, while a page is open",
       st.livePrices.lastTickAt ? ago(st.livePrices.lastTickAt, now) : "no viewer yet",
-      st.livePrices.connected ? `streaming ${st.livePrices.tokens} tokens · ${st.livePrices.responsesToday} updates today` : st.livePrices.reason ?? "socket closed while nobody is watching (saves API credit)",
+      st.livePrices.connected ? `streaming ${plural(st.livePrices.tokens, "token", "tokens")} · ${plural(st.livePrices.responsesToday, "update", "updates")} today` : st.livePrices.reason ?? "socket closed while nobody is watching (saves API credit)",
     ],
   ];
   return (
