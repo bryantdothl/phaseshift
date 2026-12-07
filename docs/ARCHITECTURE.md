@@ -73,11 +73,12 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
   | Ready to analyse | 5 min (`PHASESHIFT_WATCHLIST_EVERY_MIN`) | 12 (5-minute OHLCV) | pools the agent can explain now |
   | Event-driven investigation | after each screening, when a ready pool is not yet covered | up to 40 | investigates the strongest uncovered ready pool within about 5 minutes of it turning ready |
   | Timer scan | 15 min, first one 1 min after boot (`PHASESHIFT_SCAN_EVERY_MIN`) | up to 40 | the strongest ready pool or a discovered one, alternating with tripwires |
-  | Keep-warm | 5 min (`PHASESHIFT_KEEPWARM_MIN`) | 0 | the free host never sleeps |
+  | Keep-warm | 30 s after boot, then 5 min (`PHASESHIFT_KEEPWARM_MIN`) | 0 | the free host never sleeps |
+  | Self-check | 20 s after boot, then 6 h | 12 CoinGecko + 1 Solana RPC | every data source the agent depends on, shown on `/judges` and in `/api/status` |
   | Live prices | per tick (about 1 s) while a page is open | WebSocket, 0.1 credit per response | prices on the radar, the ready list and case pages; the socket closes 90 s after the last viewer and stops at `PHASESHIFT_STREAM_DAILY_MAX` |
  `runScan` refuses to start a second scan while one runs or within four minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
 - The in-memory archive and scan state live on `globalThis`, because Next.js bundles the startup hook separately from the routes; both see the same cases.
-- `/api/status` reports health and the scan state without calling any data source. The `keepalive` workflow calls it every 10 minutes so a free host does not sleep, and the `deploy` workflow redeploys after CI passes and waits for it to answer.
+- `/api/status` reports health and the scan state without calling any data source. The server pings it itself (keep-warm) so a free host does not sleep; the `keepalive` workflow is a best-effort backup on GitHub's schedule. The `deploy` workflow redeploys after CI passes when the `RENDER_DEPLOY_HOOK_URL` secret is set, and waits for it to answer.
 - Published cases in `docs/cases/` load when the live archive does not hold them, so case links survive restarts.
 
 ## Security

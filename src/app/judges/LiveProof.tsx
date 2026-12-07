@@ -14,7 +14,7 @@ type Status = {
 };
 
 const ago = (iso: string | null, now: number) => {
-  if (!iso) return "not yet since this start";
+  if (!iso) return "starting now";
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
   return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 };
@@ -43,6 +43,12 @@ export default function LiveProof() {
     };
   }, []);
   if (!st) return <p className="dim">{err ?? "Reading this server's live state…"}</p>;
+  // Boot time from the server's own clock, so a loop that has not run yet shows a countdown to its first run.
+  const bootAt = Date.parse(st.now) - st.uptimeSec * 1000;
+  const firstIn = (delaySec: number) => {
+    const left = Math.round((bootAt + delaySec * 1000 - now) / 1000);
+    return left > 0 ? `first run in ${left}s` : "running now";
+  };
   const rows: [string, string, string, string][] = [
     ["Just launched", `every ${st.radar.justLaunchedEverySec} s`, ago(st.radar.justLaunchedUpdatedAt, now), `${st.radar.justLaunched} newest Solana pools`],
     ["Radar boards", `every ${st.radar.everyMin} min`, ago(st.radar.updatedAt, now), `${st.radar.refreshes} refreshes since start${st.radar.lastError ? ` · ${st.radar.lastError}` : ""}`],
@@ -57,8 +63,13 @@ export default function LiveProof() {
           ? `first run at ${st.autonomousScan.nextRunAt.slice(11, 16)} UTC`
           : "waiting for the first run",
     ],
-    ["Data-source self-check", "90 s after start, then every 6 h", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : "not yet since this start", st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "runs 90 s after the server starts"],
-    ["Keep-warm", st.keepWarm.enabled ? `every ${st.keepWarm.everyMin} min` : "off on this host", ago(st.keepWarm.lastPingAt, now), st.keepWarm.lastStatus ? `last ping HTTP ${st.keepWarm.lastStatus}` : "first ping 5 min after start"],
+    ["Data-source self-check", "20 s after start, then every 6 h", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : firstIn(20), st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "checks every CoinGecko endpoint and the Solana RPC"],
+    [
+      "Keep-warm",
+      st.keepWarm.enabled ? `30 s after start, then every ${st.keepWarm.everyMin} min` : "off on this host",
+      st.keepWarm.lastPingAt ? ago(st.keepWarm.lastPingAt, now) : st.keepWarm.enabled ? firstIn(30) : "off on this host",
+      st.keepWarm.lastStatus ? `last ping HTTP ${st.keepWarm.lastStatus} · ${st.keepWarm.pings} pings since start` : "pings the public URL so the free host stays awake",
+    ],
     [
       "Live prices",
       "about 1 s, while a page is open",

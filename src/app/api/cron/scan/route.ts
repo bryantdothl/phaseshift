@@ -9,7 +9,7 @@ export const maxDuration = 60;
 /**
  * External trigger for the autonomous scan (Vercel Cron or the GitHub Actions schedule), with
  * `Authorization: Bearer $CRON_SECRET`. The server also scans on its own schedule; runScan skips a call that
- * comes within ten minutes of the previous scan, so both triggers can be active without double work.
+ * comes within four minutes of the previous investigation, so both triggers can be active without double work.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

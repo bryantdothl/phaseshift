@@ -43,6 +43,9 @@ export async function pingOnce(url: string, fetcher: typeof fetch = fetch): Prom
   keepWarmState.lastPingAt = new Date().toISOString();
 }
 
+/** Delay before the first ping after boot. */
+export const KEEPWARM_FIRST_MS = 30_000;
+
 export function startKeepWarm(): void {
   if (keepWarmState.enabled) return;
   const raw = process.env.PHASESHIFT_KEEPWARM_MIN;
@@ -50,5 +53,7 @@ export function startKeepWarm(): void {
   const url = keepWarmUrl();
   if (!url || everyMin === 0) return;
   Object.assign(keepWarmState, { enabled: true, url, everyMin });
+  // First ping 30 s after boot, so the state page shows a real result right away, then every few minutes.
+  setTimeout(() => void pingOnce(url), KEEPWARM_FIRST_MS).unref?.();
   setInterval(() => void pingOnce(url), everyMin * 60_000).unref?.();
 }

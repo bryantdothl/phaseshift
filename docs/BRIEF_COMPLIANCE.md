@@ -78,7 +78,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Retries, timeouts, rate limits, response validation | TESTED | `src/lib/http.ts`, `tests/client.test.ts` |
 | Prompt injection | IMPLEMENTED | no LLM in the loop; metadata rendered as text |
 | REMEMBER stage | TESTED | case memory `src/engine/memory.ts`, `tests/memory.test.ts` |
-| Runs without a person | VERIFIED | scan schedule at boot, keepalive and auto-deploy workflows; `docs/ARCHITECTURE.md` "Running without a person" |
+| Runs without a person | VERIFIED | in-process loops started at boot (radar, new pools, screening, investigations, self-check, keep-warm), verified live on `/judges`; keepalive and auto-deploy workflows as optional backups; `docs/ARCHITECTURE.md` "Running without a person" |
 | Response time | VERIFIED | independent calls in parallel, soft deadline for slow RPC (`tests/agent.test.ts`). Live on Render: full investigation of a known pool 10.8 to 12.1 s; Discover with no input 8.1 s (case PS-MXDHU2QI3SY, 26 source calls, passed over a pool with 15 candles) |
 | Documentation for other agents | VERIFIED | public `/mcp` page generated from the live tool list: setup, arguments, decision contract, a real response, limits |
 
