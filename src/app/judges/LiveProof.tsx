@@ -49,7 +49,7 @@ export default function LiveProof() {
     ["Ready to analyse", `every ${st.watchlist.everyMin} min`, ago(st.watchlist.updatedAt, now), `${st.watchlist.ready} ready of ${st.watchlist.screened} screened`],
     [
       "Autonomous investigation",
-      `every ${st.autonomousScan.everyMin} min`,
+      `within 5 min of a pool turning ready; timer every ${st.autonomousScan.everyMin} min`,
       st.autonomousScan.running ? "running now" : ago(st.autonomousScan.lastRunAt, now),
       st.autonomousScan.lastCaseId
         ? `${st.autonomousScan.lastSymbol ?? ""} → case ${st.autonomousScan.lastCaseId}`

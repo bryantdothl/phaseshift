@@ -74,10 +74,9 @@ export default function JudgesPage() {
       </div>
 
       <section className="doc">
-        <p className="intro-kicker mono">CoinGecko × Superteam Long Tail Hackathon 2026 · AI Agents with CoinGecko Data</p>
         <h1>The brief, line by line, and live proof that the agent runs on its own.</h1>
         <p className="lede">
-          PHASESHIFT is an AI agent for traders and trading bots on Solana. When a long-tail pool moves sharply it works out what the evidence says about why: it rebuilds the move from
+          PHASESHIFT is our entry to the CoinGecko × Superteam Long Tail Hackathon 2026, AI Agents track: an agent for traders and trading bots on Solana. When a long-tail pool moves sharply it works out what the evidence says about why: it rebuilds the move from
           block-timestamped trades and liquidity events, traces who funded the wallets behind it, tests eight competing explanations and ends with one decision a bot can act on, allow,
           review or block. Around the clock it also watches new launches, screens movers and investigates the strongest one on its own.
         </p>

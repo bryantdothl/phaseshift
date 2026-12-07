@@ -15,7 +15,7 @@ export default function AutoScan() {
   return (
     <p className="autoscan mono">
       <span data-s={st.lastError ? "warn" : st.running ? "run" : "on"}>{st.running ? "SCANNING NOW" : "AUTONOMOUS SCAN ON"}</span>
-      every {st.everyMin} min · runs since start {st.runs}
+      new ready pools within 5 min, timer every {st.everyMin} min · runs since start {st.runs}
       {st.lastRunAt ? ` · last ${utc(st.lastRunAt)}${st.lastMode ? ` (${st.lastMode})` : ""}` : ""}
       {st.lastCaseId ? (
         <>

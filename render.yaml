@@ -33,7 +33,7 @@ services:
       - key: PHASESHIFT_WATCHLIST_EVERY_MIN
         value: "5"
       - key: PHASESHIFT_STREAM_DAILY_MAX
-        value: "50000"
+        value: "30000"
       - key: PHASESHIFT_KEEPWARM_MIN
         value: "5"
       - key: PUBLIC_BASE_URL

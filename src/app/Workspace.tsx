@@ -284,15 +284,14 @@ const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
 function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () => void; busy: boolean }) {
   return (
     <section className="intro">
-      <p className="intro-kicker mono">For traders and trading bots on Solana · AI agent · CoinGecko on-chain data</p>
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
       <p className="intro-lede">
-        It rebuilds the move from block-timestamped trades and liquidity events, traces who funded the wallets behind it, tests eight competing explanations and ends with one decision a
-        bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API call it came from.
+        An AI agent for traders and trading bots on Solana, built on CoinGecko on-chain data. It rebuilds the move from block-timestamped trades and liquidity events, traces who funded
+        the wallets behind it, tests eight competing explanations and ends with one decision a bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API
+        call it came from.
       </p>
       <div className="start-grid">
         <article className="start-card primary">
-          <span className="start-n mono">01</span>
           <h2>Investigate a token</h2>
           <p>Paste a mint or pool address in the bar above. In about 10 to 20 seconds you get the verdict, what the data supports and rules out, and the evidence behind it.</p>
           <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
@@ -300,35 +299,24 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
           </button>
         </article>
         <article className="start-card">
-          <span className="start-n mono">02</span>
           <h2>Let the agent pick</h2>
           <p>No address needed. The agent screens Solana&apos;s top movers, skips pools without enough history and investigates the most unusual move it finds.</p>
           <button className="btn" type="button" disabled={busy} onClick={onDiscover}>
             Discover
           </button>
         </article>
-        <article className="start-card">
-          <span className="start-n mono">03</span>
-          <h2>Watch the market</h2>
-          <p>About 100 Solana pools refreshed every 2 minutes, new launches every minute, prices moving live while you watch, and plain flags for spikes, thin liquidity and one-sided flow.</p>
-          <a className="btn" href="/radar">
-            Open the radar
-          </a>
-        </article>
-        <article className="start-card">
-          <span className="start-n mono">04</span>
-          <h2>Plug it into a bot or wallet</h2>
-          <p>Agents call it over MCP or HTTP before a trade. Traders use it as a Solana Blink and can record the verdict on-chain with their own wallet.</p>
-          <span className="start-links">
-            <a className="btn" href="/mcp">
-              For agents
-            </a>
-            <a className="btn" href="/blink">
-              Blink
-            </a>
-          </span>
-        </article>
       </div>
+      <ul className="start-more">
+        <li>
+          <a href="/radar">Radar</a> About 100 Solana pools refreshed every 2 minutes, new launches every minute, live prices while you watch.
+        </li>
+        <li>
+          <a href="/mcp">For agents</a> Call the same check over MCP or HTTP before a bot trades.
+        </li>
+        <li>
+          <a href="/blink">Blink</a> Run it as a Solana Action and record the verdict on-chain with your own wallet.
+        </li>
+      </ul>
     </section>
   );
 }

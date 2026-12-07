@@ -14,11 +14,13 @@ describe("autonomous scan guards", () => {
     expect(r.mode).toBe("skipped");
     expect(r.reason).toMatch(/already running/);
   });
-  it("skips a second trigger within ten minutes of the last scan", async () => {
-    scanState.lastRunAt = new Date(Date.now() - 5 * 60_000).toISOString();
-    const r = await runScan("scheduler");
-    expect(r.mode).toBe("skipped");
-    expect(r.reason).toMatch(/less than 10 minutes/);
+  it("keeps at least four minutes between investigations, whatever triggers them", async () => {
+    scanState.lastRunAt = new Date(Date.now() - 2 * 60_000).toISOString();
+    for (const trigger of ["scheduler", "cron", "watchlist"] as const) {
+      const r = await runScan(trigger);
+      expect(r.mode).toBe("skipped");
+      expect(r.reason).toMatch(/less than 4 minutes/);
+    }
   });
   it("starts the schedule once and records it without a key", async () => {
     vi.useFakeTimers();

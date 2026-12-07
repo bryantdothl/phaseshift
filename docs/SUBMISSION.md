@@ -12,7 +12,7 @@ Rules from the form itself:
 ### 1. Link to Your Submission (required)
 https://phaseshift-2wnj.onrender.com
 
-Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 12 of 12 checks OK (2026-12-07 18:24 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, an autonomous investigation every 15 minutes, and live prices every second while a page is open.
+Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 12 of 12 checks OK (2026-12-07 18:24 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, a newly ready pool investigated within 5 minutes (plus a 15-minute timer for tripwires), and live prices every second while a page is open.
 
 ### 2. Tweet Link (optional, recommended)
 FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
@@ -81,7 +81,7 @@ For judges, the brief line by line with the live state of every loop: https://ph
 Radar, Just launched and Ready to analyse, live 24/7: https://phaseshift-2wnj.onrender.com/radar
 Solana Blink with an optional on-chain memo of the verdict: https://phaseshift-2wnj.onrender.com/blink
 For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for Claude Code, Cursor and stdio clients, and the allow / review / block contract)
-It runs on its own: an autonomous investigation every 15 minutes, with a live log at https://phaseshift-2wnj.onrender.com/cases and the state of every loop at https://phaseshift-2wnj.onrender.com/api/status
+It runs on its own: a newly ready pool is investigated within 5 minutes, a timer adds a scan every 15 minutes, with a live log at https://phaseshift-2wnj.onrender.com/cases and the state of every loop at https://phaseshift-2wnj.onrender.com/api/status
 Runnable use cases (no key needed): https://github.com/bryantdothl/phaseshift/blob/main/examples/README.md
 Tutorial: https://github.com/bryantdothl/phaseshift/blob/main/docs/TUTORIAL.md
 Live case with its full report and call log: https://github.com/bryantdothl/phaseshift/blob/main/docs/CASES.md
@@ -106,7 +106,7 @@ Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-
 | 1:45–2:00 | Guide step 2: In plain words; What happened next | "The numbers are explained in plain language, and it checks what the pool did after the case." |
 | 2:00–2:30 | /blink: Check before trading, then Record verdict on Solana, approve in Phantom, Solscan link | "Traders can use it as a Solana Blink, and record the verdict on-chain with their own wallet as proof they checked before trading." |
 | 2:30–2:45 | /mcp page, the Claude Code line | "Trading agents call the same check over MCP before they trade." |
-| 2:45–3:00 | Case feed with AUTONOMOUS SCAN ON, repo URL | "It runs on its own every fifteen minutes. Powered by CoinGecko API." |
+| 2:45–3:00 | Case feed with AUTONOMOUS SCAN ON, repo URL | "Nobody presses anything here. When a pool starts moving, it is investigated within five minutes. Powered by CoinGecko API." |
 
 Say only what the screen shows; do not reuse numbers from an earlier case for a live run.
 

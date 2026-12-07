@@ -35,7 +35,7 @@ export const MAX_TOKENS = 40;
 export const WATCH_TTL_MS = 90_000;
 const dailyMax = () => {
   const n = Number(process.env.PHASESHIFT_STREAM_DAILY_MAX);
-  return Number.isFinite(n) && n >= 0 ? n : 50_000;
+  return Number.isFinite(n) && n >= 0 ? n : 30_000;
 };
 
 type Shared = {

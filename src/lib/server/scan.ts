@@ -4,7 +4,7 @@ import { nextReadyPool } from "./watchlist";
 import { VERDICT_RANK, nextTripwire, recentlyScanned, scanTick, summarize, updateTripwire, type CaseSummary } from "./store";
 import { notifyCase } from "./notify";
 
-export type ScanTrigger = "scheduler" | "cron";
+export type ScanTrigger = "scheduler" | "cron" | "watchlist";
 
 export interface ScanOutcome {
   mode: "tripwire" | "discovery" | "skipped";
@@ -51,7 +51,8 @@ export const scanState: ScanState = (g.__psScan ??= {
 });
 
 /** Two triggers (the in-process schedule and the external cron) must not investigate twice within this gap. */
-const MIN_GAP_MS = 10 * 60_000;
+/** Smallest gap between two autonomous investigations, whatever triggers them (protects the API budget). */
+const MIN_GAP_MS = 4 * 60_000;
 
 /**
  * One autonomous step. Odd ticks re-investigate the next tripwire and alert only if its Trade Guard verdict got worse;
@@ -67,7 +68,8 @@ export async function runScan(trigger: ScanTrigger): Promise<ScanOutcome> {
   scanState.lastTrigger = trigger;
   try {
     const tick = await scanTick();
-    const trip = tick % 2 === 1 ? await nextTripwire() : null;
+    // A watchlist trigger means a newly ready pool is waiting: investigate it, do not spend the turn on a tripwire.
+    const trip = trigger !== "watchlist" && tick % 2 === 1 ? await nextTripwire() : null;
     let out: ScanOutcome;
     if (trip) {
       const report = await runInvestigation({ address: trip.address }, { origin: "autonomous" });

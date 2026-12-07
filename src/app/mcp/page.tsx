@@ -96,14 +96,10 @@ export default async function McpPage() {
           number, and one decision it can act on: <b>allow</b>, <b>review</b> or <b>block</b>. No account, no key, read-only. The agent never signs or moves anything.
         </p>
 
-        <div className="status-strip mono" role="status">
-          <span data-s="on">SERVER UP</span>
-          <span data-s={keyOk ? "on" : "warn"}>{keyOk ? "COINGECKO DATA CONNECTED" : "COINGECKO KEY MISSING"}</span>
-          <span data-s={scanState.enabled ? "on" : "off"}>{scanState.enabled ? `AUTONOMOUS SCAN EVERY ${scanState.everyMin} MIN` : "AUTONOMOUS SCAN OFF"}</span>
-          <span>MCP {MCP_PROTOCOL_VERSIONS[0]}</span>
-          <span>STREAMABLE HTTP · JSON</span>
-          <span>{MCP_TOOLS.length} TOOLS</span>
-        </div>
+        <p className="server-state" role="status">
+          <span data-s="on">Server up</span> · <span data-s={keyOk ? "on" : "warn"}>{keyOk ? "CoinGecko connected" : "CoinGecko key missing"}</span> ·{" "}
+          {scanState.enabled ? "new moves investigated within 5 minutes" : "autonomous scan off"} · MCP {MCP_PROTOCOL_VERSIONS[0]} over Streamable HTTP · {MCP_TOOLS.length} tools
+        </p>
 
         <CopyBlock label="Endpoint" text={endpoint} />
       </section>

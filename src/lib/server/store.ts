@@ -145,6 +145,19 @@ export async function recentlyScanned(pool: string, cooldownSec = 6 * 3600): Pro
   return false;
 }
 
+/** True when at least one of these pools has not been investigated autonomously within the cooldown. Read-only. */
+export async function hasUncoveredReady(pools: string[], cooldownSec = 6 * 3600): Promise<boolean> {
+  for (const pool of pools) {
+    if (storeKind() === "redis") {
+      if ((await redis(["EXISTS", `seen:${pool}`])) === 0) return true;
+    } else {
+      const t = mem.seen.get(pool);
+      if (!t || Date.now() - t >= cooldownSec * 1000) return true;
+    }
+  }
+  return false;
+}
+
 /* ---------------------------------------------------------------- tripwires */
 
 export interface Tripwire {
