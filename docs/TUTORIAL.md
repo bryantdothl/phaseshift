@@ -11,7 +11,7 @@ PHASESHIFT is an entry in the CoinGecko × Superteam Long Tail Hackathon (Decemb
 3. [Every panel on a case page](#3-every-panel-on-a-case-page)
 4. [Let the agent pick: Discover](#4-let-the-agent-pick-discover)
 5. [Look back: Past time](#5-look-back-past-time)
-6. [Watch the market: Radar](#6-watch-the-market-radar)
+6. [Watch the market: Ready to analyse and Radar](#6-watch-the-market-ready-to-analyse-and-radar)
 7. [It runs on its own: case feed and scan status](#7-it-runs-on-its-own-case-feed-and-scan-status)
 8. [Use it as a Solana Blink](#8-use-it-as-a-solana-blink)
 9. [Connect a trading agent or bot](#9-connect-a-trading-agent-or-bot)
@@ -22,7 +22,7 @@ PHASESHIFT is an entry in the CoinGecko × Superteam Long Tail Hackathon (Decemb
 ## 1. Your first investigation
 
 1. Open the home page. The latest finished case is already on screen, so you can read a real result before typing anything.
-2. In the card **01 Investigate a token**, press **Try it on a real token**. This investigates CALLOOOR, a PumpSwap token. To use your own, paste a Solana token mint or pool address into the bar at the top and press **Investigate**.
+2. In the card **Investigate a token**, press **Try it on a real token**. This investigates CALLOOOR, a PumpSwap token. To use your own, paste a Solana token mint or pool address into the bar at the top and press **Investigate**.
 3. Watch the stage rail fill in: DISCOVER, SCREEN, DETECT, RECONSTRUCT, INVESTIGATE, CONNECT, HYPOTHESIZE, FALSIFY, VALIDATE, REPORT, REMEMBER. The line under it shows each source call as it happens.
 4. A full investigation takes about 10 to 20 seconds and uses at most 40 source calls. If the same token or pool was investigated in the last 10 minutes, by you, someone else or the agent on its own, that case opens at once with no new API call and a note saying how old it is; **Run a fresh investigation** starts a new one.
 
@@ -30,7 +30,7 @@ What the agent did in that time:
 
 - found the pools of the token and picked the deepest one with at least $5,000 liquidity;
 - scored every 5-minute candle against the pool's own history and picked the most unusual move (robust z-score of 4 or more);
-- pulled the trades and liquidity events inside that move, the SOL price over the same window, the token's other pools, holder history, the 40 largest holders, lifetime top traders and token info from CoinGecko;
+- pulled the trades and liquidity events inside that move, the SOL price over the same window, the token's other pools, holder history, the 40 largest holders, lifetime top traders and token info from CoinGecko, plus CoinGecko's Coin Insights from the days of the move as context;
 - read the mint account on Solana (mint and freeze authority, Token-2022 extensions), confirmed key transactions on-chain and traced who first funded the four wallets that traded most in the direction of the move;
 - tested eight explanations against all of it and turned the result into a Trade Guard verdict.
 
@@ -99,7 +99,7 @@ Graph nodes also work from the keyboard: Tab to a node, then Enter.
 
 ## 4. Let the agent pick: Discover
 
-Press **Discover** (top bar or card 02) with an empty address. The agent takes the top four Solana pools on CoinGecko's 1-hour trending list (on-chain megafilter), checks their 5-minute history in parallel, skips pools that are too new or show no move above the threshold (it names them and says why), and investigates the first one that qualifies. It takes about 8 to 15 seconds.
+Press **Discover** (in the top bar or on the **Let the agent pick** card) with an empty address. The agent takes the top four Solana pools on CoinGecko's 1-hour trending list (on-chain megafilter), checks their 5-minute history in parallel, skips pools that are too new or show no move above the threshold (it names them and says why), and investigates the first one that qualifies. It takes about 8 to 15 seconds.
 
 ## 5. Look back: Past time
 
@@ -110,7 +110,7 @@ Press **Past time**, pick a UTC date and time, then **Investigate**. The agent u
 **Ready to analyse** sits on the home page and at the top of the radar. It is the agent's own shortlist: every 5 minutes, day and night, it screens the radar's 8 top movers and 4 newest pools against their 5-minute history and keeps the ones with a move in the last 24 hours that stands out (robust z-score of 4 or more). Each row shows that move (for example "5m +34.2% · z 7.1 · 40 min ago"), the live price and an **Analyse** button that starts a full investigation; a pool already investigated also links to its verdict. On the radar page, **Screened but not ready** lists the pools the agent left out and why: quiet, too new for a baseline, or no recent trades. The autonomous scan investigates the strongest ready pool it has not covered in the last 6 hours.
 
 
-Open **Radar** from the top menu or card 03. Every 2 minutes, around the clock, the server reads CoinGecko's on-chain megafilter for Solana and shows about 100 pools on three tabs:
+Open **Radar** from the top menu or the link under the start buttons on the home page. Every 2 minutes, around the clock, the server reads CoinGecko's on-chain megafilter for Solana and shows about 100 pools on three tabs:
 
 - **Moving now**: CoinGecko's 1-hour trending rank, pools with at least $20k liquidity and $50k 24h volume;
 - **Most volume**: highest 24h volume, at least $50k liquidity;
@@ -136,7 +136,7 @@ The server keeps itself current with no person and no outside scheduler: new poo
 
 ## 8. Use it as a Solana Blink
 
-Open **Blink** from the top menu or card 04.
+Open **Blink** from the top menu or the link under the start buttons on the home page.
 
 1. Paste a token mint into the Blink card and press **Check before trading**. Nothing is signed; after about 10 to 20 seconds the card shows the token, the verdict, the bot action and the reasons.
 2. **Open the evidence** opens the full case page.

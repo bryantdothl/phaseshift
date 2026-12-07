@@ -99,12 +99,12 @@ Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-
 
 | Time | On screen | Narration |
 |---|---|---|
-| 0:00–0:15 | Home page: kicker line and the four start cards | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it. PHASESHIFT is an AI agent that works that out from CoinGecko on-chain data." |
+| 0:00–0:15 | Home page: headline, the two start buttons and the links under them | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it. PHASESHIFT is an AI agent that works that out from CoinGecko on-chain data." |
 | 0:15–0:35 | Home: Ready to analyse box with the green live-price dots; then Radar, Just launched tab | "Around the clock it screens Solana's top movers and new launches and keeps the ones it can actually explain. Prices move live, and new pools show up within a minute." |
-| 0:35–0:55 | Press **Analyse** on the top ready row (or **Try it on a real token**); the stage rail fills | "Press Investigate. In about ten to twenty seconds it pulls trades, liquidity events, holders and top traders from CoinGecko and checks the mint on Solana." |
+| 0:35–0:55 | Press **Analyse** on the top ready row (or **Try it on a real token**); the stage rail fills | "Press Analyse. If the agent already investigated this pool in the last ten minutes the case opens at once; otherwise, in about ten to twenty seconds, it pulls trades, liquidity events, holders and top traders from CoinGecko and checks the mint on Solana." |
 | 0:55–1:20 | Case header and the "Read a case in 30 seconds" guide; Trade Guard verdict | "Every case ends with one decision a bot can act on: allow, review or block, with the reasons." Read out the verdict on screen. |
-| 1:20–1:45 | Guide step 3: Competing explanations; click an evidence chip; Provenance panel | "It tests eight explanations and keeps the ones the data cannot contradict. Every number opens the exact API call behind it." |
-| 1:45–2:00 | Guide step 2: In plain words; What happened next | "The numbers are explained in plain language, and it checks what the pool did after the case." |
+| 1:20–1:45 | Guide step 3: Competing explanations; click an evidence chip; Provenance panel; open **Transaction on Solscan**; in the evidence graph click an explanation, then a source | "It tests eight explanations and keeps the ones the data cannot contradict. Every number opens the exact API call behind it, and the trade itself on Solscan." |
+| 1:45–2:00 | Guide step 2: In plain words; What happened next; CoinGecko Coin Insights around the move | "The numbers are explained in plain language. CoinGecko's own Coin Insights from the days of the move sit next to the evidence as context, and it checks what the pool did after the case." |
 | 2:00–2:30 | /blink: Check before trading, then Record verdict on Solana, approve in Phantom, Solscan link | "Traders can use it as a Solana Blink, and record the verdict on-chain with their own wallet as proof they checked before trading." |
 | 2:30–2:45 | /mcp page, the Claude Code line | "Trading agents call the same check over MCP before they trade." |
 | 2:45–3:00 | Case feed with AUTONOMOUS SCAN ON, repo URL | "Nobody presses anything here. When a pool starts moving, it is investigated within five minutes. Powered by CoinGecko API." |
