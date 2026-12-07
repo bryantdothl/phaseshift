@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { HypothesisResult, InvestigationReport, Observation, SourceCall, StageName } from "@/engine/types";
 import { reportToMarkdown } from "@/engine/markdown";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
@@ -164,7 +164,11 @@ export default function Workspace({ initial }: { initial?: InvestigationReport }
           <p>{phase.message}</p>
         </div>
       )}
-      {report && <Report report={report} selected={selected} onSelect={setSelected} archived={!!initial && report === initial} />}
+      {report && (
+        <div key={report.id} className="phase-in">
+          <Report report={report} selected={selected} onSelect={setSelected} archived={!!initial && report === initial} />
+        </div>
+      )}
 
       <footer className="attr">
         <span>
@@ -209,7 +213,9 @@ function Intro() {
       </p>
       <div className="chain">
         {["observation", "→", "time reconstruction", "→", "evidence links", "→", "competing explanations", "→", "contradiction search", "→", "audit trail"].map((x, i) => (
-          <span key={i}>{x}</span>
+          <span key={i} style={{ "--i": i } as CSSProperties}>
+            {x}
+          </span>
         ))}
       </div>
     </section>
@@ -255,7 +261,9 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           )}
           <ul className="summary">
             {report.summary.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i} style={{ "--i": i } as CSSProperties}>
+                {s}
+              </li>
             ))}
           </ul>
           <CaseLinks report={report} />
@@ -501,8 +509,8 @@ function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResul
         <div className="body dim">No explanations were tested because no anomalous event was established.</div>
       ) : (
         <div className="hyps">
-          {hyps.map((h) => (
-            <article key={h.id} className="hyp">
+          {hyps.map((h, i) => (
+            <article key={h.id} className="hyp" style={{ "--i": i } as CSSProperties}>
               <div className="hyp-head">
                 <h3>{h.title}</h3>
                 <span style={{ display: "inline-flex", gap: 6 }}>
@@ -557,7 +565,7 @@ function Inspector({ id, obs, calls, report, archived }: { id: string | null; ob
         <h2>Provenance</h2>
         <small>{id ?? "select any item"}</small>
       </header>
-      <div className="body">
+      <div className="body readout" key={id ?? "none"}>
         {!o && !c && <div className="empty">Select a row, node or evidence chip to see where the value came from.</div>}
         {o && (
           <>

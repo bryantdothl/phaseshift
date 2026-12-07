@@ -251,3 +251,85 @@ footer.attr { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--l
 .dlabel[data-l="HISTORICAL"] { color: var(--inconc); border-color: color-mix(in srgb, var(--inconc) 50%, transparent); }
 .dlabel[data-l="CACHED"] { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 50%, transparent); }
 .dlabel[data-l="UNAVAILABLE"] { color: var(--contra); border-color: color-mix(in srgb, var(--contra) 50%, transparent); }
+
+/* ---------- motion: "phase shift" ----------
+   One idea carried everywhere: a signal is acquired, then locks. Content arrives with a short
+   horizontal phase offset and settles; the amber scan line marks the moment data lands.
+   Every effect runs once per event (no idle loops except the running stage), and the
+   reduced-motion block above removes all of it. */
+:root {
+  --ease-lock: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-acquire: 520ms;
+}
+
+/* page to page: the old view drifts out of phase, the new one locks in. The brand mark stays put. */
+@view-transition { navigation: auto; }
+.mark { view-transition-name: brand; }
+::view-transition-old(root) { animation: phase-out 220ms ease-in both; }
+::view-transition-new(root) { animation: phase-in 420ms var(--ease-lock) both; }
+@keyframes phase-out { to { opacity: 0; transform: translateX(-10px); filter: saturate(0.3); } }
+@keyframes phase-in { from { opacity: 0; transform: translateX(14px); } }
+
+/* a finished report: panels acquire one after another, in reading order */
+.phase-in > .panel, .phase-in .col > .panel { animation: acquire var(--t-acquire) var(--ease-lock) both; }
+.phase-in > .panel:nth-child(2) { animation-delay: 70ms; }
+.phase-in .col:first-child > .panel:nth-child(1) { animation-delay: 140ms; }
+.phase-in .col:first-child > .panel:nth-child(2) { animation-delay: 200ms; }
+.phase-in .col:first-child > .panel:nth-child(3) { animation-delay: 260ms; }
+.phase-in .col:first-child > .panel:nth-child(n + 4) { animation-delay: 320ms; }
+.phase-in .col:last-child > .panel:nth-child(1) { animation-delay: 170ms; }
+.phase-in .col:last-child > .panel:nth-child(2) { animation-delay: 230ms; }
+.phase-in .col:last-child > .panel:nth-child(n + 3) { animation-delay: 290ms; }
+@keyframes acquire {
+  from { opacity: 0; transform: translateX(10px); clip-path: inset(0 0 0 6%); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+
+/* the case header gets the lock signal: one amber line sweeps down it when the data lands */
+.case { position: relative; overflow: hidden; }
+.phase-in .case::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--signal), transparent);
+  box-shadow: 0 0 14px var(--signal);
+  animation: sweep 900ms var(--ease-lock) 120ms both;
+}
+@keyframes sweep { from { top: 0; opacity: 1; } 85% { opacity: 0.8; } to { top: 100%; opacity: 0; } }
+
+/* verdicts settle like an instrument readout; a RED FLAGS verdict pulses once, never loops */
+.phase-in .guard { animation: readout 480ms var(--ease-lock) 380ms both; }
+.phase-in .guard[data-v="RED_FLAGS"] { animation: readout 480ms var(--ease-lock) 380ms both, alarm 1.2s ease-out 860ms 1; }
+@keyframes readout { from { opacity: 0; letter-spacing: 0.04em; } to { opacity: 1; } }
+@keyframes alarm { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--contra) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.phase-in .hyp { animation: acquire 420ms var(--ease-lock) both; animation-delay: calc(260ms + var(--i, 0) * 45ms); }
+.phase-in .hyp .badge { animation: readout 360ms var(--ease-lock) both; animation-delay: calc(420ms + var(--i, 0) * 45ms); }
+.phase-in .summary li { animation: acquire 380ms var(--ease-lock) both; animation-delay: calc(220ms + var(--i, 0) * 50ms); }
+
+/* stage rail: a completed stage fills from the left instead of switching color */
+.stage[data-s="done"]::before, .stage[data-s="partial"]::before, .stage[data-s="failed"]::before {
+  transform-origin: left center; animation: fill 380ms var(--ease-lock) both;
+}
+@keyframes fill { from { transform: scaleX(0); } }
+
+/* provenance inspector: a new selection re-acquires the readout */
+.readout { animation: acquire 300ms var(--ease-lock) both; }
+.graph .node rect, .tl .row-bg { transition: stroke 0.2s, fill 0.2s; }
+
+/* landing: the method chain lights up stage by stage once, like a dry run of the pipeline */
+.chain span { animation: chain-lit 2.4s ease-out both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes chain-lit {
+  0% { opacity: 0.25; border-color: var(--line); }
+  18% { opacity: 1; border-color: var(--signal); color: var(--signal); }
+  100% { opacity: 1; }
+}
+.intro h1, .intro p { animation: phase-in 600ms var(--ease-lock) both; }
+.intro p { animation-delay: 90ms; }
+
+/* case feed rows arrive in order */
+.feed a.item { animation: acquire 420ms var(--ease-lock) both; animation-delay: calc(min(var(--i, 0), 12) * 40ms); transition: border-color 0.2s, transform 0.2s var(--ease-lock); }
+.feed a.item:hover { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .case::after { display: none; }
+}

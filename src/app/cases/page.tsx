@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { listCases, listTripwires, storeKind } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +53,8 @@ export default async function Cases() {
         </div>
       ) : (
         <div className="feed">
-          {cases.map((c) => (
-            <a key={c.id} className="item" href={`/case/${c.id}`}>
+          {cases.map((c, i) => (
+            <a key={c.id} className="item" href={`/case/${c.id}`} style={{ "--i": i } as CSSProperties}>
               <div>
                 <div className="mono" style={{ fontSize: 12 }}>
                   {c.id}

@@ -55,3 +55,16 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
 - No LLM in the loop, so token names/descriptions cannot inject instructions; metadata is rendered as text.
 - Read-only on Solana: no wallet connection, signing or transactions.
 - Security headers (nosniff, frame deny, referrer policy). CI scans the tree and git history for key patterns.
+
+## Interface motion
+
+The UI uses one motion idea, taken from the name: a signal is acquired, then locks. It is CSS only, with no animation library.
+
+- Page to page (`/`, `/cases`, `/case/<id>`): cross-document View Transitions. The old page drifts out of phase and the new one locks in, while the brand mark stays in place. Browsers without View Transitions navigate normally.
+- A finished report: panels enter in reading order with a short horizontal offset. One amber scan line sweeps the case header when the data lands. Hypotheses and their status badges settle one after another.
+- A RED FLAGS Trade Guard verdict pulses once. Nothing loops except the bar of the stage that is running right now.
+- Stage rail: a completed stage fills from the left. Selecting an item in the provenance inspector replays its readout.
+- `prefers-reduced-motion: reduce` turns all of this off, view transitions included, and content renders in its final state immediately.
+
+Motion never carries data. Every value is already in the DOM before its animation starts, so screenshots, screen readers and exports read the same content.
+
