@@ -302,8 +302,8 @@ function Intro({ onTry, onDiscover, busy }: { onTry: () => void; onDiscover: () 
     <section className="intro">
       <h1>A chart shows that something moved. PHASESHIFT works out what the evidence says about why.</h1>
       <p className="intro-lede">
-        An AI agent for traders and trading bots on Solana, built on CoinGecko on-chain data. It rebuilds the move from block-timestamped trades and liquidity events, traces who funded
-        the wallets behind it, tests eight competing explanations and ends with one decision a bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API
+        An AI agent for traders and trading bots on Solana, built on CoinGecko on-chain data. It rebuilds the move from block-timestamped trades and liquidity events, traces who funded the biggest
+        wallets behind it, tests eight competing explanations and ends with one decision a bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API
         call it came from.
       </p>
       <div className="start-grid">

@@ -36,7 +36,7 @@ CoinGecko's on-chain API is the evidence base. Every investigation starts with i
 
 Discovery: /onchain/pools/megafilter (Solana, sorted by 1h trending) finds pools with unusual moves when no address is given.
 Detection: /pools/{pool}/ohlcv/minute (5-minute candles) gives each pool its own baseline; anomalies are robust z-scores against that baseline, so a thin pool is judged against itself.
-Reconstruction: /pools/{pool}/trades/range returns the trades in the event window (up to 900) with block timestamps and wallets, used for wallet concentration, same-block selling and round trips. /pools/{pool}/liquidity_events shows whether liquidity providers left before the drop (PumpSwap and Meteora DAMM v2).
+Reconstruction: /pools/{pool}/trades/range returns the trades in the event window (up to 900) with block timestamps and wallets, used for wallet concentration, same-block selling and round trips. /pools/{pool}/liquidity_events shows whether liquidity was added or removed before the move (PumpSwap and Meteora DAMM v2).
 Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC benchmark pool.
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling), /tokens/{token}/top_holders (how concentrated supply is, and whether the largest holders moved the price).
 Narrative: /insights (Coin Insights) for Solana and, when the token has a CoinGecko coin page, for that coin, from the day before the move to the day it ended, notes written before or during the move first. Each note is marked before, during or after the move and shown next to the evidence; the tests and the verdict never read it.
@@ -53,7 +53,7 @@ Everything PHASESHIFT investigates is Solana activity: Solana pools, wallets and
 
 getAccountInfo on the token mint reads mint and freeze authority and decodes Token-2022 extensions (permanent delegate, frozen default state, pause, transfer fee, transfer hook). A permanent delegate or a live mint authority turns the trade decision to block.
 getTransaction confirms the key liquidity removal and the largest trade on-chain and checks that the chain's block time matches CoinGecko's timestamp.
-getSignaturesForAddress plus getTransaction trace who first funded the wallets that moved the price and when those wallets were created, which exposes sellers that look independent but share a funder.
+getSignaturesForAddress plus getTransaction trace who first funded the four wallets that traded most in the direction of the move and when those wallets were created, which exposes sellers that look independent but share a funder.
 
 The Trade Guard is also a Solana Action (Blink): in any Blink client (one is built into /blink) a trader pastes a mint and gets the verdict, reasons and allow, review or block with nothing to sign. A second button returns an SPL Memo transaction, signed and paid for by the trader's own wallet, that writes the case id, verdict and case link to Solana as a public record that the token was checked before the trade. PHASESHIFT never holds a key and never moves funds.
 ```

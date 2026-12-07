@@ -31,7 +31,7 @@ What the agent did in that time:
 - found the pools of the token and picked the deepest one with at least $5,000 liquidity;
 - scored every 5-minute candle against the pool's own history and picked the most unusual move (robust z-score of 4 or more);
 - pulled the trades and liquidity events inside that move, the SOL price over the same window, the token's other pools, holder history, the 40 largest holders, lifetime top traders and token info from CoinGecko;
-- read the mint account on Solana (mint and freeze authority, Token-2022 extensions), confirmed key transactions on-chain and traced who first funded the wallets that moved the price;
+- read the mint account on Solana (mint and freeze authority, Token-2022 extensions), confirmed key transactions on-chain and traced who first funded the four wallets that traded most in the direction of the move;
 - tested eight explanations against all of it and turned the result into a Trade Guard verdict.
 
 ## 2. Reading a case in 30 seconds
