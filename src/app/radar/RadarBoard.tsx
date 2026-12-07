@@ -144,7 +144,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
                 <div role="cell" className="rd-pool">
                   <span className="rd-rank mono">{sort === "rank" ? i + 1 : ""}</span>
                   <div>
-                    <b>{r.symbol}</b> <span className="dim small">{r.name}</span>
+                    <b>{r.symbol}</b>{r.name.includes("/") && <span className="dim small"> / {r.name.split("/").slice(1).join("/").trim()}</span>}
                     <div className="dim small mono">
                       {r.dex ?? "dex n/a"} · {age(r.ageHours)} · {r.pool.slice(0, 4)}…{r.pool.slice(-4)}
                     </div>

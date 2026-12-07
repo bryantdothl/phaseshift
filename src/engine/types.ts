@@ -174,6 +174,7 @@ export interface DataQualityItem {
 
 export type StopReason =
   | "evidence_sufficient"
+  | "no_anomaly"
   | "call_budget_exhausted"
   | "time_budget_exhausted"
   | "source_unavailable"

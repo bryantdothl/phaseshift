@@ -45,4 +45,10 @@ describe("trade guard: Token-2022 extensions", () => {
   it("a transfer fee is a caution", () => {
     expect(evaluateGuard({ hypotheses: all({}), observations: [auth(true), ext("caution", "Every transfer pays a 5.00% fee")], stopReason: "evidence_sufficient" }).verdict).toBe("CAUTION");
   });
+  it("no unusual move: answers from the on-chain safety checks, never blind", () => {
+    expect(evaluateGuard({ hypotheses: [], observations: [auth(true)], stopReason: "no_anomaly" }).verdict).toBe("NO_RED_FLAGS_FOUND");
+    expect(evaluateGuard({ hypotheses: [], observations: [auth(false)], stopReason: "no_anomaly" }).verdict).toBe("RED_FLAGS");
+    expect(evaluateGuard({ hypotheses: [], observations: [], stopReason: "no_anomaly" }).verdict).toBe("INCOMPLETE");
+    expect(evaluateGuard({ hypotheses: [], observations: [auth(true), ext("caution", "Every transfer pays a 5.00% fee")], stopReason: "no_anomaly" }).verdict).toBe("CAUTION");
+  });
 });

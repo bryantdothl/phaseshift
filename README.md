@@ -72,7 +72,7 @@ DISCOVER → SCREEN → DETECT → RECONSTRUCT → INVESTIGATE → CONNECT → H
 
 ### Trade Guard: from investigation to decision
 
-Every report ends with a deterministic verdict that a bot can act on: **RED_FLAGS** (on-chain mint/freeze authority live, or a liquidity pull together with coordinated or insider selling), **CAUTION** (one risk pattern supported), **INCOMPLETE** (the risk patterns could not be tested) or **NO_RED_FLAGS_FOUND**. Each verdict lists its reasons and the hypothesis/observation ids behind them. Bots call `GET /api/guard?address=…` or the `phaseshift_trade_guard` MCP tool before swapping; see [`examples/`](examples/). It is not a price prediction or financial advice.
+Every report ends with a deterministic verdict that a bot can act on: **RED_FLAGS** (on-chain mint/freeze authority live, or a liquidity pull together with coordinated or insider selling), **CAUTION** (one risk pattern supported), **INCOMPLETE** (the risk patterns could not be tested) or **NO_RED_FLAGS_FOUND**. When a pool shows no unusual move, the investigation stops there but still reads the mint on-chain, so the verdict is never given blind: a live authority or a risky Token-2022 extension is still RED_FLAGS, and an unreadable mint is INCOMPLETE. Each verdict lists its reasons and the hypothesis/observation ids behind them. Bots call `GET /api/guard?address=…` or the `phaseshift_trade_guard` MCP tool before swapping; see [`examples/`](examples/). It is not a price prediction or financial advice.
 
 ### Fill Check: is this swap quote worse than the market explains?
 

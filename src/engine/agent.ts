@@ -285,9 +285,44 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     const priceAnoms = anomalies.filter((a) => a.metric === "return");
     if (priceAnoms.length === 0) {
       note("No 5m return exceeded the robust z threshold against its trailing baseline");
-      summary.push(`No unusual price move detected in the last ${Math.round((lastTs - candles[0]!.t) / 3600)}h of 5-minute data (|robust z| ≥ ${DEFAULT_ANOMALY.zThreshold}).`);
+      const hours = Math.max(1, Math.round((lastTs - candles[0]!.t) / 3600));
+      summary.push(`No unusual price move detected in the last ${hours}h of 5-minute data (|robust z| ≥ ${DEFAULT_ANOMALY.zThreshold}).`);
+      if (candles.length < 100)
+        summary.push(`The pool has only ${candles.length} five-minute candles of history, so its own baseline is short and already volatile; a move has to be extreme against that baseline to stand out.`);
       end("partial");
-      throw new StopInvestigation("evidence_sufficient", "No anomaly to investigate");
+      // A pre-trade gate must not answer without the token's safety checks, so read the mint on-chain before stopping.
+      if (token && chain) {
+        const mint = await chain.mintAccount(token, "Read mint account on-chain: authorities and Token-2022 extensions");
+        track(mint);
+        if (mint.data) {
+          store.addObservation({
+            kind: "token_security",
+            basis: "observed",
+            subject: token,
+            label: `On-chain mint: mint authority ${mint.data.mintAuthority ? "set" : "revoked"}, freeze authority ${mint.data.freezeAuthority ? "set" : "revoked"}`,
+            value: mint.data.mintAuthority === null && mint.data.freezeAuthority === null,
+            time: { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "snapshot" },
+            sourceCallIds: [mint.call.id],
+            derivedFrom: [],
+            details: { ...mint.data },
+          });
+          if (mint.data.extensions.length) {
+            const worst = mint.data.extensions.some((e) => e.severity === "red") ? "red" : mint.data.extensions.some((e) => e.severity === "caution") ? "caution" : "info";
+            store.addObservation({
+              kind: "token_extensions",
+              basis: "observed",
+              subject: token,
+              label: `Token-2022 extensions: ${mint.data.extensions.map((e) => e.effect).join("; ")}`,
+              value: worst,
+              time: { start: deps.now(), end: deps.now(), granularitySec: 0, origin: "snapshot" },
+              sourceCallIds: [mint.call.id],
+              derivedFrom: [],
+              details: { extensions: mint.data.extensions },
+            });
+          }
+        } else gap(token, "Mint account not readable", mint.call.error ?? "no data", mint.call.id);
+      }
+      throw new StopInvestigation("no_anomaly", "No unusual move to investigate");
     }
     // Live: strongest absolute move, ties toward the most recent.
     // Replay: strongest move within 6h of the requested time, else nearest to it.

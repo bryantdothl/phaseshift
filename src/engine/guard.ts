@@ -19,7 +19,7 @@ export interface GuardResult {
 export const GUARD_RULES =
   "RED_FLAGS if on-chain mint or freeze authority is live, a Token-2022 extension lets the issuer take, freeze or block holders' tokens (permanent delegate, frozen default state, paused, non-transferable), or the liquidity explanation (H-LIQ: withdrawal on a drop, injection on a rise) is SUPPORTED together with Coordinated actors or Insider exit. " +
   "CAUTION if any of the liquidity explanation, Coordinated actors, Insider exit, Concentrated wallet flow or Inflated activity is SUPPORTED, or a Token-2022 extension changes transfers (fee, hook, pausable, closable mint). " +
-  "INCOMPLETE if the investigation stopped early or could not test those explanations. Otherwise NO_RED_FLAGS_FOUND.";
+  "INCOMPLETE if the investigation stopped early or could not test those explanations. When no unusual move is found, only the on-chain authority and extension checks run: NO_RED_FLAGS_FOUND then means they passed, INCOMPLETE that they could not be read. Otherwise NO_RED_FLAGS_FOUND.";
 
 const RISKY = ["H-LIQ", "H-CRD", "H-INS", "H-CON", "H-WSH"] as const;
 
@@ -63,6 +63,15 @@ export function evaluateGuard(r: Pick<InvestigationReport, "hypotheses" | "obser
     return { verdict: "CAUTION", reasons, evidence, rules: GUARD_RULES };
   }
 
+  if (r.stopReason === "no_anomaly") {
+    const mintChecked = r.observations.some((o) => o.kind === "token_security" && typeof o.value === "boolean");
+    if (!mintChecked) {
+      reasons.push("No unusual move was detected, and the on-chain authority check could not be read");
+      return { verdict: "INCOMPLETE", reasons, evidence, rules: GUARD_RULES };
+    }
+    reasons.push("No unusual move in the recent 5-minute history; on-chain mint and freeze authority are revoked and no risky Token-2022 extension is present");
+    return { verdict: "NO_RED_FLAGS_FOUND", reasons, evidence, rules: GUARD_RULES };
+  }
   const stoppedEarly = r.stopReason !== "evidence_sufficient";
   const untested = r.hypotheses.length > 0 && ["H-LIQ", "H-CRD", "H-INS"].every((id) => h.get(id)?.status === "INSUFFICIENT_DATA");
   if (stoppedEarly || untested) {

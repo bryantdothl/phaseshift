@@ -234,3 +234,26 @@ describe("investigate() discovery shortlist", () => {
     expect(r.hypotheses).toHaveLength(8);
   });
 });
+
+describe("investigate() with no unusual move", () => {
+  const flat = () => {
+    const { market, chain } = makeFake();
+    const end = Math.floor((NOW - 300) / 300) * 300;
+    market.poolOhlcv = async (p) => ({ call: { id: "CF", provider: "coingecko", endpoint: `/ohlcv/${p}`, purpose: "", requestedAt: "", retrievedAt: "x", httpStatus: 200, latencyMs: 1, ok: true }, data: candles(300, end, null, 1) });
+    return { market, chain };
+  };
+  it("stops with no_anomaly but still reads the mint, so the guard is never blind", async () => {
+    const { market, chain } = flat();
+    const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.stopReason).toBe("no_anomaly");
+    expect(r.calls.some((c) => c.endpoint.includes("getAccountInfo"))).toBe(true);
+    expect(r.guard.verdict).toBe("NO_RED_FLAGS_FOUND");
+    expect(r.guard.reasons.join(" ")).toContain("mint and freeze authority are revoked");
+  });
+  it("a live mint authority is still RED_FLAGS when nothing moved", async () => {
+    const { market, chain } = flat();
+    chain.mintAccount = async () => ({ call: { id: "CM", provider: "solana-rpc", endpoint: "rpc getAccountInfo", purpose: "", requestedAt: "", retrievedAt: "x", httpStatus: 200, latencyMs: 1, ok: true }, data: { mintAuthority: "Issuer1111", freezeAuthority: null, supply: "1", decimals: 6, programOwner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", extensions: [] } });
+    const r = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(r.guard.verdict).toBe("RED_FLAGS");
+  });
+});
