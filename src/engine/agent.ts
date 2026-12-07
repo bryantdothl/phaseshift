@@ -88,6 +88,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
   const startedAt = new Date().toISOString();
   const stages: StageRecord[] = [];
   const quality: DataQualityItem[] = [];
+  let context: InvestigationReport["context"];
   const limitations: string[] = [
     "Hypothesis statuses describe consistency with observed data, not proven causes.",
     "Wallet addresses are treated as independent; common control between wallets is not established.",
@@ -468,6 +469,14 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     const preMint = token && chain ? early(chain.mintAccount(token, "Read mint account on-chain to verify authorities independently")) : null;
     const preTop = token ? early(market.topTraders(token, "Lifetime top traders, to see whether profitable early holders were the ones moving the price")) : null;
     const preTopHolders = token && market.topHolders ? early(market.topHolders(token, "Largest current holders, to see whether they moved the price and how concentrated supply is")) : null;
+    // Context only: CoinGecko's AI-written Coin Insights for Solana in the days around the move. Never an input to the tests.
+    const dayOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+    const insightRange = { from: dayOf(wStart - 86400), to: dayOf(wEnd + 86400) };
+    const preSolInsights = market.insights
+      ? early(market.insights({ coinId: "solana", ...insightRange }, "CoinGecko Coin Insights on Solana around the move (context, not evidence)"))
+      : null;
+    let preTokenInsights: ReturnType<NonNullable<typeof market.insights>> | null = null;
+    let tokenCoinId: string | null = null;
 
     // 1. Trades in window: who was on the moving side?
     const tr = await market.poolTradesRange(primary.address, wStart, wEnd, "Trades inside the event window to measure who moved the price");
@@ -797,6 +806,12 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     if (token) {
       const ti = await preInfo!;
       track(ti);
+      if (ti.data?.coingeckoCoinId && market.insights) {
+        tokenCoinId = ti.data.coingeckoCoinId;
+        preTokenInsights = early(
+          market.insights({ coinId: ti.data.coingeckoCoinId, ...insightRange }, `CoinGecko Coin Insights on ${ti.data.coingeckoCoinId} around the move (context, not evidence)`),
+        );
+      }
       if (ti.data) {
         target.symbol = ti.data.symbol || target.symbol;
         store.addObservation({
@@ -975,6 +990,22 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         } else if (!th.call.ok) {
           gap(token, "Top holders unavailable", th.call.error ?? "no data", th.call.id);
         }
+      }
+    }
+
+    // Coin Insights: started with the other prefetches, collected here. Recorded in the call log and shown as context.
+    for (const [scope, pending, coinId] of [
+      ["token", preTokenInsights, tokenCoinId],
+      ["solana", preSolInsights, "solana"],
+    ] as [ "token" | "solana", typeof preSolInsights, string | null ][]) {
+      if (!pending) continue;
+      const r = await pending;
+      track(r);
+      const id = coinId ?? "";
+      context ??= { insights: [], checked: [] };
+      context.checked.push({ scope, coinId: id, callId: r.call.id, ok: r.call.ok });
+      for (const it of (r.data ?? []).slice(0, scope === "token" ? 5 : 3)) {
+        context.insights.push({ scope, coinId: id, callId: r.call.id, ...it });
       }
     }
 
@@ -1230,7 +1261,9 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
         (!window || (o.time.end >= window.start - 3600 && o.time.start <= window.end + 3600)),
     ),
   );
+  if (context) context.insights.sort((x, y) => y.postedAt.localeCompare(x.postedAt));
   return {
+    context,
     id: `PS-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 36 ** 3).toString(36).toUpperCase().padStart(3, "0")}`,
     version: 1,
     target,

@@ -192,6 +192,14 @@ export interface InvestigationReport {
   stopReason: StopReason;
   /** Set when a recent archived case was returned instead of running again: its age in seconds at the time it was served. */
   reuse?: { ageSec: number };
+  /**
+   * CoinGecko Coin Insights (AI-written notes) published around the move, for the token's listed coin and for Solana.
+   * Context for the reader only: the explanation tests and the Trade Guard never read it.
+   */
+  context?: {
+    insights: { scope: "token" | "solana"; coinId: string; title: string; description: string; postedAt: string; relatedCoinIds: string[]; callId: string }[];
+    checked: { scope: "token" | "solana"; coinId: string; callId: string; ok: boolean }[];
+  };
   stages: StageRecord[];
   calls: SourceCall[];
   observations: Observation[];

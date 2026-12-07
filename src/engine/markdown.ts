@@ -31,6 +31,11 @@ export function reportToMarkdown(r: InvestigationReport, baseUrl?: string, opts:
   sec("Observations (read from sources)", "observed");
   sec("Calculations", "computed");
   sec("Interpretations (rule-based)", "inferred");
+  if (r.context) {
+    L.push("", "## CoinGecko Coin Insights around the move", "", "AI-written notes published by CoinGecko. Context only: the explanation tests and the Trade Guard do not use them.", "");
+    if (!r.context.insights.length) L.push(`- None published for ${r.context.checked.map((c) => c.coinId).join(" or ")} in that period.`);
+    for (const it of r.context.insights) L.push(`- ${it.postedAt.slice(0, 10)} · ${it.coinId} · ${it.title} (${it.callId})`);
+  }
   L.push("", "## Data quality", "", ...r.quality.map((q) => `- **${q.status.toUpperCase()}** ${q.check}: ${q.detail}`));
   L.push("", "## Limitations", "", ...r.limitations.map((x) => `- ${x}`));
   L.push("", "## Call log", "", "| Id | Provider | Status | Endpoint | Purpose | Retrieved |", "|---|---|---|---|---|---|");

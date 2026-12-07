@@ -40,6 +40,11 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
   const pump = pools.find((p) => /pump|meteora/i.test(p.dexId ?? "")) ?? pools[0];
   const pool = pools[0];
 
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
+  const ins = await cg.insights({ coinId: "solana", from: weekAgo, to: today }, "Coin Insights (Analyst-plan endpoint)");
+  record("/insights?coin_id=solana", ins.call, `${ins.data?.length ?? 0} insights in the last 7 days`);
+
   const tp = await cg.tokenPools(WSOL, "Top pools by token");
   record("/onchain/networks/solana/tokens/{token}/pools", tp.call, `${tp.data?.length ?? 0} pools`);
   if (pool) {

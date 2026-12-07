@@ -28,7 +28,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Listing idea | PHASESHIFT |
 |---|---|
 | Token due-diligence agent | Not the product. PHASESHIFT investigates an event (a move) rather than profiling a token, but every figure links to its source call as the idea asks. |
-| "Why did it move?" agent | Core of the product: anomaly detection, time reconstruction, eight competing explanations, case brief with sources. Uses pool, trade, liquidity and holder data rather than Coin Insights. |
+| "Why did it move?" agent | Core of the product: anomaly detection, time reconstruction, eight competing explanations, case brief with sources, built on pool, trade, liquidity and holder data. CoinGecko Coin Insights (`/insights`) for Solana and the token's coin page, from the day before to the day after the move, appear on the case as context (`CoinContext` in `src/app/Workspace.tsx`, collected in `src/engine/agent.ts`); a test checks they never change an explanation or the verdict. |
 | Treasury agent for Squads | Not covered. |
 | New-pool scout with Telegram/Discord brief | Covered by the autonomous scan (megafilter discovery, mint authority and extension checks, Telegram/Discord alerts), aimed at sudden moves rather than new listings. |
 | Price check for agent trades (MCP tool) | Covered by Fill Check (`/api/fill-check`, `phaseshift_fill_check`) using CoinGecko's on-chain token price, plus the pool-depth allowance. |

@@ -619,6 +619,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
 
       <PlainReading report={report} />
       <WhatHappenedNext report={report} />
+      <CoinContext report={report} />
 
       <div className="grid">
         <div className="col">
@@ -1086,6 +1087,52 @@ function Export({ report, archived }: { report: InvestigationReport; archived: b
         Export data (JSON + call log)
       </button>
     </div>
+  );
+}
+
+/** CoinGecko Coin Insights published around the move. Context for the reader; the tests and the Trade Guard never read it. */
+function CoinContext({ report }: { report: InvestigationReport }) {
+  const ctx = report.context;
+  if (!ctx) return null;
+  const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+  const range = report.window ? `${day(report.window.start - 86400)} to ${day(report.window.end + 86400)}` : "the days around the move";
+  const tokenChecked = ctx.checked.find((c) => c.scope === "token");
+  const failed = ctx.checked.filter((c) => !c.ok);
+  return (
+    <section className="panel coin-context">
+      <header>
+        <h2>CoinGecko Coin Insights around the move</h2>
+        <small>
+          AI-written notes published by CoinGecko · context only, not used by the explanation tests ·{" "}
+          <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {ATTRIBUTION_TEXT}
+          </a>
+        </small>
+      </header>
+      <div className="body">
+        <p className="dim ctx-scope">
+          {tokenChecked
+            ? `Checked ${tokenChecked.coinId} and Solana from ${range}.`
+            : `This token has no CoinGecko coin page yet, so the Solana-wide insights from ${range} are shown.`}
+          {failed.length ? ` ${failed.length} insight request${failed.length > 1 ? "s" : ""} failed; see ${failed.map((f) => f.callId).join(", ")} in the call log.` : ""}
+        </p>
+        {ctx.insights.length === 0 ? (
+          <p className="dim">CoinGecko published no Coin Insights for these coins in that period.</p>
+        ) : (
+          <ul className="ctx-list">
+            {ctx.insights.map((it, i) => (
+              <li key={`${it.callId}-${i}`}>
+                <div className="ctx-meta mono">
+                  {it.postedAt.slice(0, 16).replace("T", " ")} UTC · {it.coinId} · {it.callId}
+                </div>
+                <b>{it.title}</b>
+                {it.description && <p>{it.description}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 

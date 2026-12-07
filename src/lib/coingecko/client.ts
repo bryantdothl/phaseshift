@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { Candle } from "@/engine/quant";
 import type {
+  CoinInsight,
   LiquidityEvent,
   MarketDataSource,
   OhlcvTimeframe,
@@ -83,6 +84,7 @@ export function parseTokenInfo(raw: unknown): TokenInfo | null {
   const lp = (a.launchpad_details ?? null) as Record<string, unknown> | null;
   const auth = (x: unknown) => (typeof x === "string" && x !== "" ? x : null);
   return {
+    coingeckoCoinId: typeof a.coingecko_coin_id === "string" && a.coingecko_coin_id ? a.coingecko_coin_id : null,
     address: a.address,
     name: String(a.name ?? ""),
     symbol: String(a.symbol ?? ""),
@@ -98,6 +100,20 @@ export function parseTokenInfo(raw: unknown): TokenInfo | null {
     launchpadCompletedAt: lp && typeof lp.completed_at === "string" ? lp.completed_at : null,
     migratedPool: lp && typeof lp.migrated_destination_pool_address === "string" ? lp.migrated_destination_pool_address : null,
   };
+}
+
+export function parseInsights(raw: unknown): CoinInsight[] | null {
+  const list = Array.isArray(raw) ? raw : Array.isArray((raw as { data?: unknown })?.data) ? (raw as { data: unknown[] }).data : null;
+  if (!list) return null;
+  return list
+    .map((x) => x as Record<string, unknown>)
+    .filter((x) => typeof x.title === "string" && typeof x.posted_at === "string")
+    .map((x) => ({
+      title: String(x.title).slice(0, 200),
+      description: typeof x.description === "string" ? x.description.slice(0, 1200) : "",
+      relatedCoinIds: Array.isArray(x.related_coin_ids) ? x.related_coin_ids.filter((c): c is string => typeof c === "string").slice(0, 10) : [],
+      postedAt: String(x.posted_at),
+    }));
 }
 
 export function parseOhlcv(raw: unknown): Candle[] | null {
@@ -261,6 +277,11 @@ export class CoinGeckoSource implements MarketDataSource {
   async tokenInfo(token: string, purpose: string) {
     const r = await this.get(`/onchain/networks/${NETWORK}/tokens/${token}/info`, {}, purpose);
     return this.wrap(r.call, r.json ? parseTokenInfo(r.json) : null);
+  }
+
+  async insights(q: { coinId: string; from: string; to: string }, purpose: string) {
+    const r = await this.get(`/insights`, { coin_id: q.coinId, from: q.from, to: q.to, per_page: 10 }, purpose);
+    return this.wrap(r.call, r.json ? parseInsights(r.json) : null);
   }
 
   async tokenPools(token: string, purpose: string) {

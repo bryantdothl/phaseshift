@@ -29,6 +29,8 @@ export interface PoolSummary {
 }
 
 export interface TokenInfo {
+  /** CoinGecko coin id when the token is also listed as a coin (e.g. "bonk"), else null. */
+  coingeckoCoinId?: string | null;
   address: string;
   name: string;
   symbol: string;
@@ -103,6 +105,15 @@ export interface MarketDataSource {
   holdersChart(token: string, purpose: string): Promise<Sourced<{ ts: number; holders: number }[]>>;
   /** Discovery: pools on Solana ranked by a trending/volatility sort. */
   discoverPools(purpose: string): Promise<Sourced<PoolSummary[]>>;
+  /** CoinGecko's AI-written Coin Insights (/insights, Analyst plan) for a coin id between two dates. Optional. */
+  insights?(q: { coinId: string; from: string; to: string }, purpose: string): Promise<Sourced<CoinInsight[]>>;
+}
+
+export interface CoinInsight {
+  title: string;
+  description: string;
+  relatedCoinIds: string[];
+  postedAt: string;
 }
 
 export interface MintExtension {

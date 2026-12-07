@@ -274,4 +274,29 @@ describe("investigate() top holders", () => {
     expect(c3.outcome).toBe("supports");
     expect(r.calls.some((c) => c.endpoint === "/top_holders")).toBe(true);
   });
+  it("adds CoinGecko Coin Insights as context without changing any explanation or the verdict", async () => {
+    const { market, chain } = makeFake();
+    const base = await investigate({ address: TOKEN }, { market, chain, store: new EvidenceStore(), now: () => NOW });
+    const asked: string[] = [];
+    const withInsights: MarketDataSource = {
+      ...market,
+      tokenInfo: async (t, p) => {
+        const r = await market.tokenInfo(t, p);
+        return { ...r, data: r.data ? { ...r.data, coingeckoCoinId: "test-coin" } : null };
+      },
+      insights: async (q) => {
+        asked.push(q.coinId);
+        return {
+          call: { id: `X-${q.coinId}`, provider: "coingecko", endpoint: "/insights", purpose: "insights", ok: true, httpStatus: 200, latencyMs: 5, retrievedAt: new Date().toISOString() } as SourceCall,
+          data: [{ title: `${q.coinId} note`, description: "d", relatedCoinIds: [q.coinId], postedAt: "2026-12-01T00:00:00Z" }],
+        };
+      },
+    };
+    const r = await investigate({ address: TOKEN }, { market: withInsights, chain, store: new EvidenceStore(), now: () => NOW });
+    expect(asked.sort()).toEqual(["solana", "test-coin"]);
+    expect(r.context?.checked.map((c) => c.scope).sort()).toEqual(["solana", "token"]);
+    expect(r.context?.insights.map((i) => i.title).sort()).toEqual(["solana note", "test-coin note"]);
+    expect(r.hypotheses.map((h) => [h.id, h.status])).toEqual(base.hypotheses.map((h) => [h.id, h.status]));
+    expect(r.guard.verdict).toBe(base.guard.verdict);
+  });
 });

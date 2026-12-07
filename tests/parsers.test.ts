@@ -1,7 +1,7 @@
 // Shapes below follow the examples in CoinGecko's reference docs (Dec 2026). They test parsing only;
 // they are not market data and are never shown in the product.
 import { describe, expect, it } from "vitest";
-import { parseHolders, parseLiquidityEvents, parseOhlcv, parsePool, parseTokenInfo, parseTopTraders, parseTrades } from "@/lib/coingecko/client";
+import { parseHolders, parseInsights, parseLiquidityEvents, parseOhlcv, parsePool, parseTokenInfo, parseTopTraders, parseTrades } from "@/lib/coingecko/client";
 import { parseMintAccount, parseTransaction } from "@/lib/solana/rpc";
 
 describe("CoinGecko parsers", () => {
@@ -76,5 +76,16 @@ describe("Token-2022 extensions", () => {
     expect(ext[1]!.effect).toContain("2.50%");
     const m = parseMintAccount({ result: { value: { owner: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", data: { parsed: { type: "mint", info: { mintAuthority: null, freezeAuthority: null, supply: "1", decimals: 9, extensions: [{ extension: "nonTransferable" }] } } } } } });
     expect(m?.extensions[0]).toMatchObject({ name: "nonTransferable", severity: "red" });
+  });
+});
+
+describe("parseInsights", () => {
+  it("reads title, description, related coins and date, and skips malformed items", () => {
+    const r = parseInsights([
+      { title: "Solana memecoin launches rise", description: "text", related_coin_ids: ["wrapped-solana"], posted_at: "2026-06-15T03:56:19Z" },
+      { description: "no title" },
+    ]);
+    expect(r).toEqual([{ title: "Solana memecoin launches rise", description: "text", relatedCoinIds: ["wrapped-solana"], postedAt: "2026-06-15T03:56:19Z" }]);
+    expect(parseInsights({ error: "x" })).toBeNull();
   });
 });

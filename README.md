@@ -16,7 +16,7 @@ The track listing suggests five starting ideas. PHASESHIFT covers three of them 
 
 | Suggested idea | In PHASESHIFT |
 |---|---|
-| "Why did it move?" agent | the core: detects the move, rebuilds it from trades and liquidity events, tests eight explanations, writes a short brief with every figure linked to its source |
+| "Why did it move?" agent | the core: detects the move, rebuilds it from trades and liquidity events, tests eight explanations, writes a short brief with every figure linked to its source, and shows CoinGecko's AI Coin Insights for Solana and the token from the days around the move next to the evidence |
 | Price check for agent trades | Fill Check and the Trade Guard: a swap quote compared with CoinGecko's on-chain token price, then allow, review or block, as an MCP tool and an HTTP endpoint |
 | New-pool scout | the radar's **New pools** board with flags for thin liquidity and one-sided flow, the mint-authority check on every investigation, and Telegram or Discord alerts for autonomous cases when a channel is configured |
 
@@ -35,7 +35,7 @@ The same mapping is on the live site at [/judges](https://phaseshift-2wnj.onrend
 
 ### Review it in six steps
 
-1. Open the [live app](https://phaseshift-2wnj.onrender.com): the four cards say what each button does. Then open the [Radar](https://phaseshift-2wnj.onrender.com/radar): Solana pools moving right now, refreshed every 2 minutes, with plain flags. Press **Investigate** on any row, or go to the [live app](https://phaseshift-2wnj.onrender.com) and press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
+1. Open the [live app](https://phaseshift-2wnj.onrender.com): two buttons start the work (investigate a token, or let the agent pick one) and the **Ready to analyse** box lists the pools the agent screened in the last few minutes. Then open the [Radar](https://phaseshift-2wnj.onrender.com/radar): Solana pools moving right now, refreshed every 2 minutes, with plain flags. Press **Investigate** on any row, or go to the [live app](https://phaseshift-2wnj.onrender.com) and press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a fresh investigation takes about 10 to 20 seconds, and a token investigated in the last 10 minutes opens at once.
 2. Click a row in the event sequence, a node in the evidence graph or an evidence chip. The provenance panel shows the CoinGecko or Solana call behind it, with event, retrieval and processing times.
 3. Read the competing explanations. Each one lists the checks that support it, the checks that contradict it, and whether its status survives thresholds moved ±25%.
 4. Call it as another agent would. No install needed:
@@ -194,6 +194,7 @@ CoinGecko's onchain (GeckoTerminal) data is the investigation's primary evidence
 | `/onchain/networks/solana/new_pools` | Radar **Just launched** board: the newest Solana pools, read every 60 seconds |
 | `/onchain/networks/solana/tokens/{token}/top_holders` | The 40 largest current holders: supply concentration (pool accounts excluded) and whether large holders moved the price |
 | `/onchain/simple/networks/solana/token_price/{token}` | Fill Check: live market price, total reserve and last trade time for a swap quote |
+| `/insights?coin_id=…&from=…&to=…` | CoinGecko's AI-written Coin Insights for Solana, and for the token's own coin page when it has one, in the days around the move. Shown on the case as context for the reader; the explanation tests and the Trade Guard never read it, so the verdict stays deterministic |
 
 Every value in a report links to the call that produced it (endpoint, HTTP status, retrieval time). The full matrix with plan requirements is in [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
 
