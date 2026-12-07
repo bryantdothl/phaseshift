@@ -414,3 +414,9 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .fu-chip b { font-weight: 600; }
 .fu-chip[data-dir="up"] b { color: var(--support); }
 .fu-chip[data-dir="down"] b { color: var(--contra); }
+
+/* blink page */
+.steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 10px; max-width: 110ch; }
+.steps code { font-size: 12px; }
+.doc a.btn { display: inline-block; text-decoration: none; color: inherit; margin: 6px 6px 0 0; }
+.doc a.btn.primary { color: #1a1406; }

@@ -120,6 +120,7 @@ export default function Workspace({ initial, featured, status }: { initial?: Inv
           <a href="/">Investigate</a>
           <a href="/cases">Case feed</a>
           <a href="/mcp">For agents (MCP)</a>
+          <a href="/blink">Blink</a>
         </nav>
         <form
           className="query"

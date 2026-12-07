@@ -10,7 +10,7 @@ Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com
 |---|---|---|
 | Track: AI Agents with CoinGecko Data | DECIDED | README header |
 | CoinGecko API as core dependency | VERIFIED | all 10 endpoints answered on the live deployment; results in `docs/ENDPOINTS.md` |
-| Meaningful Solana integration | VERIFIED | getAccountInfo, getTransaction and getSignaturesForAddress used in live case PS-MXDF0MI4SV0; block times agree with CoinGecko within 2 s |
+| Meaningful Solana integration | VERIFIED | getAccountInfo, getTransaction and getSignaturesForAddress used in live case PS-MXDF0MI4SV0; block times agree with CoinGecko within 2 s. Trade Guard as a Solana Action/Blink (`/api/actions/guard`, `/blink`, `actions.json`) with an optional user-signed SPL Memo that records the verdict on-chain (`tests/memo.test.ts`, `tests/actions.test.ts`) |
 | Public GitHub repo, MIT | VERIFIED | github.com/bryantdothl/phaseshift |
 | README with setup, `.env.example` without keys, CoinGecko + Solana sections | IMPLEMENTED | `README.md`, `.env.example` |
 | Attribution wherever data is shown | VERIFIED | On-chain wording from the attribution guide: "Powered by CoinGecko API" linked to coingecko.com/en/api, next to the call log of every case, plus footer, feed, share card, Markdown, alerts, API/MCP; `npm run smoke` checks the page |

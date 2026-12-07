@@ -83,6 +83,7 @@ export default async function McpPage() {
           <a href="/mcp" aria-current="page">
             For agents (MCP)
           </a>
+          <a href="/blink">Blink</a>
         </nav>
       </div>
 

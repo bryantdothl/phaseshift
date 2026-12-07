@@ -8,9 +8,9 @@
 
 **Live:** https://phaseshift-2wnj.onrender.com · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp`
 
-### Review it in five minutes
+### Review it in six steps
 
-1. Open the [live app](https://phaseshift-2wnj.onrender.com), press **Discover**, and watch the eleven stages run. The free server may need about a minute to wake on the first visit.
+1. Open the [live app](https://phaseshift-2wnj.onrender.com), press **Discover**, and watch the eleven stages run. The server keeps itself awake, so it answers right away; a full investigation takes about 8 to 15 seconds.
 2. Click a row in the event sequence, a node in the evidence graph or an evidence chip. The provenance panel shows the CoinGecko or Solana call behind it, with event, retrieval and processing times.
 3. Read the competing explanations. Each one lists the checks that support it, the checks that contradict it, and whether its status survives thresholds moved ±25%.
 4. Call it as another agent would. No install needed:
@@ -18,7 +18,8 @@
    curl -s -X POST https://phaseshift-2wnj.onrender.com/api/mcp -H 'content-type: application/json' \
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
-5. Check the claims against the code: [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps each requirement of the brief to the file that implements it and the test that covers it.
+5. Use it as a Solana Blink: open [/blink](https://phaseshift-2wnj.onrender.com/blink) → **Open the Blink on dial.to**, paste a mint, press **Check before trading**. Optionally press **Record verdict on Solana** to sign a memo with your own wallet.
+6. Check the claims against the code: [`docs/BRIEF_COMPLIANCE.md`](docs/BRIEF_COMPLIANCE.md) maps each requirement of the brief to the file that implements it and the test that covers it.
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** track. Powered by [CoinGecko API](https://www.coingecko.com/en/api/).
 
@@ -168,7 +169,8 @@ Every value in a report links to the call that produced it (endpoint, HTTP statu
   - `getAccountInfo` on the token mint reads the mint and freeze authorities directly from the chain and compares them with CoinGecko's flags.
   - `getTransaction` on the key liquidity removal and largest trade confirms they exist, whether they succeeded, and whether the chain's block time agrees with CoinGecko's timestamp (within 2 s).
   - `getSignaturesForAddress` + `getTransaction` on the top wallets that moved the price trace their first SOL funder and creation date (one hop, wallets with ≤ 1000 signatures), so linked wallets that look independent can be grouped.
-- No wallet connection, signing or fund movement. PHASESHIFT is read-only.
+- **Solana Action / Blink** (`/api/actions/guard`, page at [`/blink`](https://phaseshift-2wnj.onrender.com/blink), `actions.json` at the root): a trader pastes a token mint in any Blink client and gets the Trade Guard verdict, the reasons and allow / review / block, with nothing to sign. A second button returns an unsigned **SPL Memo transaction** (`PHASESHIFT <case> <verdict> <token> <case link>`) that the trader's own wallet signs and pays the network fee for, leaving a public, timestamped record that the token was checked before the trade. The transaction is built without an SDK (`src/lib/solana/memo.ts`) and checked against `@solana/web3.js` in `tests/memo.test.ts`: it deserializes, has the wallet as fee payer and only signer, and its signature verifies. Responses follow the Actions spec (CORS, `X-Action-Version`, `X-Blockchain-Ids`, ActionError bodies, action chaining with inline next actions). Try it: [dial.to](https://dial.to/?action=solana-action%3Ahttps%3A%2F%2Fphaseshift-2wnj.onrender.com%2Fapi%2Factions%2Fguard).
+- PHASESHIFT never holds a key, never signs and never moves funds. The only transaction it ever builds is the optional memo above, signed by the user.
 
 ## Setup
 

@@ -21,6 +21,7 @@ export default async function Cases() {
           <a href="/">Investigate</a>
           <a href="/cases">Case feed</a>
           <a href="/mcp">For agents (MCP)</a>
+          <a href="/blink">Blink</a>
         </nav>
       </div>
       <p className="dim" style={{ marginTop: 16 }}>
