@@ -95,7 +95,7 @@ Tick only after every line in the checklist below is true.
 
 ## Demo video (3:00, real app footage only)
 
-Made from screenshots of the live site and the GitHub repository taken on 2026-12-07 (23:28 to 23:35 UTC), including one live investigation run for the video: case PS-MXDWJFPUSM0 (24 source calls, stopped: evidence sufficient, Trade Guard CAUTION). Every number said aloud is on screen in that case or on the page shown. English voiceover with captions, 1920 x 1080, exactly 180 seconds. Note: the live case archive is in memory until the Upstash token is set, so that case id can disappear after a restart; the published case in `docs/CASES.md` always loads.
+Made from screenshots of the live site and the GitHub repository taken on 2026-12-07 (23:28 to 23:35 UTC), including one live investigation run for the video: case PS-MXDWJFPUSM0 (24 source calls, stopped: evidence sufficient, Trade Guard CAUTION). Every number said aloud is on screen in that case or on the page shown. English voiceover with captions, 1920 x 1080, exactly 180 seconds. The full report is published at `docs/cases/PS-MXDWJFPUSM0.json` (see `docs/CASES.md`), so `/case/PS-MXDWJFPUSM0` keeps loading after restarts.
 
 | Time | On screen | Narration |
 |---|---|---|

@@ -2,6 +2,42 @@
 
 Every case here was produced by the production deployment with the hackathon CoinGecko Analyst key and the public Solana RPC. The full report, with every source call and its retrieval time, is committed under [`docs/cases/`](cases/). The numbers below are copied from that file. Nothing was re-run or edited after the fact.
 
+## PS-MXDWJFPUSM0 · mihao on PumpSwap (the demo video run)
+
+| | |
+|---|---|
+| Live case page | https://phaseshift-2wnj.onrender.com/case/PS-MXDWJFPUSM0 |
+| Report file | [`docs/cases/PS-MXDWJFPUSM0.json`](cases/PS-MXDWJFPUSM0.json), SHA-256 `9813a8338dcfb8120c6e4885dbade3d85dfd4effd333dcea08c925d2d5f94e8b` (same bytes as `GET /api/cases/PS-MXDWJFPUSM0` on the live server) |
+| Pool | `Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz` (PumpSwap) |
+| Token | `4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump` |
+| Run | 2026-12-07 23:28:53 to 23:29:02 UTC (about 9 s), 24 source calls, stopped because the evidence was sufficient; started from the home page button **Try it on mihao, moving now** |
+| Event window | 2026-12-07 18:00 to 21:05 UTC |
+
+**What moved.** One 5-minute candle returned +28.0%, a robust z-score of 22.0 against the pool's previous 96 candles. Over the whole window the pool rose 26.9%.
+
+**What the evidence says.**
+
+| Explanation | Status | Why | Under thresholds ×0.75 / ×1.25 |
+|---|---|---|---|
+| Coordinated actors | SUPPORTED | 31.1% of buy volume landed in blocks shared by 2+ wallets (55 blocks); none of the 4 largest buyers could be traced to a first funder | borderline |
+| Liquidity injection | CONTRADICTED | 0.0% of pre-event liquidity was added; the pool-curve replay gives the same 2.5% with or without the LP changes | stable |
+| Concentrated wallet flow | CONTRADICTED | top 3 wallets made 28.3% of buy volume, spread over 264 buyers | stable |
+| Insider or early-holder exit | CONTRADICTED | the developer wallet made no sells or LP removals in the window; lifetime top-profit traders made 7.3% of buy volume | stable |
+| Market-wide move | CONTRADICTED | SOL / USDC moved -0.88% over the same window while the pool rose 26.9% | stable |
+| Single-venue dislocation | CONTRADICTED | the token's second pool moved 24.2%, tracking the primary pool | stable |
+| Broad participation | INSUFFICIENT DATA | 264 buyers is moderate breadth; one check could not run for lack of data | stable |
+| Inflated activity | INSUFFICIENT DATA | round trips were 23.5% of window volume; one check could not run for lack of data | borderline |
+
+**Trade Guard: CAUTION**, because coordinated actors is supported. A bot would get `review`.
+
+**How to read it.** Net buying of $1,412 explains about 10% of the move through the pool's own curve, so most of the rise is not explained by that flow. Buying clustered in shared blocks fits several wallets acting together, but none of the largest buyers could be traced one hop back, so common control is not established. That is what the data supports, not a proven cause.
+
+**Checks on the data itself.**
+- Block timestamps of 2 of 2 checked transactions, read from Solana RPC, agree with CoinGecko within 2 seconds.
+- Mint and freeze authority flags agree between CoinGecko and the on-chain mint account.
+- Trade retrieval was capped at 900 trades, so the window may hold more; the report says so.
+- One call returned 404: the token lookup on an address that is a pool. The pool lookup that followed resolved it.
+
 ## PS-MXDF0MI4SV0 · CALLOOOR on PumpSwap
 
 | | |
