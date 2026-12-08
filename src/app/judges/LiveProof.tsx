@@ -71,7 +71,7 @@ export default function LiveProof() {
       "Autonomous investigation",
       `within 5 min of a pool turning ready; timer every ${st.autonomousScan.everyMin} min`,
       st.autonomousScan.running ? "running now" : ago(st.autonomousScan.lastRunAt, now),
-      st.autonomousScan.running ? "running now" : st.autonomousScan.nextRunAt ? until(st.autonomousScan.nextRunAt, 0, now) : until(st.autonomousScan.lastRunAt, st.autonomousScan.everyMin * 60, now),
+      st.autonomousScan.running ? "after this run" : st.autonomousScan.nextRunAt ? until(st.autonomousScan.nextRunAt, 0, now) : until(st.autonomousScan.lastRunAt, st.autonomousScan.everyMin * 60, now),
       st.autonomousScan.lastCaseId
         ? `${st.autonomousScan.lastSymbol ?? ""} → case ${st.autonomousScan.lastCaseId}`
         : st.autonomousScan.nextRunAt
@@ -90,8 +90,8 @@ export default function LiveProof() {
       "Live prices",
       "about 1 s, while a page with prices is open",
       st.livePrices.lastTickAt ? ago(st.livePrices.lastTickAt, now) : "no viewer yet",
-      st.livePrices.connected ? "streaming" : "when someone opens Home or Radar",
-      st.livePrices.connected ? `streaming ${plural(st.livePrices.tokens, "token", "tokens")} · ${plural(st.livePrices.responsesToday, "update", "updates")} today` : st.livePrices.reason ?? "socket closed while nobody is watching (saves API credit)",
+      st.livePrices.connected ? "in about 1 s" : "when someone opens Home or Radar",
+      st.livePrices.connected ? `socket open · ${plural(st.livePrices.tokens, "token", "tokens")} · ${plural(st.livePrices.responsesToday, "update", "updates")} today` : st.livePrices.reason ?? "socket closed while nobody is watching (saves API credit)",
     ],
   ];
   return (

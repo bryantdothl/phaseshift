@@ -41,7 +41,7 @@ Comparison: /tokens/{token}/pools for the token's other venues and a SOL / USDC 
 Context: /tokens/{token}/info (authorities, developer address, launchpad graduation), /tokens/{token}/holders_chart, /tokens/{token}/top_traders (did early profitable holders do the selling), /tokens/{token}/top_holders (how concentrated supply is, and whether the largest holders moved the price).
 Narrative: /insights (Coin Insights) for Solana and, when the token has a CoinGecko coin page, for that coin, from the day before the move to the day it ended, notes written before or during the move first. Each note is marked before, during or after the move and shown next to the evidence; the tests and the verdict never read it.
 Pre-trade: /onchain/simple/networks/solana/token_price checks a swap quote against the live market price and pool depth.
-Monitoring, around the clock: /onchain/networks/solana/new_pools every 60 seconds (Just launched), the megafilter every 2 minutes on three boards (moving now, most volume, new pools), and 5-minute candles for 12 pools every 5 minutes to build the Ready to analyse list with the same detector the investigation uses; the autonomous scan investigates the strongest ready pool.
+Monitoring, around the clock: /onchain/networks/solana/new_pools every 60 seconds (Just launched), the megafilter every 2 minutes on three boards (moving now, most volume, new pools), and 5-minute candles for 12 pools every 5 minutes to build the Ready to analyse list with the same detector the investigation uses; the autonomous scan investigates the strongest ready pool. The agent also checks every data source it depends on 20 seconds after start and every 10 minutes (12 CoinGecko calls and one Solana RPC call).
 Live prices: the WebSocket channel OnchainSimpleTokenPrice streams prices (about every second) to the radar, the ready list and case pages, only while someone is watching.
 
 All calls are server-side with the Analyst key; attribution follows the on-chain section of the guide ("Powered by CoinGecko API", linked to coingecko.com/en/api) and sits next to the data in every case. Verified live on 2026-12-07: /api/verify returned 13 of 13 checks OK, including every Analyst-only endpoint used (megafilter, trades/range, liquidity_events, holders_chart, top_traders, top_holders, insights).
@@ -128,8 +128,8 @@ Made from screenshots of the live site and the GitHub repository taken on 2026-1
 - [x] Smoke checks from `scripts/smoke.ts` run against the live URL on 2026-12-07 (22:03 UTC), including one live Trade Guard investigation (CAUTION, 14.7 s): 26 of 27 PASS. The one FAIL is "case archive persistent", which passes once `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set on Render
 - [x] `/api/verify` results recorded in docs/ENDPOINTS.md (13 of 13 OK)
 - [ ] Optional: `npm run validate` → docs/VALIDATION.md (detector calibration; needs `COINGECKO_API_KEY` on the owner's own machine, so it is not run from this repository's automation)
-- [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
-- [x] 4 screenshots from a real run in the README (required by the listing)
+- [x] docs/CASES.md committed with live cases PS-MXDF0MI4SV0 (CALLOOOR, used for the README screenshots) and PS-MXDWJFPUSM0 (mihao, the case shown in the demo video), each with its full report in docs/cases/
+- [x] 4 screenshots in the README: the live home page and three from case PS-MXDF0MI4SV0 (the listing asks for 2 to 4)
 - [ ] Demo video ≤ 3:00, plays signed out (video made, 3:00; upload and paste the link in the form and README)
 - [ ] Launch post on X tagging @coingecko_api and @superteam
 - [ ] Every form answer re-read against what the live app actually does

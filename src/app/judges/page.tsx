@@ -18,7 +18,7 @@ const SUBMIT: [string, string, string, string][] = [
   ["README with setup and .env.example without keys", "Done", "one key needed; every other setting has a working default", `${GH}#setup`],
   ["README: How CoinGecko API is used", "Done", "every endpoint and what it is for", `${GH}#how-coingecko-api-is-used`],
   ["README: How Solana is used", "Done", "RPC checks, Solana Action / Blink, SPL Memo", `${GH}#how-solana-is-used`],
-  ["Two to four screenshots or GIFs", "Done", "four, from a real case", `${GH}#what-it-looks-like-on-live-data`],
+  ["Two to four screenshots or GIFs", "Done", "four: the live home page and three from published case PS-MXDF0MI4SV0", `${GH}#what-it-looks-like-on-live-data`],
   ["CoinGecko attribution wherever data is shown", "Done", "\"Powered by CoinGecko API\" next to the data on every page, per the on-chain section of the guide", "/radar"],
   ["Other docs in the repo", "Done", "tutorial, architecture, methodology, endpoint checks, published cases, compliance matrix", `${GH}/tree/main/docs`],
 ];

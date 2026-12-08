@@ -74,7 +74,14 @@ export default async function Cases() {
               </div>
               <div>
                 <div>
-                  <b>{c.symbol ?? "unknown"}</b> <span className="mono">{c.move ?? ""}</span> <span className="dim">{c.dex ?? ""}</span>
+                  <b>{c.symbol ?? "unknown"}</b>{" "}
+                  {c.move && <span className="mono" title="price change over the investigation window">{c.move.startsWith("-") ? c.move : `+${c.move}`} in window</span>}{" "}
+                  <span className="dim">{c.dex ?? ""}</span>{" "}
+                  {c.guard && (
+                    <span className="vchip" data-v={c.guard} title="Trade Guard verdict and the action a bot takes">
+                      {c.guard.replaceAll("_", " ")} · {c.guard === "RED_FLAGS" ? "block" : c.guard === "NO_RED_FLAGS_FOUND" ? "allow" : "review"}
+                    </span>
+                  )}
                 </div>
                 <div className="dim" style={{ fontSize: 12.5 }}>
                   {c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : c.stopReason === "evidence_sufficient" ? "No explanation supported without contradiction" : c.stopReason === "no_anomaly" ? "No unusual move to investigate; on-chain safety checks only" : `Stopped: ${c.stopReason.replaceAll("_", " ")}`}
