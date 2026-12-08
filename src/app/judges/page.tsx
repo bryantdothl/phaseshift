@@ -103,7 +103,7 @@ export default function JudgesPage() {
             <a href="/blink">Blink</a>: check a token with nothing to sign, then optionally record the verdict on Solana with your own wallet.
           </li>
           <li>
-            <a href="/mcp">For agents</a>: one line connects Claude Code or Cursor; the same check returns allow, review or block.
+            <a href="/mcp">For agents</a>: one URL connects Cursor or any other MCP client; the same check returns allow, review or block.
           </li>
         </ol>
       </section>

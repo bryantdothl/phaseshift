@@ -149,19 +149,15 @@ The same Action works in any Blink client from `solana-action:https://phaseshift
 
 The **For agents (MCP)** page lists the tools, their arguments, setup lines and a real response, generated from the running server.
 
-**Claude Code**
-
-```bash
-claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/api/mcp
-```
-
-Then ask, for example: "Use phaseshift_trade_guard on A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump and tell me whether a bot should trade it."
-
-**Cursor** (`.cursor/mcp.json`)
+**Any MCP client** with remote server support takes the endpoint URL directly, for example Cursor (`.cursor/mcp.json`):
 
 ```json
 { "mcpServers": { "phaseshift": { "url": "https://phaseshift-2wnj.onrender.com/api/mcp" } } }
 ```
+
+Then ask, for example: "Use phaseshift_trade_guard on A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump and tell me whether a bot should trade it."
+
+Clients that only speak stdio connect through the `mcp-remote` bridge, as shown on the **For agents (MCP)** page.
 
 **Any HTTP client: the pre-trade gate**
 

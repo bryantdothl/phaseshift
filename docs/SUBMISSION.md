@@ -81,7 +81,7 @@ The new_pools docs do not state the sort order, so PHASESHIFT sorts by pool_crea
 For judges, the brief line by line with the live state of every loop: https://phaseshift-2wnj.onrender.com/judges
 Radar, Just launched and Ready to analyse, live 24/7: https://phaseshift-2wnj.onrender.com/radar
 Solana Blink with an optional on-chain memo of the verdict: https://phaseshift-2wnj.onrender.com/blink
-For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for Claude Code, Cursor and stdio clients, and the allow / review / block contract)
+For agents: https://phaseshift-2wnj.onrender.com/mcp (MCP endpoint /api/mcp, 5 tools, setup for remote MCP clients such as Cursor, stdio clients and plain HTTP, and the allow / review / block contract)
 It runs on its own: a newly ready pool is investigated within 5 minutes, a timer adds a scan every 15 minutes, with a live log at https://phaseshift-2wnj.onrender.com/cases and the state of every loop at https://phaseshift-2wnj.onrender.com/api/status
 Runnable use cases (no key needed): https://github.com/bryantdothl/phaseshift/blob/main/examples/README.md
 Tutorial: https://github.com/bryantdothl/phaseshift/blob/main/docs/TUTORIAL.md

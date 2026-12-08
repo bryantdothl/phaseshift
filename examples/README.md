@@ -27,10 +27,10 @@ It reads the radar's **New pools** board, drops pools where a $1,000 buy would m
 bash examples/mcp-check.sh <token-mint> [quote USD per token]
 ```
 
-Plain `curl` against `/api/mcp`: lists the tools, runs the one-call quote check if you give a price, then the full Trade Guard. To give the tools to Claude Code instead:
+Plain `curl` against `/api/mcp`: lists the tools, runs the one-call quote check if you give a price, then the full Trade Guard. To give the tools to an MCP client instead, add the endpoint, for example in Cursor (`.cursor/mcp.json`):
 
-```bash
-claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/api/mcp
+```json
+{ "mcpServers": { "phaseshift": { "url": "https://phaseshift-2wnj.onrender.com/api/mcp" } } }
 ```
 
 | MCP tool | Use |

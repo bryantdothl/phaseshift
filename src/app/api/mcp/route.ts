@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** MCP endpoint (Streamable HTTP, JSON responses). Add with: claude mcp add --transport http phaseshift <url>/api/mcp */
+/** MCP endpoint (Streamable HTTP, JSON responses). Add <url>/api/mcp in any MCP client that supports remote servers */
 export async function POST(req: Request) {
   const caller = clientKey(req);
   let body: unknown;

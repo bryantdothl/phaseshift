@@ -146,19 +146,13 @@ How it stays up and current on a free host: Render's free plan sleeps after 15 i
 
 `/api/mcp` is a Model Context Protocol endpoint (Streamable HTTP). A trading agent can investigate a token before acting on it:
 
-Claude Code:
-
-```bash
-claude mcp add --transport http phaseshift https://phaseshift-2wnj.onrender.com/api/mcp
-```
-
-Cursor (`.cursor/mcp.json`):
+Any client that supports remote MCP servers takes the endpoint URL directly. Cursor (`.cursor/mcp.json`):
 
 ```json
 { "mcpServers": { "phaseshift": { "url": "https://phaseshift-2wnj.onrender.com/api/mcp" } } }
 ```
 
-Claude Desktop and other clients that only speak stdio, through the `mcp-remote` bridge:
+Clients that only speak stdio, through the `mcp-remote` bridge:
 
 ```json
 { "mcpServers": { "phaseshift": { "command": "npx", "args": ["-y", "mcp-remote", "https://phaseshift-2wnj.onrender.com/api/mcp"] } } }

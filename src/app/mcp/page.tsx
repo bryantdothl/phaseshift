@@ -107,9 +107,9 @@ export default async function McpPage() {
       <section className="doc">
         <h2>Connect</h2>
         <div className="doc-grid">
-          <CopyBlock label="Claude Code" text={`claude mcp add --transport http phaseshift ${endpoint}`} />
+          <CopyBlock label="VS Code · .vscode/mcp.json" text={JSON.stringify({ servers: { phaseshift: { type: "http", url: endpoint } } }, null, 2)} />
           <CopyBlock label="Cursor · .cursor/mcp.json" text={JSON.stringify({ mcpServers: { phaseshift: { url: endpoint } } }, null, 2)} />
-          <CopyBlock label="Claude Desktop and stdio-only clients · via mcp-remote" text={JSON.stringify({ mcpServers: { phaseshift: { command: "npx", args: ["-y", "mcp-remote", endpoint] } } }, null, 2)} />
+          <CopyBlock label="Stdio-only clients · via mcp-remote" text={JSON.stringify({ mcpServers: { phaseshift: { command: "npx", args: ["-y", "mcp-remote", endpoint] } } }, null, 2)} />
           <CopyBlock
             label="Any HTTP client · list the tools"
             text={`curl -s -X POST ${endpoint} \\\n  -H 'content-type: application/json' \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}
