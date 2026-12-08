@@ -153,7 +153,7 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
           {SORTS.map((s) => (
             <option key={s.key} value={s.key}>
-              Sort: {s.label}
+              {`Sort: ${s.label}`}
             </option>
           ))}
         </select>
