@@ -8,6 +8,8 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden pump or dump in a Solana pool, such as a PumpSwap or Meteora pool, who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
+![Home page: who it is for, the two ways to start (investigate a token or let the agent pick), and links to the radar, the MCP server and the Blink](docs/assets/home-latest-case.png)
+
 **Live:** https://phaseshift-2wnj.onrender.com · **For judges:** [/judges](https://phaseshift-2wnj.onrender.com/judges) (the brief line by line, with the live state of every loop) · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
 
 ### Hackathon entry
@@ -54,9 +56,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, **AI Agents** trac
 
 ## What it looks like on live data
 
-These are screenshots of case [PS-MXDF0MI4SV0](docs/CASES.md), a +57% candle in a PumpSwap pool, investigated by the production deployment on 2026-12-07. The full report, with all 23 source calls, is committed at [`docs/cases/PS-MXDF0MI4SV0.json`](docs/cases/PS-MXDF0MI4SV0.json).
-
-![Home page: who it is for, the two ways to start (investigate a token or let the agent pick), and links to the radar, the MCP server and the Blink](docs/assets/home-latest-case.png)
+The screenshot at the top is the live home page. The three below are from case [PS-MXDF0MI4SV0](docs/CASES.md), a +57% candle in a PumpSwap pool, investigated by the production deployment on 2026-12-07. The full report, with all 23 source calls, is committed at [`docs/cases/PS-MXDF0MI4SV0.json`](docs/cases/PS-MXDF0MI4SV0.json).
 
 The eight explanations, each with the checks for and against it and whether the status holds when thresholds move ±25%:
 
