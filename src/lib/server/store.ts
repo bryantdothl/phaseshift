@@ -106,7 +106,7 @@ async function publishedCase(id: string): Promise<{ report: InvestigationReport;
   }
 }
 
-async function publishedIds(): Promise<string[]> {
+export async function publishedIds(): Promise<string[]> {
   try {
     return (await readdir(CASE_DIR)).filter((f) => /^PS-[A-Z0-9]{4,20}\.json$/.test(f)).map((f) => f.slice(0, -5));
   } catch {
