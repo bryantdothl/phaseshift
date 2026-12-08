@@ -5,17 +5,20 @@ Form: Superteam Earn, "Long Tail: AI Agents with Coingecko Data" → Submit Now.
 Rules from the form itself:
 - "Link to Your Submission" must be accessible by everyone, so the live app, not a login-protected page.
 - Each track is a separate submission. PHASESHIFT goes only to AI Agents.
-- Nothing below may claim more than has run. Lines marked FILL AFTER DEPLOY stay empty until the live check passes.
+- Nothing below may claim more than has run.
 
 ## Form fields, in form order
 
 ### 1. Link to Your Submission (required)
 https://phaseshift-2wnj.onrender.com
 
-Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 13 of 13 checks OK (2026-12-07 21:07 UTC), and live case PS-MXDF0MI4SV0 is published in the repo. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, a newly ready pool investigated within 5 minutes (plus a 15-minute timer for tripwires), and live prices every second while a page is open.
+Live since 2026-12-07 on Render (free plan), with the hackathon Analyst key. `/api/verify` returned 13 of 13 checks OK (2026-12-07 21:07 UTC), live case PS-MXDF0MI4SV0 is published in the repo, and every case is stored in Upstash Redis, so cases survive restarts. The server pings itself every 5 minutes, so it does not sleep, and keeps itself current around the clock: new Solana pools every 60 seconds, radar boards every 2 minutes, the Ready to analyse list every 5 minutes, a newly ready pool investigated within 5 minutes (plus a 15-minute timer for tripwires), and live prices every second while a page is open.
 
 ### 2. Tweet Link (optional, recommended)
-FILL AFTER POSTING: the launch post on X that tags @coingecko_api and @superteam and shows a real case.
+```
+https://x.com/bryantheden/status/2130345427568668976
+```
+The launch post with the demo video; it tags @coingecko_api and @superteam.
 
 ### 3. Public GitHub repository (required)
 ```
