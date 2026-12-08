@@ -4,6 +4,7 @@ import { MCP_PROTOCOL_VERSIONS, MCP_TOOLS, handleMcp } from "@/lib/server/mcp";
 import { scanState } from "@/lib/server/scan";
 import { GUARD_RULES } from "@/engine/guard";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
+import { EXAMPLE_CASE, liveExamples, quoteFor, type ExampleToken } from "@/lib/server/examples";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -11,8 +12,6 @@ export const metadata = {
   description: "Connect an AI agent or trading bot to PHASESHIFT over MCP or HTTP. Tools, setup, limits and the allow / review / block contract. Powered by CoinGecko API.",
 };
 
-const EXAMPLE_CASE = "PS-MXDF0MI4SV0";
-const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
 
 type Schema = { properties?: Record<string, { type?: string; enum?: string[]; description?: string }>; required?: string[] };
 
@@ -25,14 +24,16 @@ async function baseUrl(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-function exampleArgs(name: string): Record<string, unknown> {
+function exampleArgs(name: string, ex: [ExampleToken, ...ExampleToken[]]): Record<string, unknown> {
+  const a = ex[0], b = ex[1] ?? ex[0];
+  const withQuote = (e: ExampleToken) => (quoteFor(e) === null ? { address: e.token } : { address: e.token, side: "buy", quotePrice: quoteFor(e), sizeUsd: 250 });
   switch (name) {
     case "phaseshift_investigate":
-      return { address: EXAMPLE_MINT };
+      return { address: a.pool };
     case "phaseshift_fill_check":
-      return { address: EXAMPLE_MINT, side: "buy", quotePrice: 0.000039, sizeUsd: 250 };
+      return quoteFor(a) === null ? { address: a.token, side: "buy", quotePrice: 0.003243, sizeUsd: 250 } : withQuote(a);
     case "phaseshift_trade_guard":
-      return { address: EXAMPLE_MINT, side: "buy", quotePrice: 0.000039, sizeUsd: 250 };
+      return withQuote(b);
     case "phaseshift_get_case":
       return { id: EXAMPLE_CASE };
     default:
@@ -44,6 +45,7 @@ export default async function McpPage() {
   const url = await baseUrl();
   const endpoint = `${url}/api/mcp`;
   const keyOk = Boolean(process.env.COINGECKO_API_KEY);
+  const ex = liveExamples(2);
 
   // A real call to this server's own MCP handler, so the example on the page is what an agent receives.
   const sample = (await handleMcp({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "phaseshift_get_case", arguments: { id: EXAMPLE_CASE } } })) as
@@ -123,6 +125,11 @@ export default async function McpPage() {
       <section className="doc">
         <h2>Tools</h2>
         <p className="dim small">This list is read from the running server, so it always matches what an agent receives from tools/list.</p>
+        <p className="dim small">
+          {ex[0].live
+            ? `The example calls use ${ex.map((e) => e.symbol).join(" and ")}, taken from the pools the agent screened as ready in the last few minutes, with quotes at their live price, so they work as written right now.`
+            : `The example calls use ${ex[0].symbol}, the token of case ${EXAMPLE_CASE}; once the next screening finds ready pools, they switch to tokens moving now.`}
+        </p>
         <div className="tools">
           {MCP_TOOLS.map((t) => {
             const schema = t.inputSchema as unknown as Schema;
@@ -164,7 +171,7 @@ export default async function McpPage() {
                   )}
                   <CopyBlock
                     label="Call"
-                    text={JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: t.name, arguments: exampleArgs(t.name) } }, null, 2)}
+                    text={JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: t.name, arguments: exampleArgs(t.name, ex) } }, null, 2)}
                   />
                 </div>
               </article>

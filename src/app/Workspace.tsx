@@ -310,7 +310,8 @@ function agoText(sec: number): string {
   return `${m} min ago`;
 }
 
-const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
+/** mihao, the token of the published demo case PS-MXDWJFPUSM0; used only when no pool is ready to analyse. */
+const EXAMPLE_MINT = "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump";
 
 function Intro({ onTry, onDiscover, busy, trySymbol }: { onTry: () => void; onDiscover: () => void; busy: boolean; trySymbol?: string }) {
   return (

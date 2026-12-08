@@ -20,9 +20,12 @@ const price = (x: number | null) => {
 export default function ReadyList({ initial, compact = false }: { initial: WatchPayload; compact?: boolean }) {
   const [data, setData] = useState(initial);
   const [live, setLive] = useState<Record<string, LiveTick>>({});
-  const [now, setNow] = useState(() => Date.now());
+  // The first render uses the snapshot's own time, the same on the server and in the browser, so hydration
+  // matches; the real clock takes over as soon as the page is live.
+  const [now, setNow] = useState(() => Date.parse(initial.updatedAt ?? "") || 0);
 
   useEffect(() => {
+    setNow(Date.now());
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(async () => {
       try {

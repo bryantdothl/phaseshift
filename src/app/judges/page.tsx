@@ -1,5 +1,6 @@
 import LiveProof from "./LiveProof";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
+import { EXAMPLE_CASE, liveExamples } from "@/lib/server/examples";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -8,7 +9,7 @@ export const metadata = {
 };
 
 const GH = "https://github.com/bryantdothl/phaseshift";
-const CASE = "/case/PS-MXDF0MI4SV0";
+const CASE = `/case/${EXAMPLE_CASE}`;
 
 const SUBMIT: [string, string, string, string][] = [
   ["Live app or demo link", "Done", "this site, kept awake by a self-ping every 5 minutes", "/"],
@@ -52,6 +53,7 @@ const LIMITS = [
 const ext = (href: string) => (href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {});
 
 export default function JudgesPage() {
+  const exToken = liveExamples(1)[0].token;
   return (
     <div className="shell">
       <div className="top">
@@ -192,9 +194,9 @@ export default function JudgesPage() {
         <p className="dim small">Against this live site, no key needed (Node.js 20):</p>
         <div className="copyblock">
           <pre>
-            <code>{`npx tsx examples/pre-trade-guard.ts A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump
+            <code>{`npx tsx examples/pre-trade-guard.ts ${exToken}
 npx tsx examples/new-pool-scout.ts
-bash examples/mcp-check.sh A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump`}</code>
+bash examples/mcp-check.sh ${exToken}`}</code>
           </pre>
         </div>
         <p className="dim small">

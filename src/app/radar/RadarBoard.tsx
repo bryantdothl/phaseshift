@@ -55,11 +55,13 @@ export default function RadarBoard({ initial }: { initial: RadarPayload }) {
   const [sort, setSort] = useState<SortKey>("rank");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [q, setQ] = useState("");
-  const [now, setNow] = useState(() => Date.now());
+  // Snapshot time first (identical on server and client, so hydration matches), then the real clock.
+  const [now, setNow] = useState(() => Date.parse(initial.updatedAt ?? "") || 0);
   const [live, setLive] = useState<Record<string, LiveTick>>({});
   const [liveStatus, setLiveStatus] = useState<{ connected: boolean; reason: string | null; lastTickAt: string | null } | null>(null);
 
   useEffect(() => {
+    setNow(Date.now());
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(async () => {
       try {

@@ -4,7 +4,7 @@
 # Uses the live deployment unless PHASESHIFT_URL is set.
 set -euo pipefail
 URL="${PHASESHIFT_URL:-https://phaseshift-2wnj.onrender.com}/api/mcp"
-MINT="${1:-A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump}"
+MINT="${1:-4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump}"
 PRICE="${2:-}"
 call() { curl -sS -X POST "$URL" -H 'content-type: application/json' -d "$1"; echo; }
 

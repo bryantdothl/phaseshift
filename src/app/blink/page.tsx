@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import CopyBlock from "../mcp/CopyBlock";
 import BlinkClient from "./BlinkClient";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
+import { liveExamples } from "@/lib/server/examples";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -9,7 +10,6 @@ export const metadata = {
   description: "Check a Solana token from any Blink client before you trade, then record the verdict on Solana with your wallet. Powered by CoinGecko API.",
 };
 
-const EXAMPLE_MINT = "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump";
 
 async function baseUrl(): Promise<string> {
   const fromEnv = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "");
@@ -23,7 +23,7 @@ async function baseUrl(): Promise<string> {
 export default async function BlinkPage() {
   const url = await baseUrl();
   const action = `${url}/api/actions/guard`;
-  const preset = `${action}?address=${EXAMPLE_MINT}`;
+  const preset = `${action}?address=${liveExamples(1)[0].token}`;
   return (
     <div className="shell">
       <div className="top">

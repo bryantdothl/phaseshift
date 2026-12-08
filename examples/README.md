@@ -5,7 +5,7 @@ All three run against the live deployment (https://phaseshift-2wnj.onrender.com)
 ## 1. A trading bot that only buys on "allow"
 
 ```bash
-npx tsx examples/pre-trade-guard.ts A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump
+npx tsx examples/pre-trade-guard.ts 4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump
 # with the swap quote your router returned (USD per token) and the trade size:
 npx tsx examples/pre-trade-guard.ts <token-mint> 0.000026 250
 ```
