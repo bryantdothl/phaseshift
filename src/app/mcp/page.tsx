@@ -4,7 +4,7 @@ import { MCP_PROTOCOL_VERSIONS, MCP_TOOLS, handleMcp } from "@/lib/server/mcp";
 import { scanState } from "@/lib/server/scan";
 import { GUARD_RULES } from "@/engine/guard";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
-import { EXAMPLE_CASE, liveExamples, quoteFor, type ExampleToken } from "@/lib/server/examples";
+import { EXAMPLE_CASE, latestStrongCase, liveExamples, quoteFor, type ExampleToken } from "@/lib/server/examples";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -24,7 +24,7 @@ async function baseUrl(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-function exampleArgs(name: string, ex: [ExampleToken, ...ExampleToken[]]): Record<string, unknown> {
+function exampleArgs(name: string, ex: [ExampleToken, ...ExampleToken[]], caseId: string): Record<string, unknown> {
   const a = ex[0], b = ex[1] ?? ex[0];
   const withQuote = (e: ExampleToken) => (quoteFor(e) === null ? { address: e.token } : { address: e.token, side: "buy", quotePrice: quoteFor(e), sizeUsd: 250 });
   switch (name) {
@@ -35,7 +35,7 @@ function exampleArgs(name: string, ex: [ExampleToken, ...ExampleToken[]]): Recor
     case "phaseshift_trade_guard":
       return withQuote(b);
     case "phaseshift_get_case":
-      return { id: EXAMPLE_CASE };
+      return { id: caseId };
     default:
       return {};
   }
@@ -46,9 +46,10 @@ export default async function McpPage() {
   const endpoint = `${url}/api/mcp`;
   const keyOk = Boolean(process.env.COINGECKO_API_KEY);
   const ex = liveExamples(2);
+  const shown = await latestStrongCase();
 
   // A real call to this server's own MCP handler, so the example on the page is what an agent receives.
-  const sample = (await handleMcp({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "phaseshift_get_case", arguments: { id: EXAMPLE_CASE } } })) as
+  const sample = (await handleMcp({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "phaseshift_get_case", arguments: { id: shown.id } } })) as
     | { result?: { structuredContent?: Record<string, unknown> } }
     | null;
   const sc = sample?.result?.structuredContent;
@@ -171,7 +172,7 @@ export default async function McpPage() {
                   )}
                   <CopyBlock
                     label="Call"
-                    text={JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: t.name, arguments: exampleArgs(t.name, ex) } }, null, 2)}
+                    text={JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: t.name, arguments: exampleArgs(t.name, ex, shown.id) } }, null, 2)}
                   />
                 </div>
               </article>
@@ -219,7 +220,10 @@ export default async function McpPage() {
       <section className="doc">
         <h2>A real response</h2>
         <p className="dim small">
-          <code>phaseshift_get_case</code> on case <a href={`/case/${EXAMPLE_CASE}`}>{EXAMPLE_CASE}</a>, produced by this server on live CoinGecko and Solana data and archived in the repository. Shortened here;
+          <code>phaseshift_get_case</code> on case <a href={`/case/${shown.id}`}>{shown.id}</a>,{" "}
+          {shown.createdAt
+            ? `the newest complete case on this server (opened ${shown.createdAt.slice(0, 16).replace("T", " ")} UTC ${shown.origin === "autonomous" ? "by the agent on its own" : shown.origin === "mcp" ? "by an agent over MCP" : "by a user"}), produced on live CoinGecko and Solana data${shown.published ? " and archived in the repository" : ""}.`
+            : "produced by this server on live CoinGecko and Solana data and archived in the repository."} Shortened here;
           the tool also returns the brief, every check, data quality and limitations.
         </p>
         <CopyBlock label="structuredContent (shortened)" text={sampleText} />

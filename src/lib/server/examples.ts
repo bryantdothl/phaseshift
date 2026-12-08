@@ -1,4 +1,5 @@
 import { watchState } from "./watchlist";
+import { listCases } from "./store";
 
 /** The case shown in the demo video and published in docs/cases, used wherever a page needs one real case. */
 export const EXAMPLE_CASE = "PS-MXDWJFPUSM0";
@@ -45,4 +46,20 @@ export function liveExamples(n = 2): [ExampleToken, ...ExampleToken[]] {
 export function quoteFor(e: ExampleToken): number | null {
   if (e.priceUsd === null || !(e.priceUsd > 0)) return null;
   return Number(e.priceUsd.toPrecision(4));
+}
+
+/**
+ * The newest case that makes a good example of a full answer: the investigation finished on enough
+ * evidence, at least one explanation is supported, and Trade Guard reached a verdict. While the archive
+ * holds no such case (for example right after a restart), the published demo case is used.
+ */
+export async function latestStrongCase(): Promise<{ id: string; createdAt: string | null; origin: string | null; published: boolean }> {
+  const demo = { id: EXAMPLE_CASE, createdAt: null, origin: null, published: true };
+  try {
+    const cases = await listCases(30);
+    const strong = cases.find((c) => c.stopReason === "evidence_sufficient" && c.supported.length > 0 && !!c.guard && c.guard !== "INCOMPLETE");
+    return strong ? { id: strong.id, createdAt: strong.createdAt, origin: strong.origin, published: !!strong.published } : demo;
+  } catch {
+    return demo;
+  }
 }
