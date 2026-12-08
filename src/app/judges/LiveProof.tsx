@@ -21,6 +21,11 @@ const ago = (iso: string | null, now: number) => {
   return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 };
 
+const upFor = (sec: number) => {
+  const m = Math.floor(sec / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
+};
+
 const until = (iso: string | null, everySec: number, now: number) => {
   if (!iso) return "starting now";
   const s = Math.round((Date.parse(iso) + everySec * 1000 - now) / 1000);
@@ -92,7 +97,7 @@ export default function LiveProof() {
   return (
     <>
       <p className="mono small dim">
-        server up {Math.round(st.uptimeSec / 60)} min · status read {ago(st.now, now)} · this table re-reads the server every second; each loop runs on its own schedule below
+        server running non-stop for {upFor(st.uptimeSec)} since its last restart · status read {ago(st.now, now)}; this table re-reads it every second, and each loop below runs on its own schedule
       </p>
       <div className="scroll-x">
         <table className="table judges-table">
