@@ -8,5 +8,10 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const c = await getCase(id);
   if (!c) notFound();
+  const related = c.report.related;
+  if (related?.length) {
+    const kept = await Promise.all(related.map((r) => getCase(r.id).then((x) => x !== null, () => false)));
+    c.report.related = related.map((r, i) => ({ ...r, stored: kept[i] }));
+  }
   return <Workspace initial={c.report} />;
 }

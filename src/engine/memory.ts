@@ -35,6 +35,8 @@ export interface RelatedCase {
   similarity: number;
   guard?: string;
   createdAt: string;
+  /** Set when a case page is served: false once the archive no longer holds this case. */
+  stored?: boolean;
 }
 
 export function closestCases(

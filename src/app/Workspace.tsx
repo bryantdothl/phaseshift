@@ -1333,7 +1333,13 @@ function Related({ report }: { report: InvestigationReport }) {
               {report.related.map((c) => (
                 <tr key={c.id}>
                   <td className="mono">
-                    <a href={`/case/${c.id}`}>{c.id}</a>
+                    {c.stored === false ? (
+                      <span className="dim" title="This case was not kept after a server restart, so it has no page">
+                        {c.id}
+                      </span>
+                    ) : (
+                      <a href={`/case/${c.id}`}>{c.id}</a>
+                    )}
                   </td>
                   <td>{c.symbol ?? "n/a"}</td>
                   <td className="mono">{Math.round(c.similarity * 100)}% match</td>
@@ -1342,6 +1348,11 @@ function Related({ report }: { report: InvestigationReport }) {
               ))}
             </tbody>
           </table>
+        )}
+        {report.related.some((c) => c.stored === false) && (
+          <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>
+            Cases without a link were not kept after a server restart, so only their pattern match remains.
+          </div>
         )}
       </div>
     </section>
