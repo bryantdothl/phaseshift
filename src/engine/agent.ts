@@ -1322,7 +1322,7 @@ function buildBrief(obs: Observation[], hyps: InvestigationReport["hypotheses"],
   const con = hyps.filter((h) => h.status === "CONTRADICTED").map((h) => h.title.toLowerCase());
   if (sup.length || con.length) {
     out.push(
-      `${sup.length ? `The evidence is consistent with ${sup.join(", ")}` : "No explanation is supported without contradiction"}${con.length ? `, and rules out ${con.join(", ")}` : ""}. This describes what the data supports, not a proven cause.`,
+      `${sup.length ? `The evidence is consistent with ${sup.join(", ")}.` : "No explanation is supported by the data."}${con.length ? ` It rules out ${con.join(", ")}.` : ""} This describes what the data supports, not a proven cause.`,
     );
   }
   return out;

@@ -41,7 +41,7 @@ Above every case there is a row called **Read a case in 30 seconds**. Each numbe
 | Step | What you learn |
 |---|---|
 | 1 Verdict | the Trade Guard result and what a bot would do |
-| 2 In plain words | the key numbers explained without jargon |
+| 2 In plain words | the answer, the move in three numbers, and every check as a question |
 | 3 Explanations | the eight possible causes, each supported, ruled out or untestable |
 | 4 Evidence | how each observation connects to its source call and to the explanations |
 | 5 Sources | every CoinGecko and Solana call, in order, with its latency |
@@ -61,9 +61,8 @@ When a pool shows no unusual move, the case stops early with the reason "no anom
 
 | Panel | What it shows | What you can do |
 |---|---|---|
-| Case header | token, pool, live price, event window, the anomalous candle, the move over the window, the verdict and the three lists (consistent with, ruled out, could not be tested) | **copy case link**, **copy note for X** (the move, the verdict, what the data supports and rules out, and the case link, in one post), **reproduce** (re-run the same moment), **set tripwire** (re-check this token on every scan for 7 days and alert only if the verdict gets worse) |
-| Case brief | one sentence per finding; each sentence is an observation label | click a sentence to inspect it |
-| In plain words | the anomaly, the window move and the verdict in everyday language, plus a glossary of every term | open the glossary |
+| Case header | token, pool, live price, event window, the anomalous candle, the move over the window and the verdict | **copy case link**, **copy note for X** (the move, the verdict, what the data supports and rules out, and the case link, in one post), **reproduce** (re-run the same moment), **set tripwire** (re-check this token on every scan for 7 days and alert only if the verdict gets worse) |
+| In plain words | what a bot gets (allow, review or block) and why; how many explanations are supported, ruled out or untestable; the biggest 5-minute candle, the whole-window move and SOL over the same window; then every check as a question ("Did a few wallets do most of the buying?"), what the data shows, and which explanation it pointed to or argued against | click a number or a finding to open its source, click an explanation to jump to it, open the glossary |
 | What happened next | the pool's price now against the end of the event window, and liquidity now against when the case was opened | appears once the case is 30 minutes old; it reports movement and does not grade the verdict |
 | CoinGecko Coin Insights around the move | CoinGecko's AI-written notes for Solana and, when the token has a coin page, for that coin, from the day before the move to the day it ended, notes written before or during the move first, each marked before, during or after the move | context only: the explanation tests and the verdict never read it |
 | Counterfactual replay | the net flow replayed through the pool's constant-product curve with and without the liquidity that was removed or added (a model, labelled as such) | click to see the inputs |

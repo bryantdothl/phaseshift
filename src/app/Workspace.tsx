@@ -5,6 +5,7 @@ import type { HypothesisResult, InvestigationReport, Observation, SourceCall, St
 import { reportToMarkdown } from "@/engine/markdown";
 import { shareNote } from "@/engine/sharenote";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
+import { CaseSummary } from "./CaseSummary";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 import { docsForCall, geckoPool, linksForObservation, solscanAccount, solscanToken, type OutLink } from "@/lib/links";
 
@@ -385,7 +386,7 @@ function Intro({ onTry, onDiscover, busy, trySymbol }: { onTry: () => void; onDi
 function ReadGuide() {
   const steps: [string, string, string][] = [
     ["read-verdict", "Verdict", "Trade Guard result and what a bot would do"],
-    ["read-plain", "In plain words", "the key numbers explained without jargon"],
+    ["read-plain", "In plain words", "the answer, the move and every check as a question"],
     ["read-explanations", "Explanations", "eight causes, each supported, ruled out or untestable"],
     ["read-evidence", "Evidence", "how each observation connects to its source and cause"],
     ["read-sources", "Sources", "every CoinGecko and Solana call, in order, with latency"],
@@ -409,14 +410,6 @@ function ReadGuide() {
   );
 }
 
-const GUARD_PLAIN: Record<string, string> = {
-  RED_FLAGS: "Red flags: an on-chain control or a liquidity move together with coordinated or insider activity. A bot calling the guard gets action = block.",
-  CAUTION: "Caution: at least one risk pattern is supported by the evidence. A bot gets action = review.",
-  INCOMPLETE: "Incomplete: the run stopped early or could not test the risk patterns, so no clean result. A bot gets action = review.",
-  NO_RED_FLAGS_FOUND: "No red flags found in this move. That is not a safety guarantee. A bot gets action = allow, unless a quote check says otherwise.",
-};
-
-/** Plain-language reading of the key numbers, built only from this report's own observations. */
 type FollowUpView = {
   state: "ok" | "too_soon" | "no_data";
   priceChangePct: number | null;
@@ -485,39 +478,10 @@ function WhatHappenedNext({ report }: { report: InvestigationReport }) {
   );
 }
 
-function PlainReading({ report }: { report: InvestigationReport }) {
-  const anom = report.observations.find((o) => o.kind === "price_anomaly");
-  const ret = report.observations.find((o) => o.kind === "price_return" && o.time.origin === "window");
-  const z = anom ? Number(/robust z (-?[\d.]+)/.exec(anom.label)?.[1]) : NaN;
-  const base = anom ? Number(/trailing (\d+) candles/.exec(anom.method ?? "")?.[1]) : NaN;
-  const pct = (v: unknown) => (typeof v === "number" ? `${((Math.exp(v) - 1) * 100).toFixed(1)}%` : "n/a");
-  const count = (st: HypothesisResult["status"]) => report.hypotheses.filter((h) => h.status === st).length;
-  const lines: string[] = [];
-  if (anom && Number.isFinite(z)) {
-    lines.push(
-      `The most unusual 5-minute candle moved ${/return (-?[\d.]+%)/.exec(anom.label)?.[1] ?? "an unusual amount"}. Its robust z-score of ${z.toFixed(1)} means it sat ${Math.abs(z).toFixed(1)} typical deviations away from this pool's usual 5-minute change${Number.isFinite(base) ? ` over its previous ${base} candles` : ""}; PHASESHIFT treats 4 or more as unusual.`,
-    );
-  } else if (report.hypotheses.length === 0) {
-    lines.push("No 5-minute candle in the recent history was unusual enough (robust z-score of 4 or more) to investigate.");
-  }
-  if (ret && report.window) lines.push(`Across the event window, ${fmtDate(report.window.start)} to ${fmtDate(report.window.end)}, the pool moved ${pct(ret.value)} in total.`);
-  if (report.hypotheses.length) {
-    lines.push(
-      `Of the eight explanations, ${count("SUPPORTED")} are supported by the data, ${count("CONTRADICTED")} are ruled out, ${count("INCONCLUSIVE")} have evidence both ways and ${count("INSUFFICIENT_DATA")} could not be tested with the data available.`,
-    );
-  }
-  if (report.guard) lines.push(GUARD_PLAIN[report.guard.verdict] ?? "");
+/** Every label used in a report, explained once. */
+function Glossary() {
   return (
-    <section id="read-plain" className="panel plain-reading">
-      <header>
-        <h2>In plain words</h2>
-        <small>what the numbers above mean</small>
-      </header>
-      <div className="body">
-        {lines.filter(Boolean).map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
-        <details className="glossary">
+    <details className="glossary">
           <summary>How to read every label in this report</summary>
           <dl>
             <dt>Robust z-score</dt>
@@ -545,9 +509,7 @@ function PlainReading({ report }: { report: InvestigationReport }) {
             <dt>Data quality: pass, warn</dt>
             <dd>Checks on the data itself, such as candle gaps, trade coverage and whether CoinGecko and the chain agree. A warning limits what a result can claim; it is never hidden.</dd>
           </dl>
-        </details>
-      </div>
-    </section>
+    </details>
   );
 }
 
@@ -671,13 +633,6 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
               <span>{report.guard.reasons.join(" · ")}</span>
             </div>
           )}
-          <ul className="summary">
-            {report.summary.map((s, i) => (
-              <li key={i} style={{ "--i": i } as CSSProperties}>
-                {s}
-              </li>
-            ))}
-          </ul>
           <CaseLinks report={report} />
         </div>
         <dl className="facts">
@@ -702,21 +657,9 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
         </dl>
       </section>
 
-      {report.brief.length > 0 && (
-        <section className="panel brief">
-          <header>
-            <h2>Case brief</h2>
-            <small>every sentence is an observation label; select to inspect</small>
-          </header>
-          <div className="body">
-            {report.brief.map((b, i) => (
-              <p key={i}>{b}</p>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <PlainReading report={report} />
+      <CaseSummary report={report} onSelect={go}>
+        <Glossary />
+      </CaseSummary>
       <WhatHappenedNext report={report} />
       <CoinContext report={report} />
 
