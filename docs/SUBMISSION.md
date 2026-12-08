@@ -23,7 +23,10 @@ https://github.com/bryantdothl/phaseshift
 ```
 
 ### 4. Demo video, up to 3 minutes (required)
-FILL AFTER RECORDING: YouTube (unlisted is fine), Loom or X link. Check in a private window that it plays without signing in and is ≤ 3:00.
+```
+https://x.com/bryantheden/status/2130345427568668976
+```
+Posted on X; plays signed out.
 
 ### 5. Project name and one-line pitch (required)
 ```
@@ -130,6 +133,6 @@ Made from screenshots of the live site and the GitHub repository taken on 2026-1
 - [ ] Optional: `npm run validate` → docs/VALIDATION.md (detector calibration; needs `COINGECKO_API_KEY` on the owner's own machine, so it is not run from this repository's automation)
 - [x] docs/CASES.md committed with live cases PS-MXDF0MI4SV0 (CALLOOOR, used for the README screenshots) and PS-MXDWJFPUSM0 (mihao, the case shown in the demo video), each with its full report in docs/cases/
 - [x] 4 screenshots in the README: the live home page and three from case PS-MXDF0MI4SV0 (the listing asks for 2 to 4)
-- [ ] Demo video ≤ 3:00, plays signed out (video made, 3:00; upload and paste the link in the form and README)
+- [x] Demo video ≤ 3:00, plays signed out: https://x.com/bryantheden/status/2130345427568668976
 - [ ] Launch post on X tagging @coingecko_api and @superteam
 - [ ] Every form answer re-read against what the live app actually does

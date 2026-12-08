@@ -10,7 +10,7 @@
 
 ![Home page: what PHASESHIFT does in one line, the three steps, who uses it, and the two ways to start (investigate a token or let the agent pick)](docs/assets/home-latest-case.png)
 
-**Live:** https://phaseshift-2wnj.onrender.com · **For judges:** [/judges](https://phaseshift-2wnj.onrender.com/judges) (the brief line by line, with the live state of every loop) · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
+**Live:** https://phaseshift-2wnj.onrender.com · **Demo video (3 min):** [on X](https://x.com/bryantheden/status/2130345427568668976) · **For judges:** [/judges](https://phaseshift-2wnj.onrender.com/judges) (the brief line by line, with the live state of every loop) · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
 
 ### Hackathon entry
 

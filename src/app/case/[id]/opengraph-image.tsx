@@ -30,7 +30,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               TRADE GUARD · {verdict.replaceAll("_", " ")}
             </div>
             <div style={{ display: "flex", marginTop: 36, fontSize: 28, color: "#b4b1a7", fontFamily: "sans-serif" }}>
-              {s.supported.length ? `Consistent with: ${s.supported.join(", ")}` : "No explanation supported without contradiction"}
+              {s.supported.length ? `Consistent with: ${s.supported.join(", ")}` : "No explanation is supported by the data"}
             </div>
             {s.contradicted.length > 0 && (
               <div style={{ display: "flex", marginTop: 12, fontSize: 24, color: "#8c887e", fontFamily: "sans-serif" }}>Ruled out: {s.contradicted.join(", ")}</div>

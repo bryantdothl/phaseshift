@@ -14,7 +14,7 @@ function caseText(c: CaseSummary): string {
   const lines = [
     `PHASESHIFT case ${c.id}${c.guard ? ` · ${c.guard.replaceAll("_", " ")}` : ""}`,
     `${c.symbol ?? "token"} ${c.move ?? ""} on ${c.dex ?? "Solana"}`,
-    c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : "No explanation supported without contradiction",
+    c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : "No explanation is supported by the data",
     c.contradicted.length ? `Ruled out: ${c.contradicted.join(", ")}` : "",
     base ? `${base}/case/${c.id}` : "",
     "Powered by CoinGecko API (coingecko.com/en/api)",

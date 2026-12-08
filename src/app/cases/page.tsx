@@ -84,7 +84,7 @@ export default async function Cases() {
                   )}
                 </div>
                 <div className="dim" style={{ fontSize: 12.5 }}>
-                  {c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : c.stopReason === "evidence_sufficient" ? "No explanation supported without contradiction" : c.stopReason === "no_anomaly" ? "No unusual move to investigate; on-chain safety checks only" : `Stopped: ${c.stopReason.replaceAll("_", " ")}`}
+                  {c.supported.length ? `Consistent with: ${c.supported.join(", ")}` : c.stopReason === "evidence_sufficient" ? "No explanation is supported by the data" : c.stopReason === "no_anomaly" ? "No unusual move to investigate; on-chain safety checks only" : `Stopped: ${c.stopReason.replaceAll("_", " ")}`}
                   {c.contradicted.length ? ` · ruled out: ${c.contradicted.join(", ")}` : ""}
                 </div>
               </div>

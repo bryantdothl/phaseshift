@@ -14,7 +14,7 @@ const CASE = `/case/${EXAMPLE_CASE}`;
 const SUBMIT: [string, string, string, string][] = [
   ["Live app or demo link", "Done", "this site, kept awake by a self-ping every 5 minutes", "/"],
   ["Public GitHub repo", "Done", "MIT licence, CONTRIBUTING and SECURITY guides", GH],
-  ["Demo video up to 3 minutes", "In the submission", "recorded from this site; script in docs/SUBMISSION.md", `${GH}/blob/main/docs/SUBMISSION.md`],
+  ["Demo video up to 3 minutes", "Done", "on X, recorded from this site", "https://x.com/bryantheden/status/2130345427568668976"],
   ["README with setup and .env.example without keys", "Done", "one key needed; every other setting has a working default", `${GH}#setup`],
   ["README: How CoinGecko API is used", "Done", "every endpoint and what it is for", `${GH}#how-coingecko-api-is-used`],
   ["README: How Solana is used", "Done", "RPC checks, Solana Action / Blink, SPL Memo", `${GH}#how-solana-is-used`],
@@ -67,8 +67,8 @@ const CRITERIA: [string, string, string, string, string][] = [
     "Design and demo",
     "Clear UX and a clear 3-minute story.",
     "The home page says in one line what it does and shows three steps. Every case opens with the answer, then the move in three numbers, then each check as a plain question, and every number opens its source. The 3-minute demo follows one real case from the spike to the decision.",
-    "Open the home page",
-    "/",
+    "Watch the 3-minute demo",
+    "https://x.com/bryantheden/status/2130345427568668976",
   ],
   [
     "AI Agents track",

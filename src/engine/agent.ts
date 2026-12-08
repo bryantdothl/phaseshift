@@ -1244,7 +1244,7 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
     summary.push(
       supported.length
         ? `Consistent with the data: ${supported.map((h) => h.title).join(", ")}.`
-        : "No single explanation is supported without contradiction.",
+        : "No explanation is supported by the data.",
     );
     const contra = hypotheses.filter((h) => h.status === "CONTRADICTED");
     if (contra.length) summary.push(`Ruled out by the data: ${contra.map((h) => h.title).join(", ")}.`);
