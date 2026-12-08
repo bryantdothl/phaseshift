@@ -58,7 +58,7 @@ const CRITERIA: [string, string, string, string, string][] = [
   ],
   [
     "Solana integration",
-    "Meaningful use of Solana, such as onchain data, wallets, payments, programs, Actions or Blinks.",
+    "Meaningful use of Solana: onchain data, wallets, payments, programs, Actions or Blinks.",
     "PHASESHIFT reads the mint account for mint and freeze authority and Token-2022 extensions, confirms trades by transaction and traces the biggest wallets to whoever funded them. The Trade Guard is also a Solana Action, and a trader can record the verdict on-chain as an SPL Memo signed with their own wallet.",
     "Open the Blink",
     "/blink",
@@ -72,7 +72,7 @@ const CRITERIA: [string, string, string, string, string][] = [
   ],
   [
     "AI Agents track",
-    "An agent that acts on its own and stays grounded in the data.",
+    "This track's lens: does it act reliably on its own, and are its answers grounded in data?",
     "The live table above is this server's own state: it finds, screens and investigates moves without being asked. Each explanation is tested against the data and can be ruled out, and the guard never answers without reading the mint on-chain.",
     "Browse the case feed",
     "/cases",
