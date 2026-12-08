@@ -425,8 +425,8 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 .cs-hyp { color: var(--ink) !important; border-bottom: 1px dotted var(--line-strong) !important; }
 .cs-hyp:hover { border-bottom-color: var(--signal) !important; }
 .cs-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.cs-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-right: 1px solid var(--line) !important; }
-.cs-tile:last-child { border-right: 0 !important; }
+.cs .cs-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-right: 1px solid var(--line) !important; }
+.cs .cs-tile:last-child { border-right: 0 !important; }
 .cs-tile:hover { background: var(--panel-2) !important; }
 .cs-tile-l { font-size: 11.5px; color: var(--ink-3); }
 .cs-tile b { font-size: 24px; color: var(--ink); }
@@ -451,8 +451,8 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
   .cs-action { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; }
   .cs-action b { font-size: 22px; }
   .cs-tiles { grid-template-columns: 1fr; }
-  .cs-tile { border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
-  .cs-tile:last-child { border-bottom: 0 !important; }
+  .cs .cs-tile { border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
+  .cs .cs-tile:last-child { border-bottom: 0 !important; }
   .cs-row { grid-template-columns: 1fr; gap: 4px; padding: 10px 14px; }
   .cs-row-h { display: none; }
   .cs-q { font-size: 12px; color: var(--ink-3); }
@@ -541,8 +541,6 @@ ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; fl
 }
 
 /* first impression: who it is for, what to press */
-.query-help { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-3); }
-.query-help b { color: var(--ink-2); font-weight: 600; }
 .intro-lede { max-width: 100ch; }
 .start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
 .start-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -648,3 +646,14 @@ tr.flash td { animation: flash-row 1.8s ease-out; }
 .intro p.who b { color: var(--ink); }
 @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
 .rail-cap { margin: 0 0 4px; font-size: 11px; }
+
+/* ---------- judges: criteria cards, live proof meta ---------- */
+.crit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.crit { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+.crit h3 { margin: 0 0 4px; font-size: 15px; }
+.crit p { margin: 0 0 10px; color: var(--ink-2); font-size: 13.5px; }
+.crit p.crit-ask { color: var(--ink-3); font-size: 12.5px; border-left: 2px solid var(--line-strong); padding-left: 8px; }
+.crit-link { margin-top: auto; font-size: 13px; }
+.lp-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
+.lp-meta b { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .crit-grid { grid-template-columns: 1fr; } }

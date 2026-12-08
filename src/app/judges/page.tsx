@@ -38,43 +38,43 @@ const CRITERIA: [string, string, string, string, string][] = [
   [
     "Usefulness",
     "A real problem for a specific user. Would someone use it next week?",
-    "A small Solana coin jumps 50% in minutes and the chart cannot say why. A trader about to buy it, or a trading bot about to swap, asks PHASESHIFT first and gets allow, review or block with the reason: did the liquidity providers leave, did a few linked wallets do the buying, did insiders sell. It is the check you run before every buy of a coin that just moved, so the answer to \"next week\" is: every time a coin you hold or want to buy suddenly moves.",
-    "Home → Try it on …, moving now",
+    "A small Solana coin jumps 50% in minutes and the chart cannot say why. Before buying, a trader or a trading bot asks PHASESHIFT and gets allow, review or block with the reason: did the liquidity providers leave, did a few linked wallets do the buying, did insiders sell. It is the check to run every time a coin you hold or want suddenly moves.",
+    "Try it on a moving token",
     "/",
   ],
   [
     "CoinGecko data at work",
     "The data drives the product, and it's used well.",
-    "Every step is built from CoinGecko on-chain data: the megafilter and new pools find the movers, 5-minute candles detect the move, trades and liquidity events rebuild it, holders, top holders and top traders test who was behind it, and the on-chain token price checks a swap quote. About 25 calls per case, each listed with its status and latency; Coin Insights add context.",
-    "Sources on any case",
+    "Every step runs on CoinGecko on-chain data. The megafilter and new pools find the movers, 5-minute candles detect the move, trades and liquidity events rebuild it, holders and top traders show who was behind it, and the token price checks a swap quote. About 25 calls per case, each listed with its status and latency.",
+    "See the calls of a case",
     `${CASE}#read-sources`,
   ],
   [
     "Execution",
     "It works end to end, and a judge can run it from the README.",
-    "Live around the clock with no person: new pools every minute, radar every 2 minutes, screening every 5 minutes, investigations on its own, a self-check of every data source every 10 minutes (table above). The README runs it with one key; the three examples run against this site with no key; the test suite runs in CI on every push.",
+    "It runs around the clock with nobody at the controls: new pools every minute, the radar every 2 minutes, screening every 5 minutes, investigations on its own and a self-check of every data source every 10 minutes (live table above). The README runs it with one key, and the tests run in CI on every push.",
     "README setup",
     `${GH}#setup`,
   ],
   [
     "Solana integration",
     "Meaningful use of Solana, such as onchain data, wallets, payments, programs, Actions or Blinks.",
-    "On-chain data: mint and freeze authority and Token-2022 extensions read from the mint account, trades confirmed by transaction, the wallets behind a move traced to who funded them. Actions and Blinks: the Trade Guard is a Solana Action, and the verdict can be recorded as an SPL Memo signed by the trader's own wallet.",
-    "Blink",
+    "PHASESHIFT reads the mint account for mint and freeze authority and Token-2022 extensions, confirms trades by transaction and traces the biggest wallets to whoever funded them. The Trade Guard is also a Solana Action, and a trader can record the verdict on-chain as an SPL Memo signed with their own wallet.",
+    "Open the Blink",
     "/blink",
   ],
   [
     "Design and demo",
     "Clear UX and a clear 3-minute story.",
-    "The home page says what it does in one line and what to press, a three-step guide shows how it works, and every case opens with the decision first, then the numbers in plain words, then the evidence. The 3-minute demo follows one real case from the spike to the decision.",
-    "Home",
+    "The home page says in one line what it does and shows three steps. Every case opens with the answer, then the move in three numbers, then each check as a plain question, and every number opens its source. The 3-minute demo follows one real case from the spike to the decision.",
+    "Open the home page",
     "/",
   ],
   [
-    "Track lens: acts on its own, grounded in data",
-    "The AI Agents track: an agent that acts on its own and stays grounded in the data.",
-    "The table above is this server's own state. Explanations are tested against data and can be ruled out; the guard never answers without the on-chain mint read.",
-    "Case feed",
+    "AI Agents track",
+    "An agent that acts on its own and stays grounded in the data.",
+    "The live table above is this server's own state: it finds, screens and investigates moves without being asked. Each explanation is tested against the data and can be ruled out, and the guard never answers without reading the mint on-chain.",
+    "Browse the case feed",
     "/cases",
   ],
 ];
@@ -149,34 +149,18 @@ export default function JudgesPage() {
 
       <section className="doc">
         <h2>Judging criteria</h2>
-        <div className="scroll-x">
-          <table className="table judges-table">
-            <thead>
-              <tr>
-                <th>Criterion</th>
-                <th>What PHASESHIFT does</th>
-                <th>Check it</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CRITERIA.map(([c, ask, d, l, h]) => (
-                <tr key={c}>
-                  <td>
-                    <b>{c}</b>
-                    <div className="dim small" style={{ marginTop: 4 }}>
-                      {ask}
-                    </div>
-                  </td>
-                  <td>{d}</td>
-                  <td>
-                    <a href={h} {...ext(h)}>
-                      {l}
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <p className="dim">Each card quotes the organisers' question, then says what PHASESHIFT does about it and where to check.</p>
+        <div className="crit-grid">
+          {CRITERIA.map(([c, ask, d, l, h]) => (
+            <article className="crit" key={c}>
+              <h3>{c}</h3>
+              <p className="crit-ask">{ask}</p>
+              <p>{d}</p>
+              <a className="crit-link" href={h} {...ext(h)}>
+                {l} →
+              </a>
+            </article>
+          ))}
         </div>
       </section>
 

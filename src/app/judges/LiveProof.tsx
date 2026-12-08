@@ -96,8 +96,14 @@ export default function LiveProof() {
   ];
   return (
     <>
-      <p className="mono small dim">
-        server running non-stop for {upFor(st.uptimeSec)} since its last restart · status read {ago(st.now, now)}; this table re-reads it every second, and each loop below runs on its own schedule
+      <p className="lp-meta">
+        <span>
+          Server up <b className="mono">{upFor(st.uptimeSec)}</b> since its last restart
+        </span>
+        <span>
+          Status read <b className="mono">{ago(st.now, now)}</b>
+        </span>
+        <span className="dim">The table refreshes every second; each loop keeps its own schedule.</span>
       </p>
       <div className="scroll-x">
         <table className="table judges-table">

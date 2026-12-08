@@ -192,12 +192,6 @@ export default function Workspace({
         </form>
       </div>
 
-      {phase.kind === "idle" && (
-        <p className="query-help">
-          <b>Investigate</b> a token mint or pool address (instant if it was investigated in the last 10 minutes, otherwise about 10 to 20 seconds) · <b>Discover</b> lets the agent pick the most unusual pool itself · <b>Past time</b> replays an earlier
-          moment with only the data that existed then
-        </p>
-      )}
       <StageRail report={report ?? (phase.kind === "idle" ? featured ?? null : null)} running={busy} live={live} />
       <div className="status-line" aria-live="polite">
         {busy && (lastCall ? `call ${callCount} · ${lastCall}` : "Starting investigation on the server…")}
@@ -349,12 +343,12 @@ function Intro({ onTry, onDiscover, busy, trySymbol }: { onTry: () => void; onDi
         </li>
       </ol>
       <p className="who">
-        <b>Who uses it:</b> a trader before buying a coin that just pumped · a trading bot before it swaps, over MCP or HTTP · a community moderator checking a sudden move.
+        <b>Who uses it:</b> a trader about to buy a coin that just pumped, a trading bot about to swap (over MCP or HTTP), and a community moderator checking a sudden move.
       </p>
       <div className="start-grid">
         <article className="start-card primary">
           <h2>Investigate a token</h2>
-          <p>Paste a mint or pool address in the bar above. You get the verdict, what the data supports and rules out, and the evidence behind it: at once if the token was investigated in the last 10 minutes, otherwise in about 10 to 20 seconds.</p>
+          <p>Paste a mint or pool address in the bar above and press Investigate. The answer and its evidence arrive in 10 to 20 seconds, or at once if the token was checked in the last 10 minutes. To look at an earlier moment, press Past time.</p>
           <button className="btn primary" type="button" disabled={busy} onClick={onTry}>
             {trySymbol ? `Try it on ${trySymbol}, moving now` : "Try it on a real token"}
           </button>
@@ -638,15 +632,15 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
         <dl className="facts">
           <div>
             <dt>Event window</dt>
-            <dd>{report.window ? `${fmtDate(report.window.start)} → ${fmtTime(report.window.end)}` : "n/a"}</dd>
+            <dd>{report.window ? `${fmtDate(report.window.start).replace(" UTC", "")} → ${fmtDate(report.window.end).slice(11)}` : "n/a"}</dd>
           </div>
           <div>
-            <dt>Anomaly</dt>
-            <dd>{anomaly ? anomaly.label : "none above threshold"}</dd>
+            <dt>Biggest 5-minute candle</dt>
+            <dd>{anomaly ? (/return (-?[\d.]+%)/.exec(anomaly.label)?.[1] ?? anomaly.label).replace(/^(?!-)/, "+") : "none above threshold"}</dd>
           </div>
           <div>
             <dt>Move over window</dt>
-            <dd>{ret ? ret.label.replace("Primary pool return over window ", "") : "n/a"}</dd>
+            <dd>{ret ? ret.label.replace("Primary pool return over window ", "").replace(/^(?!-)/, "+") : "n/a"}</dd>
           </div>
           <div>
             <dt>Evidence</dt>
