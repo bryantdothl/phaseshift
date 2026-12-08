@@ -588,3 +588,15 @@ tr.flash td { animation: flash-row 1.8s ease-out; }
 .case-nav nav a:first-child { border-top: 0; padding-top: 0; }
 .case-nav nav a:hover, .case-nav nav a:focus-visible { color: var(--signal); }
 [id^="case-"], [id^="read-"] { scroll-margin-top: 16px; }
+
+/* How it works: three numbered steps under the headline, so a first-time visitor knows what happens before pressing anything. */
+.how { list-style: none; counter-reset: how; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; padding: 0; }
+.how li { counter-increment: how; position: relative; padding: 12px 14px 12px 46px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
+.how li::before { content: counter(how); position: absolute; left: 14px; top: 12px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); color: #1a1406; background: var(--signal); }
+.how li > b { font-size: 14px; color: var(--ink); }
+.how li > span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.g-allow { color: var(--support); } .g-review { color: var(--signal); } .g-block { color: var(--contra); }
+.intro p.who { margin: 12px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.intro p.who b { color: var(--ink); }
+@media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+.rail-cap { margin: 0 0 4px; font-size: 11px; }

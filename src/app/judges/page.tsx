@@ -33,13 +33,50 @@ const RULES: [string, string, string][] = [
   ["One project, one track", "PHASESHIFT is entered in AI Agents only", GH],
 ];
 
-const CRITERIA: [string, string, string, string][] = [
-  ["Usefulness", "A trader or a trading bot asks, before acting, why a Solana pool moved and whether to trade it. It gets allow, review or block with the reasons.", "Home → Try it on …, moving now", "/"],
-  ["CoinGecko data at work", "Trades, liquidity events, candles, holders, top holders, top traders, token info, prices and new pools drive every step, with CoinGecko Coin Insights as context; the call log of each case lists them.", "Sources on any case", `${CASE}#read-sources`],
-  ["Execution", "Works end to end, live, around the clock; the automated test suite runs in CI; a judge can run it from the README with one key, or run the three examples with none.", "examples/", `${GH}/blob/main/examples/README.md`],
-  ["Solana integration", "Mint and Token-2022 checks, transaction confirmations and wallet funding read from Solana; a Solana Action / Blink; an SPL Memo signed by the user's own wallet.", "Blink", "/blink"],
-  ["Design and demo", "Start cards that say what to press, a five-step guide through every case, plain-language panels, live prices.", "Tutorial", `${GH}/blob/main/docs/TUTORIAL.md`],
-  ["Track lens: acts on its own, grounded in data", "The table above is this server's own state. Explanations are tested against data and can be ruled out; the guard never answers without the on-chain mint read.", "Case feed", "/cases"],
+/** The five criteria as the organisers word them, what PHASESHIFT does for each, and where to check it. */
+const CRITERIA: [string, string, string, string, string][] = [
+  [
+    "Usefulness",
+    "A real problem for a specific user. Would someone use it next week?",
+    "A small Solana coin jumps 50% in minutes and the chart cannot say why. A trader about to buy it, or a trading bot about to swap, asks PHASESHIFT first and gets allow, review or block with the reason: did the liquidity providers leave, did a few linked wallets do the buying, did insiders sell. It is the check you run before every buy of a coin that just moved, so the answer to \"next week\" is: every time a coin you hold or want to buy suddenly moves.",
+    "Home → Try it on …, moving now",
+    "/",
+  ],
+  [
+    "CoinGecko data at work",
+    "The data drives the product, and it's used well.",
+    "Every step is built from CoinGecko on-chain data: the megafilter and new pools find the movers, 5-minute candles detect the move, trades and liquidity events rebuild it, holders, top holders and top traders test who was behind it, and the on-chain token price checks a swap quote. About 25 calls per case, each listed with its status and latency; Coin Insights add context.",
+    "Sources on any case",
+    `${CASE}#read-sources`,
+  ],
+  [
+    "Execution",
+    "It works end to end, and a judge can run it from the README.",
+    "Live around the clock with no person: new pools every minute, radar every 2 minutes, screening every 5 minutes, investigations on its own, a self-check of every data source every 10 minutes (table above). The README runs it with one key; the three examples run against this site with no key; the test suite runs in CI on every push.",
+    "README setup",
+    `${GH}#setup`,
+  ],
+  [
+    "Solana integration",
+    "Meaningful use of Solana, such as onchain data, wallets, payments, programs, Actions or Blinks.",
+    "On-chain data: mint and freeze authority and Token-2022 extensions read from the mint account, trades confirmed by transaction, the wallets behind a move traced to who funded them. Actions and Blinks: the Trade Guard is a Solana Action, and the verdict can be recorded as an SPL Memo signed by the trader's own wallet.",
+    "Blink",
+    "/blink",
+  ],
+  [
+    "Design and demo",
+    "Clear UX and a clear 3-minute story.",
+    "The home page says what it does in one line and what to press, a three-step guide shows how it works, and every case opens with the decision first, then the numbers in plain words, then the evidence. The 3-minute demo follows one real case from the spike to the decision.",
+    "Home",
+    "/",
+  ],
+  [
+    "Track lens: acts on its own, grounded in data",
+    "The AI Agents track: an agent that acts on its own and stays grounded in the data.",
+    "The table above is this server's own state. Explanations are tested against data and can be ruled out; the guard never answers without the on-chain mint read.",
+    "Case feed",
+    "/cases",
+  ],
 ];
 
 const LIMITS = [
@@ -122,10 +159,13 @@ export default function JudgesPage() {
               </tr>
             </thead>
             <tbody>
-              {CRITERIA.map(([c, d, l, h]) => (
+              {CRITERIA.map(([c, ask, d, l, h]) => (
                 <tr key={c}>
                   <td>
                     <b>{c}</b>
+                    <div className="dim small" style={{ marginTop: 4 }}>
+                      {ask}
+                    </div>
                   </td>
                   <td>{d}</td>
                   <td>

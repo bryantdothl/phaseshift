@@ -290,6 +290,7 @@ function StageRail({ report, running, live }: { report: InvestigationReport | nu
   const liveBy = new Map(live.map((l) => [l.stage, l.status]));
   const nextIdx = STAGES.findIndex((s) => !liveBy.has(s));
   return (
+    <>
     <div className="rail" role="list" aria-label="Investigation stages">
       {STAGES.map((s, i) => {
         const rec = byStage.get(s);
@@ -301,6 +302,14 @@ function StageRail({ report, running, live }: { report: InvestigationReport | nu
         );
       })}
     </div>
+    <p className="rail-cap mono dim">
+      {running
+        ? "investigating: each stage lights up as it finishes"
+        : report
+          ? `the 11 stages of case ${report.id}; hover a stage to see what it found`
+          : "the 11 stages of an investigation light up here while it runs"}
+    </p>
+    </>
   );
 }
 
@@ -321,6 +330,25 @@ function Intro({ onTry, onDiscover, busy, trySymbol }: { onTry: () => void; onDi
         An AI agent for traders and trading bots on Solana, built on CoinGecko on-chain data. It rebuilds the move from block-timestamped trades and liquidity events, traces who funded the biggest
         wallets behind it, tests eight competing explanations and ends with one decision a bot can act on: <b>allow</b>, <b>review</b> or <b>block</b>. Every number links to the API
         call it came from.
+      </p>
+      <ol className="how" aria-label="How it works">
+        <li>
+          <b>Pick a pool</b>
+          <span>Paste a token or pool address, press the button below, or let the agent choose the most unusual move.</span>
+        </li>
+        <li>
+          <b>It checks the data</b>
+          <span>About 25 calls to CoinGecko on-chain data and the Solana chain: trades, liquidity, holders and who funded the buyers. 10 to 20 seconds.</span>
+        </li>
+        <li>
+          <b>You get one answer</b>
+          <span>
+            <b className="g-allow">allow</b>, <b className="g-review">review</b> or <b className="g-block">block</b>, with the reason and the source of every number.
+          </span>
+        </li>
+      </ol>
+      <p className="who">
+        <b>Who uses it:</b> a trader before buying a coin that just pumped · a trading bot before it swaps, over MCP or HTTP · a community moderator checking a sudden move.
       </p>
       <div className="start-grid">
         <article className="start-card primary">
