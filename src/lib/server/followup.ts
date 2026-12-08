@@ -3,6 +3,7 @@ import { computeFollowUp, type FollowUp } from "@/engine/followup";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "@/lib/coingecko/client";
 import { Budget } from "@/lib/http";
 import { NotConfigured } from "@/lib/server/run";
+import { capMap } from "@/lib/server/bounded";
 
 export interface FollowUpResponse extends FollowUp {
   caseId: string;
@@ -13,9 +14,12 @@ export interface FollowUpResponse extends FollowUp {
 }
 
 const TTL_MS = 5 * 60_000;
+// The server is long-lived, so both caches are capped rather than left to grow per case.
+const MAX_FOLLOWUPS = 500;
+const MAX_WINDOW_CLOSES = 2000;
 const g = globalThis as unknown as { __psFollow?: Map<string, { at: number; v: FollowUpResponse }>; __psWindowClose?: Map<string, { c: number; t: number } | null> };
 const cache = (g.__psFollow ??= new Map());
-// the close at the end of a past window never changes, so it is kept for the life of the process
+// the close at the end of a past window never changes, so it is kept until the cap pushes it out
 const windowClose = (g.__psWindowClose ??= new Map());
 
 export async function followUpFor(report: InvestigationReport, nowMs = Date.now()): Promise<FollowUpResponse> {
@@ -43,6 +47,7 @@ export async function followUpFor(report: InvestigationReport, nowMs = Date.now(
     } else if (then?.call.ok) {
       const c = then.data?.at(-1);
       windowClose.set(key, c ? { c: c.c, t: c.t } : null);
+      capMap(windowClose, MAX_WINDOW_CLOSES);
       if (c) { priceAtWindowEnd = c.c; priceAtWindowEndTs = c.t; }
     }
     const last = now.data?.at(-1);
@@ -58,6 +63,11 @@ export async function followUpFor(report: InvestigationReport, nowMs = Date.now(
     calls,
     attribution: "Powered by CoinGecko API",
   };
+  cache.delete(report.id);
   cache.set(report.id, { at: nowMs, v });
+  if (cache.size > MAX_FOLLOWUPS) {
+    for (const [k, e] of cache) if (nowMs - e.at >= TTL_MS) cache.delete(k);
+    capMap(cache, MAX_FOLLOWUPS);
+  }
   return v;
 }
