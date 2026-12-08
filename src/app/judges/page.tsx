@@ -224,7 +224,7 @@ bash examples/mcp-check.sh ${exToken}`}</code>
           </pre>
         </div>
         <p className="dim small">
-          Your own copy: clone the repository, put a CoinGecko key on the Analyst plan in <code>.env.local</code>, <code>npm install</code>, <code>npm run dev</code>. Details in the{" "}
+          Your own copy: clone the repository, put a CoinGecko key on the Analyst plan in <code>.env</code> (copied from <code>.env.example</code>), <code>npm install</code>, <code>npm run dev</code>. Details in the{" "}
           <a href={`${GH}#setup`} target="_blank" rel="noreferrer">
             README
           </a>

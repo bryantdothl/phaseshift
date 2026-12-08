@@ -178,7 +178,7 @@ Needs Node.js 20 or newer and a CoinGecko key on the Analyst plan or above.
 git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
-cp .env.example .env.local      # put your key in COINGECKO_API_KEY
+cp .env.example .env            # put your key in COINGECKO_API_KEY
 npm run dev                     # http://localhost:3000
 npm test                        # full test suite, no network
 curl -s localhost:3000/api/verify   # checks every CoinGecko and Solana endpoint the agent uses, with your key
