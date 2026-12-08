@@ -3,6 +3,7 @@ import type { RadarRow } from "@/engine/radar";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "@/lib/coingecko/client";
 import { Budget } from "@/lib/http";
 import { radarState } from "./radar";
+import { publicError } from "./redact";
 
 /**
  * Every few minutes, around the clock: take the radar's top movers and newest pools, pull each pool's
@@ -81,7 +82,7 @@ export async function refreshWatchlist(nowMs = Date.now()): Promise<WatchState> 
     watchState.runs += 1;
     watchState.lastError = screened.every((s) => s.screen.state === "no_data") ? "CoinGecko returned no candles this round" : null;
   } catch (e) {
-    watchState.lastError = e instanceof Error ? e.message : "watchlist refresh failed";
+    watchState.lastError = publicError(e, "watchlist refresh failed");
   } finally {
     watchState.running = false;
   }

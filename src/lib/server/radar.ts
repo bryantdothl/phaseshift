@@ -2,6 +2,7 @@ import { toRadarRow, type Board, type RadarRow } from "@/engine/radar";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "@/lib/coingecko/client";
 import { Budget } from "@/lib/http";
 import { listCases } from "@/lib/server/store";
+import { publicError } from "./redact";
 
 /** What each board asks CoinGecko's on-chain megafilter for (Solana only, 20 pools per page). */
 export const BOARDS: Record<Board, { title: string; about: string; params: Record<string, string | number>; pages: number }> = {
@@ -115,7 +116,7 @@ export async function refreshRadar(nowMs = Date.now()): Promise<RadarState> {
     radarState.refreshes += 1;
     radarState.calls = calls;
   } catch (e) {
-    radarState.lastError = e instanceof Error ? e.message : "radar refresh failed";
+    radarState.lastError = publicError(e, "radar refresh failed");
   } finally {
     radarState.refreshing = false;
   }

@@ -35,10 +35,26 @@ const shared = globalThis as unknown as {
 };
 const mem = (shared.__psMem ??= { cases: new Map<string, string>(), list: [] as string[], seen: new Map<string, number>() });
 
+/**
+ * Reads one Redis setting, tolerating the ways a value is commonly pasted: wrapped in quotes, or as a whole
+ * .env block (`UPSTASH_REDIS_REST_URL="…"` and `UPSTASH_REDIS_REST_TOKEN="…"` on two lines) in one field.
+ */
+export function envValue(name: string, ...alt: string[]): string | undefined {
+  for (const key of [name, ...alt]) {
+    const raw = process.env[key];
+    if (!raw) continue;
+    const block = new RegExp(`(?:^|\\n)\\s*${key}\\s*=\\s*(.+)`).exec(raw);
+    const v = (block ? block[1]! : raw).split("\n")[0]!.trim().replace(/^["']|["']$/g, "").trim();
+    if (v) return v;
+  }
+  return undefined;
+}
+
 function redisConfig(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+  const url = envValue("UPSTASH_REDIS_REST_URL", "KV_REST_API_URL");
+  const token = envValue("UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_TOKEN");
+  if (!url || !token || !/^https:\/\//.test(url) || /\s/.test(token)) return null;
+  return { url: url.replace(/\/$/, ""), token };
 }
 
 export function storeKind(): "redis" | "memory" {
@@ -47,8 +63,13 @@ export function storeKind(): "redis" | "memory" {
 
 async function redis(cmd: (string | number)[]): Promise<unknown> {
   const cfg = redisConfig()!;
-  const res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store", signal: AbortSignal.timeout(8_000) });
-  if (!res.ok) throw new Error(`store HTTP ${res.status}`);
+  let res: Response;
+  try {
+    res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store", signal: AbortSignal.timeout(8_000) });
+  } catch {
+    throw new Error("case archive (Redis) request failed; check UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN");
+  }
+  if (!res.ok) throw new Error(`case archive (Redis) answered HTTP ${res.status}`);
   return ((await res.json()) as { result: unknown }).result;
 }
 

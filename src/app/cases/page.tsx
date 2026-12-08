@@ -29,7 +29,7 @@ export default async function Cases() {
       </div>
       <p className="dim" style={{ marginTop: 16 }}>
         Investigations opened by people, by other agents over MCP, and by PHASESHIFT itself on its scheduled scan.{" "}
-        {kind === "memory" ? "Live archive is in-memory on this deployment (resets on restart); published cases are stored in the repository and always load." : "Archive is persistent."}
+        {kind === "memory" ? "Live archive is in-memory on this deployment (resets on restart); published cases are stored in the repository and always load." : "Cases are stored in Upstash Redis and survive restarts; published cases are also kept in the repository."}
       </p>
       <AutoScan />
       <LiveRefresh everyMs={5000} />

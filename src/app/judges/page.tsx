@@ -80,7 +80,7 @@ const CRITERIA: [string, string, string, string, string][] = [
 ];
 
 const LIMITS = [
-  "The case archive lives in memory unless Upstash Redis is configured, so live cases reset when the server restarts; published cases in the repository always load.",
+  "The live site stores its cases in Upstash Redis, so they survive restarts and redeploys. A self-hosted copy without Redis keeps them in memory until it restarts; the published cases in the repository always load.",
   "Live prices stream only while a page is open and stop for the day at a response ceiling, because each WebSocket update costs API credit.",
   "CoinGecko's top_holders and top_traders are beta endpoints; a holder who sold everything no longer appears among top holders.",
   "The Blink works in any Blink client and on /blink; it unfolds inside X only after registration in Dialect's registry.",

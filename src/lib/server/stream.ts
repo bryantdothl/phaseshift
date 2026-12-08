@@ -1,4 +1,5 @@
 import WebSocket from "ws";
+import { publicError } from "./redact";
 
 /**
  * Live prices from CoinGecko's WebSocket (channel OnchainSimpleTokenPrice, updates as fast as about 1 s).
@@ -159,7 +160,7 @@ function connect() {
     if (S.state.responsesToday >= dailyMax()) close("Daily live-price ceiling reached; prices refresh from the REST snapshot until tomorrow (UTC)");
   });
   ws.on("error", (e) => {
-    S.state.lastError = e instanceof Error ? e.message : "socket error";
+    S.state.lastError = publicError(e, "socket error");
   });
   ws.on("close", () => {
     S.ws = null;

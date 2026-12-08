@@ -1,3 +1,4 @@
+import { publicError } from "./redact";
 /**
  * Keeps a free Render instance awake from the inside. Render stops a free web service after
  * 15 minutes without inbound requests; a request to the service's own public URL passes through
@@ -37,7 +38,7 @@ export async function pingOnce(url: string, fetcher: typeof fetch = fetch): Prom
     keepWarmState.lastError = r.ok ? null : `HTTP ${r.status}`;
   } catch (e) {
     keepWarmState.lastStatus = null;
-    keepWarmState.lastError = e instanceof Error ? e.message : "ping failed";
+    keepWarmState.lastError = publicError(e, "ping failed");
   }
   keepWarmState.pings += 1;
   keepWarmState.lastPingAt = new Date().toISOString();

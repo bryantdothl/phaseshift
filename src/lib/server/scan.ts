@@ -3,6 +3,7 @@ import { runInvestigation, NotConfigured } from "./run";
 import { nextReadyPool } from "./watchlist";
 import { VERDICT_RANK, nextTripwire, recentlyScanned, scanTick, summarize, updateTripwire, type CaseSummary } from "./store";
 import { notifyCase } from "./notify";
+import { publicError } from "./redact";
 
 export type ScanTrigger = "scheduler" | "cron" | "watchlist";
 
@@ -98,7 +99,7 @@ export async function runScan(trigger: ScanTrigger): Promise<ScanOutcome> {
     scanState.lastError = null;
     return out;
   } catch (e) {
-    scanState.lastError = e instanceof NotConfigured ? e.message : e instanceof Error ? e.message.slice(0, 200) : "unknown error";
+    scanState.lastError = publicError(e, "unknown error");
     throw e;
   } finally {
     scanState.running = false;
