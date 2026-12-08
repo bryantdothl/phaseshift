@@ -45,9 +45,12 @@ export function storeKind(): "redis" | "memory" {
   return redisConfig() ? "redis" : "memory";
 }
 
+// A hung Redis REST call would otherwise hang every route that reads or writes cases.
+const REDIS_TIMEOUT_MS = 10_000;
+
 async function redis(cmd: (string | number)[]): Promise<unknown> {
   const cfg = redisConfig()!;
-  const res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store" });
+  const res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store", signal: AbortSignal.timeout(REDIS_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`store HTTP ${res.status}`);
   return ((await res.json()) as { result: unknown }).result;
 }

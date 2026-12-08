@@ -48,4 +48,16 @@ describe("alerts", () => {
     process.env.DISCORD_WEBHOOK_URL = "https://evil.example.com/hook";
     expect((await notifyCase(c)).discord).toBe("skipped");
   });
+  it("gives every alert request a timeout and reports a timed-out send as failed", async () => {
+    const f = vi.fn(async (_u: string, i: RequestInit) => {
+      expect(i.signal).toBeInstanceOf(AbortSignal);
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    });
+    vi.stubGlobal("fetch", f);
+    process.env.DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1/abc";
+    process.env.TELEGRAM_BOT_TOKEN = "t";
+    process.env.TELEGRAM_CHAT_ID = "1";
+    expect(await notifyCase(c)).toEqual({ telegram: "failed", discord: "failed" });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
 });
