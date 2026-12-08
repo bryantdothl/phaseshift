@@ -219,7 +219,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env and never commit it
-npm test                  # 82 unit, adapter and end-to-end tests, no network needed
+npm test                  # 137 tests in 28 files (unit, adapter, end-to-end), no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)

@@ -25,6 +25,8 @@ Deployment check, 2026-12-07, https://phaseshift-2wnj.onrender.com (run from a b
 | `/onchain/simple/networks/solana/token_price/{t}` | all (batches > 1 address need Analyst+) | include_total_reserve_in_usd, include_24hr_vol, include_inactive_source | n/a | cacheless on paid plans | Fill Check | OK 200 via `/api/fill-check` on the live deployment, 2026-12-07 15:29 UTC |
 | `/insights` | Analyst+ (since 2026-10-06) | coin_id, from, to, per_page=10 | n/a | 60 s | REPORT context (Coin Insights around the move; not an input to any test) | OK 200, 143 ms, 10 insights in the last 7 days (21:07 UTC); live case on CALLOOOR read `the-callooor` and `solana` |
 | `/onchain/networks/solana/tokens/{t}/top_holders` | Analyst+ (beta) | holders=40 (Solana maximum), include_pnl_details=true | n/a | not stated | INVESTIGATE (supply concentration, insider test H-INS-3) | OK 200, 195 ms, 40 holders (18:24 UTC) |
+| `/onchain/networks/solana/new_pools` | all | page 1 | 20/page | not stated | Radar, Just launched board (every 60 s) | OK: 20 newest pools on the live radar, refreshed every 60 s (2026-12-08 00:19 UTC) |
+| WebSocket `OnchainSimpleTokenPrice` | used with the Analyst key | token addresses on screen, at most 40 | 0.1 credit per response; daily cap `PHASESHIFT_STREAM_DAILY_MAX` | n/a | Live prices on the radar and case pages | OK: connected within seconds of a page opening, 6 tokens subscribed (2026-12-08 00:19 UTC); closes when no page is open |
 | `/onchain/networks/solana/tokens/{t}/top_traders` | Analyst+ (beta) | traders=50, sort=total_sell_usd_desc, include_address_label=true | n/a | not stated | INVESTIGATE (insider test) | OK 200, 1098 ms, 50 traders |
 
 Solana JSON-RPC (any provider via `SOLANA_RPC_URL`):

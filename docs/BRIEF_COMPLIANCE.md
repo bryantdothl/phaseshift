@@ -2,14 +2,14 @@
 
 Maps every requirement of the PHASESHIFT execution brief to its state and the evidence in this repository. States: **TESTED** (implemented, covered by automated tests on synthetic inputs), **IMPLEMENTED** (code exists, no dedicated test), **VERIFIED** (confirmed on live CoinGecko/Solana data), **PLANNED**, **BLOCKED**, **DECIDED** (scope change approved by the owner).
 
-Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com with the hackathon Analyst key: `/api/verify` 13 of 13 OK at 21:07 UTC (11 of 11 at 15:03 UTC, 12 of 12 after top_holders was added at 18:24 UTC, 13 of 13 after Coin Insights was added), Fill Check against `token_price` OK, and live case PS-MXDF0MI4SV0 published with its full call log (`docs/CASES.md`). Rows below are marked VERIFIED only where that run exercised them.
+Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com with the hackathon Analyst key: `/api/verify` 13 of 13 OK at 21:07 UTC (11 of 11 at 15:03 UTC, 12 of 12 after top_holders was added at 18:24 UTC, 13 of 13 after Coin Insights was added), Fill Check against `token_price` OK, and live case PS-MXDF0MI4SV0 published with its full call log (`docs/CASES.md`). Re-checked 2026-12-08 00:19 UTC: `/api/verify` 13 of 13 OK; 11 of 11 pages and APIs answer 200; 10 autonomous scans in the first hour after the last deploy, with no error. Rows below are marked VERIFIED only where a live run exercised them.
 
 ## Official requirements (brief part 2, 23)
 
 | Requirement | State | Evidence |
 |---|---|---|
 | Track: AI Agents with CoinGecko Data | DECIDED | README header |
-| CoinGecko API as core dependency | VERIFIED | all 10 endpoints answered on the live deployment; results in `docs/ENDPOINTS.md` |
+| CoinGecko API as core dependency | VERIFIED | every CoinGecko endpoint in the README table, plus the price WebSocket, has answered on the live deployment; `/api/verify` 13 of 13 OK again on 2026-12-08 00:19 UTC; results in `docs/ENDPOINTS.md` |
 | Meaningful Solana integration | VERIFIED | getAccountInfo, getTransaction and getSignaturesForAddress used in live case PS-MXDF0MI4SV0; block times agree with CoinGecko within 2 s. Trade Guard as a Solana Action/Blink (`/api/actions/guard`, `/blink`, `actions.json`) with an optional user-signed SPL Memo that records the verdict on-chain (`tests/memo.test.ts`, `tests/actions.test.ts`) |
 | Public GitHub repo, MIT | VERIFIED | github.com/bryantdothl/phaseshift |
 | README with setup, `.env.example` without keys, CoinGecko + Solana sections | IMPLEMENTED | `README.md`, `.env.example` |
