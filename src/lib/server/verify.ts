@@ -3,7 +3,7 @@ import { WSOL } from "@/engine/agent";
 import type { SourceCall } from "@/engine/types";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
 import { Budget, fetchJson } from "../http";
-import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
+import { SolanaRpcSource, rpcUrlFromEnv, rpcFallbackUrlFromEnv } from "../solana/rpc";
 import { NotConfigured } from "./run";
 
 export interface ProbeResult {
@@ -29,7 +29,7 @@ export async function verifyAccess(): Promise<{ checkedAt: string; results: Prob
   const record = (template: string, c: SourceCall, detail: string) =>
     results.push({ endpoint: template, purpose: c.purpose, ok: c.ok, httpStatus: c.httpStatus, latencyMs: c.latencyMs, detail: c.ok ? detail : c.error ?? "failed" });
   const cg = new CoinGeckoSource(cfg, budget, newId, () => {});
-  const rpc = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, () => {});
+  const rpc = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, () => {}, rpcFallbackUrlFromEnv());
 
   const ping = await fetchJson({ provider: "coingecko", url: `${cfg.baseUrl}/ping`, displayEndpoint: "/ping", purpose: "Authentication", headers: { "x-cg-pro-api-key": cfg.apiKey }, budget, newId });
   record("/ping", ping.call, "authenticated");

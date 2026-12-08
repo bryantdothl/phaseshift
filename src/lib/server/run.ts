@@ -5,7 +5,7 @@ import { EvidenceStore } from "@/engine/evidence";
 import type { InvestigationReport, SourceCall, StageRecord } from "@/engine/types";
 import { CoinGeckoSource, coingeckoConfigFromEnv } from "../coingecko/client";
 import { Budget } from "../http";
-import { SolanaRpcSource, rpcUrlFromEnv } from "../solana/rpc";
+import { SolanaRpcSource, rpcUrlFromEnv, rpcFallbackUrlFromEnv } from "../solana/rpc";
 import { closestCases, signatureOf } from "@/engine/memory";
 import { directionOf, getCase, listCases, saveCase, type CaseSummary } from "./store";
 
@@ -47,7 +47,7 @@ export async function runInvestigation(input: { address?: string; at?: number },
   const newId = () => store.nextId("C");
   const onCall = hooks.onCall ?? (() => {});
   const market = new CoinGeckoSource(cfg, budget, newId, onCall);
-  const chain = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, onCall);
+  const chain = new SolanaRpcSource(rpcUrlFromEnv(), budget, newId, onCall, rpcFallbackUrlFromEnv());
   const report = await investigate(input, {
     market,
     chain,

@@ -95,4 +95,25 @@ describe("Solana RPC adapter", () => {
     expect(r.data?.complete).toBe(false);
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it("sends a refused call once to the second RPC and logs both hosts", async () => {
+    const MINT = { result: { value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: { parsed: { type: "mint", info: { decimals: 6, supply: "1", mintAuthority: null, freezeAuthority: null } } } } } };
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => {
+      urls.push(u);
+      return u.startsWith("https://main.example") ? json({ error: "Too many requests" }, 429) : json(MINT);
+    }));
+    const calls: SourceCall[] = [];
+    const r = await new SolanaRpcSource("https://main.example", new Budget(10, 10_000), newId, (c) => calls.push(c), "https://second.example").mintAccount("M", "mint check");
+    // the HTTP client's own 429 retries go to the main host first; the second host is asked exactly once, last
+    expect(urls.at(-1)).toBe("https://second.example");
+    expect(urls.filter((u) => u === "https://second.example")).toHaveLength(1);
+    expect(r.call.ok).toBe(true);
+    expect(calls.map((c) => c.endpoint.split(" ")[0])).toEqual(["main.example", "second.example"]);
+  });
+  it("leaves a call that failed for another reason alone", async () => {
+    const f = vi.fn(async () => json({ error: "bad request" }, 400));
+    vi.stubGlobal("fetch", f);
+    await new SolanaRpcSource("https://main.example", new Budget(10, 10_000), newId, () => {}, "https://second.example").mintAccount("M", "t");
+    expect(f).toHaveBeenCalledTimes(1);
+  });
 });

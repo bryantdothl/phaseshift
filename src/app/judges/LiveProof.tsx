@@ -21,6 +21,13 @@ const ago = (iso: string | null, now: number) => {
   return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 };
 
+const until = (iso: string | null, everySec: number, now: number) => {
+  if (!iso) return "starting now";
+  const s = Math.round((Date.parse(iso) + everySec * 1000 - now) / 1000);
+  if (s <= 0) return "due now";
+  return s < 90 ? `in ${s}s` : s < 5400 ? `in ${Math.round(s / 60)} min` : `in ${Math.round(s / 3600)} h`;
+};
+
 /** Live state of every loop on this server, refreshed every second from /api/status. */
 export default function LiveProof() {
   const [st, setSt] = useState<Status | null>(null);
@@ -51,38 +58,41 @@ export default function LiveProof() {
     const left = Math.round((bootAt + delaySec * 1000 - now) / 1000);
     return left > 0 ? `first run in ${left}s` : "running now";
   };
-  const rows: [string, string, string, string][] = [
-    ["Just launched", `every ${st.radar.justLaunchedEverySec} s`, ago(st.radar.justLaunchedUpdatedAt, now), `${st.radar.justLaunched} newest Solana pools`],
-    ["Radar boards", `every ${st.radar.everyMin} min`, ago(st.radar.updatedAt, now), `${plural(st.radar.refreshes, "refresh", "refreshes")} since start${st.radar.lastError ? ` · ${st.radar.lastError}` : ""}`],
-    ["Ready to analyse", `every ${st.watchlist.everyMin} min`, ago(st.watchlist.updatedAt, now), st.watchlist.updatedAt ? `${st.watchlist.ready} ready of ${st.watchlist.screened} screened` : "first screening is running"],
+  const rows: [string, string, string, string, string][] = [
+    ["Just launched", `every ${st.radar.justLaunchedEverySec} s`, ago(st.radar.justLaunchedUpdatedAt, now), until(st.radar.justLaunchedUpdatedAt, st.radar.justLaunchedEverySec, now), `${st.radar.justLaunched} newest Solana pools`],
+    ["Radar boards", `every ${st.radar.everyMin} min`, ago(st.radar.updatedAt, now), until(st.radar.updatedAt, st.radar.everyMin * 60, now), `${plural(st.radar.refreshes, "refresh", "refreshes")} since start${st.radar.lastError ? ` · ${st.radar.lastError}` : ""}`],
+    ["Ready to analyse", `every ${st.watchlist.everyMin} min`, ago(st.watchlist.updatedAt, now), until(st.watchlist.updatedAt, st.watchlist.everyMin * 60, now), st.watchlist.updatedAt ? `${st.watchlist.ready} ready of ${st.watchlist.screened} screened` : "first screening is running"],
     [
       "Autonomous investigation",
       `within 5 min of a pool turning ready; timer every ${st.autonomousScan.everyMin} min`,
       st.autonomousScan.running ? "running now" : ago(st.autonomousScan.lastRunAt, now),
+      st.autonomousScan.running ? "running now" : st.autonomousScan.nextRunAt ? until(st.autonomousScan.nextRunAt, 0, now) : until(st.autonomousScan.lastRunAt, st.autonomousScan.everyMin * 60, now),
       st.autonomousScan.lastCaseId
         ? `${st.autonomousScan.lastSymbol ?? ""} → case ${st.autonomousScan.lastCaseId}`
         : st.autonomousScan.nextRunAt
           ? `first run at ${st.autonomousScan.nextRunAt.slice(11, 16)} UTC`
           : "waiting for the first run",
     ],
-    ["Data-source self-check", "20 s after start, then every 6 h", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : firstIn(20), st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "checks every CoinGecko endpoint and the Solana RPC"],
+    ["Data-source self-check", "20 s after start, then every 6 h", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : firstIn(20), st.selfCheck ? until(st.selfCheck.checkedAt, 6 * 3600, now) : firstIn(20), st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "checks every CoinGecko endpoint and the Solana RPC"],
     [
       "Keep-warm",
       st.keepWarm.enabled ? `30 s after start, then every ${st.keepWarm.everyMin} min` : "off on this host",
       st.keepWarm.lastPingAt ? ago(st.keepWarm.lastPingAt, now) : st.keepWarm.enabled ? firstIn(30) : "off on this host",
+      st.keepWarm.lastPingAt ? until(st.keepWarm.lastPingAt, st.keepWarm.everyMin * 60, now) : st.keepWarm.enabled ? firstIn(30) : "off",
       st.keepWarm.lastStatus ? `last ping HTTP ${st.keepWarm.lastStatus} · ${plural(st.keepWarm.pings, "ping", "pings")} since start` : "pings the public URL so the free host stays awake",
     ],
     [
       "Live prices",
-      "about 1 s, while a page is open",
+      "about 1 s, while a page with prices is open",
       st.livePrices.lastTickAt ? ago(st.livePrices.lastTickAt, now) : "no viewer yet",
+      st.livePrices.connected ? "streaming" : "when someone opens Home or Radar",
       st.livePrices.connected ? `streaming ${plural(st.livePrices.tokens, "token", "tokens")} · ${plural(st.livePrices.responsesToday, "update", "updates")} today` : st.livePrices.reason ?? "socket closed while nobody is watching (saves API credit)",
     ],
   ];
   return (
     <>
       <p className="mono small dim">
-        server up {Math.round(st.uptimeSec / 60)} min · read {ago(st.now, now)} · this table refreshes every second
+        server up {Math.round(st.uptimeSec / 60)} min · status read {ago(st.now, now)} · this table re-reads the server every second; each loop runs on its own schedule below
       </p>
       <div className="scroll-x">
         <table className="table judges-table">
@@ -91,6 +101,7 @@ export default function LiveProof() {
               <th>Loop</th>
               <th>Interval</th>
               <th>Last run</th>
+              <th>Next run</th>
               <th>Result</th>
             </tr>
           </thead>
@@ -102,7 +113,8 @@ export default function LiveProof() {
                 </td>
                 <td className="mono">{r[1]}</td>
                 <td className="mono">{r[2]}</td>
-                <td>{r[3]}</td>
+                <td className="mono">{r[3]}</td>
+                <td>{r[4]}</td>
               </tr>
             ))}
           </tbody>

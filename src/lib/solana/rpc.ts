@@ -19,6 +19,16 @@ export function rpcUrlFromEnv(): string {
   return process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
 }
 
+/**
+ * Second public endpoint, used only when the main one refuses a call (rate limit, 403 or 5xx).
+ * SOLANA_RPC_FALLBACK_URL overrides it; "off" disables it.
+ */
+export function rpcFallbackUrlFromEnv(): string | null {
+  const v = process.env.SOLANA_RPC_FALLBACK_URL?.trim();
+  if (v === "off") return null;
+  return v || "https://solana-rpc.publicnode.com";
+}
+
 /** Host only, so a provider key embedded in the RPC URL never reaches provenance. */
 function safeHost(url: string): string {
   try {
@@ -112,25 +122,28 @@ export class SolanaRpcSource implements ChainSource {
     private readonly budget: Budget,
     private readonly newId: () => string,
     private readonly onCall: (c: SourceCall) => void,
+    private readonly fallbackUrl: string | null = null,
   ) {}
 
   private async rpc(method: string, params: unknown[], display: string, purpose: string) {
-    const first = await this.rpcOnce(method, params, display, purpose);
-    // Public RPC nodes answer rate limits inside a 200 response; retry those once after a short pause.
-    if (!first.call.ok && first.rateLimited) {
-      await new Promise((res) => setTimeout(res, 600));
-      return this.rpcOnce(method, params, display, `${purpose} (retry after rate limit)`);
-    }
-    return first;
+    const first = await this.rpcOnce(this.url, method, params, display, purpose);
+    if (first.call.ok) return first;
+    const s = first.call.httpStatus;
+    const refused = first.rateLimited || s === 403 || (s !== null && s >= 500);
+    if (!refused) return first;
+    // Shared public nodes refuse bursts; the same call goes once to the second endpoint, which is named in the call log.
+    if (this.fallbackUrl && this.fallbackUrl !== this.url) return this.rpcOnce(this.fallbackUrl, method, params, display, `${purpose} (second RPC after ${s === 403 ? "403" : "rate limit"})`);
+    await new Promise((res) => setTimeout(res, 600));
+    return this.rpcOnce(this.url, method, params, display, `${purpose} (retry after rate limit)`);
   }
 
-  private async rpcOnce(method: string, params: unknown[], display: string, purpose: string) {
+  private async rpcOnce(url: string, method: string, params: unknown[], display: string, purpose: string) {
     const r = await fetchJson({
       provider: "solana-rpc",
-      url: this.url,
+      url,
       method: "POST",
       body: { jsonrpc: "2.0", id: 1, method, params },
-      displayEndpoint: `${safeHost(this.url)} ${display}`,
+      displayEndpoint: `${safeHost(url)} ${display}`,
       purpose,
       budget: this.budget,
       newId: this.newId,

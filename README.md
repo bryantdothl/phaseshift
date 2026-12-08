@@ -213,7 +213,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env and never commit it
-npm test                  # 140 tests in 29 files (unit, adapter, end-to-end), no network needed
+npm test                  # 142 tests in 29 files (unit, adapter, end-to-end), no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)
@@ -236,6 +236,7 @@ Only one variable is needed: the CoinGecko key. Everything else already has a wo
 |---|---|---|
 | `COINGECKO_API_BASE_URL` | `https://pro-api.coingecko.com/api/v3` | CoinGecko API base URL |
 | `SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` | Solana JSON-RPC for mint, transaction and wallet checks and the Blink memo; any provider works (for example Helius) |
+| `SOLANA_RPC_FALLBACK_URL` | `https://solana-rpc.publicnode.com` | Second public RPC, asked once when the main one refuses a call (rate limit, 403 or 5xx); the call log names the host that answered. `off` disables it |
 | `PHASESHIFT_MAX_API_CALLS` | `40` | Source calls allowed per investigation (5 to 60) |
 | `PHASESHIFT_MAX_RUNTIME_MS` | `55000` | Time allowed per investigation |
 | `PHASESHIFT_REUSE_MIN` | `10` | A case for the same token or pool younger than this is served at once instead of investigating again (`0` turns it off; `fresh=1` on a request forces a new run) |

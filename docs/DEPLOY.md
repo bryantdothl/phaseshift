@@ -43,6 +43,7 @@ Works the same way on a Vercel account that is not blocked. Vercel Hobby limits 
 | `COINGECKO_API_KEY` | the new key |
 | `COINGECKO_API_BASE_URL` | `https://pro-api.coingecko.com/api/v3` |
 | `SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` (or a Helius/QuickNode URL for higher limits) |
+| `SOLANA_RPC_FALLBACK_URL` | `https://solana-rpc.publicnode.com` by default; asked once when the main RPC refuses a call (rate limit, 403, 5xx); `off` disables it |
 | `CRON_SECRET` | a long random string (e.g. 40 characters from a password manager) |
 | `PUBLIC_BASE_URL` | the deployment URL, e.g. `https://phaseshift.vercel.app` (add after the first deploy, then redeploy) |
 | `UPSTASH_REDIS_REST_URL` | from step 2 |
@@ -90,5 +91,5 @@ Manual equivalents:
 | "COINGECKO_API_KEY is not configured" | variable missing or added after the deploy; redeploy |
 | `/api/verify` shows 401/403 on some endpoints | key is not on an Analyst-level plan |
 | liquidity events 400 | the pool is not PumpSwap or Meteora DAMM v2 (expected; reported as a data gap) |
-| funder lookups failing | public RPC rate limit; set `SOLANA_RPC_URL` to a provider URL |
+| funder lookups failing | public RPC rate limit; the fallback RPC takes the refused calls, and setting `SOLANA_RPC_URL` to a provider URL removes the limit |
 | case link 404 in a new tab | archive not configured (step 2) |
