@@ -70,7 +70,7 @@ export default async function BlinkPage() {
             to 20 seconds and answers with type <code>post</code>, so nothing is signed. The verdict comes back as the next action with two buttons.
           </li>
           <li>
-            <b>Open the evidence</b> is an <code>external-link</code> to the case page, where every number links to the CoinGecko or Solana call it came from.
+            <b>Open the evidence</b> is a link of type <code>external-link</code> that opens the case page, where every number links to the CoinGecko or Solana call it came from.
           </li>
           <li>
             <b>Record verdict on Solana</b> returns an unsigned transaction with one SPL Memo instruction: <code>PHASESHIFT &lt;case&gt; &lt;verdict&gt; &lt;token&gt; &lt;case link&gt;</code>.

@@ -101,18 +101,20 @@ function decide(checks: HypothesisCheck[]): HypothesisStatus {
   return "SUPPORTED";
 }
 
+const checks_ = (n: number) => `${n} ${n === 1 ? "check" : "checks"}`;
+
 function rationale(status: HypothesisStatus, checks: HypothesisCheck[]): string {
   const s = checks.filter((c) => c.outcome === "supports").length;
   const k = checks.filter((c) => c.outcome === "contradicts").length;
   const m = checks.filter((c) => c.outcome === "missing").length;
-  const tail = m ? ` ${m} check(s) could not run for lack of data.` : "";
+  const tail = m ? ` ${checks_(m)} could not run for lack of data.` : "";
   switch (status) {
     case "SUPPORTED":
-      return `${s} check(s) are consistent with this explanation and none contradict it. Consistency is not proof of cause.${tail}`;
+      return `${checks_(s)} ${s === 1 ? "is" : "are"} consistent with this explanation and none contradict it. Consistency is not proof of cause.${tail}`;
     case "CONTRADICTED":
-      return `${k} check(s) contradict this explanation and none support it.${tail}`;
+      return `${checks_(k)} ${k === 1 ? "contradicts" : "contradict"} this explanation and none support it.${tail}`;
     case "INCONCLUSIVE":
-      return `Evidence points both ways: ${s} supporting and ${k} contradicting check(s).${tail}`;
+      return `Evidence points both ways: ${s} supporting and ${checks_(k).replace(/^\d+ /, `${k} contradicting `)}.${tail}`;
     default:
       return `No check could be evaluated with the data available.${tail}`;
   }

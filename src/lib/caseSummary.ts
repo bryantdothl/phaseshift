@@ -123,7 +123,7 @@ export function summaryRows(r: InvestigationReport): SummaryRow[] {
     const m = /^(\d+) of (\d+) top (buy|sell) wallets traced; (no shared first funder|.*)$/.exec(o.label);
     if (!m) return o.label;
     if (m[4] !== "no shared first funder") return `${m[1]} of ${m[2]} top wallets traced: ${m[4]}`;
-    if (m[1] === "0") return `None of the ${m[2]} top wallets could be traced back to the wallet that first funded it`;
+    if (m[1] === "0") return `None of the ${m[2]} top wallets could be traced back to the wallets that first funded them`;
     if (m[1] === "1") return `Only 1 of the ${m[2]} top wallets could be traced back to its first funder, so a shared funder could not be checked`;
     return `The ${m[1]} traced top wallets (of ${m[2]}) were each first funded by a different wallet`;
   });
@@ -141,7 +141,8 @@ export function summaryRows(r: InvestigationReport): SummaryRow[] {
   });
   add("liq", "Did liquidity change during the move?", obs.find((o) => o.kind === "liquidity_change" && o.label.startsWith("Liquidity removed")), (o) => {
     const m = /^Liquidity removed (\$[\d,.]+[KMB]?) \/ added (\$[\d,.]+[KMB]?) in window/.exec(o.label);
-    return m ? `${m[1]} removed and ${m[2]} added inside the window` : o.label;
+    if (!m) return o.label;
+    return m[1] === "$0" && m[2] === "$0" ? "No liquidity was added or removed inside the window" : `${m[1]} removed and ${m[2]} added inside the window`;
   });
   add("cf", "Did liquidity changes make the move bigger?", obs.find((o) => o.kind === "counterfactual"), (o) => {
     const m = /net (buys|sells) of (\$[\d,.]+) move price (-?[\d.]+%) after LP changes vs (-?[\d.]+%) if liquidity had stayed/.exec(o.label);
@@ -153,8 +154,22 @@ export function summaryRows(r: InvestigationReport): SummaryRow[] {
   });
   add("auth", "Can the issuer mint or freeze tokens?", obs.find((o) => o.kind === "token_security" && o.label.startsWith("On-chain mint")), (o) => {
     const t = o.label.replace(/^On-chain mint: /, "");
+    if (/^mint authority revoked, freeze authority revoked$/i.test(t)) return "No. Mint and freeze authority are both revoked on-chain";
     return t.charAt(0).toUpperCase() + t.slice(1) + " on-chain";
   });
   add("launch", "How new is the token?", obs.find((o) => o.kind === "launch_context"), (o) => o.label);
   return rows;
+}
+
+/** Rewrites wording from cases archived before the engine's plural and reason fixes, so old and new cases read the same. */
+export function tidyText(t: string): string {
+  return t
+    .replace(/^No risk-pattern explanation is supported by the evidence$/, "The evidence supports none of the risk patterns")
+    .replace(/^(.+) is supported by the evidence$/, (_, x: string) => `The evidence supports ${x.toLowerCase()}`)
+    .replace(/\b1 check\(s\) are consistent/g, "1 check is consistent")
+    .replace(/\b1 check\(s\) contradict\b/g, "1 check contradicts")
+    .replace(/\b1 check\(s\)/g, "1 check")
+    .replace(/check\(s\)/g, "checks")
+    .replace(/\b1 explanation status\(es\) change when thresholds move ±25%; treat those/, "1 explanation status changes when thresholds move ±25%; treat it")
+    .replace(/status\(es\)/g, "statuses");
 }

@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { HypothesisResult, InvestigationReport } from "@/engine/types";
-import { ACTION, HEADLINE, moveTiles, summaryRows } from "@/lib/caseSummary";
+import { ACTION, HEADLINE, moveTiles, summaryRows, tidyText } from "@/lib/caseSummary";
 
 /**
  * The first thing a reader sees under the case header: the answer, the move in three numbers, and every check
@@ -49,7 +49,7 @@ export function CaseSummary({ report, onSelect, children }: { report: Investigat
           {v === "NO_RED_FLAGS_FOUND" ? (
             <p>None of the risk patterns PHASESHIFT tests for is supported by the data. That is not a safety guarantee, and a live quote check before the trade can still turn it into review or block.</p>
           ) : (
-            report.guard?.reasons.length ? <p>{report.guard.reasons.join(". ")}.</p> : null
+            report.guard?.reasons.length ? <p>{report.guard.reasons.map(tidyText).join(". ")}.</p> : null
           )}
           {report.hypotheses.length > 0 && (
             <ul className="cs-tally">

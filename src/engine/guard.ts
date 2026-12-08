@@ -53,7 +53,7 @@ export function evaluateGuard(r: Pick<InvestigationReport, "hypotheses" | "obser
   const extCaution = extList.filter((e) => e.severity === "caution");
   if (risky.length || extCaution.length) {
     for (const id of risky) {
-      reasons.push(`${h.get(id)!.title} is supported by the evidence`);
+      reasons.push(`The evidence supports ${h.get(id)!.title.toLowerCase()}`);
       evidence.push(id);
     }
     if (ext && extCaution.length) {
@@ -78,6 +78,6 @@ export function evaluateGuard(r: Pick<InvestigationReport, "hypotheses" | "obser
     reasons.push(stoppedEarly ? `Investigation stopped early (${r.stopReason.replaceAll("_", " ")})` : "Liquidity, coordination and insider explanations could not be tested with the available data");
     return { verdict: "INCOMPLETE", reasons, evidence, rules: GUARD_RULES };
   }
-  reasons.push(r.hypotheses.length ? "No risk-pattern explanation is supported by the evidence" : "No unusual move was detected in the recent 5-minute history");
+  reasons.push(r.hypotheses.length ? "The evidence supports none of the risk patterns" : "No unusual move was detected in the recent 5-minute history");
   return { verdict: "NO_RED_FLAGS_FOUND", reasons, evidence, rules: GUARD_RULES };
 }

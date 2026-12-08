@@ -17,7 +17,7 @@ export interface ExampleToken {
 export const FALLBACK_EXAMPLE: ExampleToken = {
   symbol: "mihao",
   token: "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
-  pool: "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9sSjcLMDqeyeBz",
+  pool: "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
   priceUsd: null,
   live: false,
 };

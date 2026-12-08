@@ -6,6 +6,7 @@ import { reportToMarkdown } from "@/engine/markdown";
 import { shareNote } from "@/engine/sharenote";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
 import { CaseSummary } from "./CaseSummary";
+import { tidyText } from "@/lib/caseSummary";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 import { docsForCall, geckoPool, linksForObservation, solscanAccount, solscanToken, type OutLink } from "@/lib/links";
 
@@ -18,7 +19,7 @@ const STATUS_LABEL: Record<HypothesisResult["status"], string> = {
 };
 const OUTCOME_GLYPH = { supports: "+", contradicts: "−", missing: "?" } as const;
 
-const fmtTime = (s: number) => new Date(s * 1000).toISOString().slice(11, 19) + "Z";
+const fmtTime = (s: number) => new Date(s * 1000).toISOString().slice(11, 19) + " UTC";
 const fmtDate = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 function fmtValue(o: Observation): string {
   const v = o.value;
@@ -624,7 +625,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
           {report.guard && (
             <div className="guard" data-v={report.guard.verdict} title={report.guard.rules}>
               <span className="guard-v">TRADE GUARD · {report.guard.verdict.replaceAll("_", " ")}</span>
-              <span>{report.guard.reasons.join(" · ")}</span>
+              <span>{report.guard.reasons.map(tidyText).join(" · ")}</span>
             </div>
           )}
           <CaseLinks report={report} />
@@ -947,7 +948,7 @@ function Hypotheses({ hyps, obs, onSelect, robustness }: { hyps: HypothesisResul
                   </li>
                 ))}
               </ul>
-              <div className="rationale">{h.rationale}</div>
+              <div className="rationale">{tidyText(h.rationale)}</div>
             </article>
           ))}
         </div>
@@ -1111,7 +1112,7 @@ function Quality({ report }: { report: InvestigationReport }) {
         </table>
         <ul className="summary" style={{ marginTop: 14 }}>
           {report.limitations.map((l, i) => (
-            <li key={i}>{l}</li>
+            <li key={i}>{tidyText(l)}</li>
           ))}
         </ul>
       </div>

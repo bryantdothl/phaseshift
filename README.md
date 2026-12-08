@@ -8,7 +8,7 @@
 
 **Who it is for:** a trader or community moderator looking at a sudden pump or dump in a Solana pool, such as a PumpSwap or Meteora pool, who needs to know, before acting, whether liquidity providers left first, whether a few linked wallets did the selling, whether insiders exited, or whether the whole market moved.
 
-![Home page: who it is for, the two ways to start (investigate a token or let the agent pick), and links to the radar, the MCP server and the Blink](docs/assets/home-latest-case.png)
+![Home page: what PHASESHIFT does in one line, the three steps, who uses it, and the two ways to start (investigate a token or let the agent pick)](docs/assets/home-latest-case.png)
 
 **Live:** https://phaseshift-2wnj.onrender.com · **For judges:** [/judges](https://phaseshift-2wnj.onrender.com/judges) (the brief line by line, with the live state of every loop) · **Radar:** [/radar](https://phaseshift-2wnj.onrender.com/radar) · **Blink:** [/blink](https://phaseshift-2wnj.onrender.com/blink) · **MCP endpoint:** `https://phaseshift-2wnj.onrender.com/api/mcp` · **Tutorial:** [docs/TUTORIAL.md](docs/TUTORIAL.md)
 
@@ -213,7 +213,7 @@ git clone https://github.com/bryantdothl/phaseshift
 cd phaseshift
 npm install
 cp .env.example .env      # then put your key in .env and never commit it
-npm test                  # 150 tests in 32 files (unit, adapter, end-to-end), no network needed
+npm test                  # 151 tests in 32 files (unit, adapter, end-to-end), no network needed
 npm run validate          # live: calibration on calm vs volatile pools → docs/VALIDATION.md
 npm run cases             # live: real investigations for the demo → docs/CASES.md + docs/cases/*.json
 npm run smoke -- <url>    # post-deploy check of every public surface (PASS/FAIL table)

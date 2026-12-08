@@ -30,3 +30,15 @@ describe("case summary", () => {
     expect(moveTiles(other).length).toBeGreaterThan(0);
   });
 });
+
+describe("tidyText", () => {
+  it("rewrites wording stored in older cases", async () => {
+    const { tidyText } = await import("@/lib/caseSummary");
+    expect(tidyText("Coordinated actors is supported by the evidence")).toBe("The evidence supports coordinated actors");
+    expect(tidyText("No risk-pattern explanation is supported by the evidence")).toBe("The evidence supports none of the risk patterns");
+    expect(tidyText("1 check(s) contradict this explanation and none support it. 2 check(s) could not run for lack of data.")).toBe(
+      "1 check contradicts this explanation and none support it. 2 checks could not run for lack of data.",
+    );
+    expect(tidyText("1 check(s) are consistent with this explanation")).toBe("1 check is consistent with this explanation");
+  });
+});

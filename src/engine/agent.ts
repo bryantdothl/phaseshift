@@ -1185,7 +1185,10 @@ export async function investigate(input: InvestigateInput, deps: AgentDeps): Pro
       h.rationale += ` Sensitive to thresholds: ${b.statuses.map((s, i) => `×${robustness!.factors[i]} → ${s.replace("_", " ")}`).join(", ")}.`;
     }
     if (robustness.stableCount < hypotheses.length) {
-      limitations.push(`${hypotheses.length - robustness.stableCount} explanation status(es) change when thresholds move ±25%; treat those as borderline.`);
+      {
+        const n = hypotheses.length - robustness.stableCount;
+        limitations.push(`${n} explanation ${n === 1 ? "status changes" : "statuses change"} when thresholds move ±25%; treat ${n === 1 ? "it" : "those"} as borderline.`);
+      }
     }
     end();
     begin("FALSIFY");
