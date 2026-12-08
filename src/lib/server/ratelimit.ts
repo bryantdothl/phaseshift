@@ -12,6 +12,12 @@ export function limited(key: string, max = 4, windowMs = 60_000): boolean {
   return recent.length > max;
 }
 
+// Render sits behind Cloudflare, which sets True-Client-IP / CF-Connecting-IP itself. X-Forwarded-For is only
+// appended to, so its first entry is whatever the caller sent; if it is the only header, take the last hop.
 export function clientKey(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  const h = req.headers;
+  const trusted = h.get("true-client-ip") || h.get("cf-connecting-ip");
+  if (trusted?.trim()) return trusted.trim();
+  const hops = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
+  return hops?.at(-1) || h.get("x-real-ip") || "local";
 }

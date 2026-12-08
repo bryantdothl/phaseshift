@@ -13,10 +13,22 @@ export interface FollowUpResponse extends FollowUp {
 }
 
 const TTL_MS = 5 * 60_000;
+const MAX_FOLLOWUPS = 500;
+const MAX_WINDOW_CLOSES = 2000;
 const g = globalThis as unknown as { __psFollow?: Map<string, { at: number; v: FollowUpResponse }>; __psWindowClose?: Map<string, { c: number; t: number } | null> };
 const cache = (g.__psFollow ??= new Map());
-// the close at the end of a past window never changes, so it is kept for the life of the process
+// the close at the end of a past window never changes, so it is reused until the map is full
 const windowClose = (g.__psWindowClose ??= new Map());
+
+/** Insert, then drop the oldest entries (Map keeps insertion order) once the map is over its cap. */
+function capped<K, V>(m: Map<K, V>, k: K, v: V, max: number): void {
+  m.delete(k);
+  m.set(k, v);
+  for (const old of m.keys()) {
+    if (m.size <= max) break;
+    m.delete(old);
+  }
+}
 
 export async function followUpFor(report: InvestigationReport, nowMs = Date.now()): Promise<FollowUpResponse> {
   const hit = cache.get(report.id);
@@ -42,7 +54,7 @@ export async function followUpFor(report: InvestigationReport, nowMs = Date.now(
       if (known) ({ c: priceAtWindowEnd, t: priceAtWindowEndTs } = known);
     } else if (then?.call.ok) {
       const c = then.data?.at(-1);
-      windowClose.set(key, c ? { c: c.c, t: c.t } : null);
+      capped(windowClose, key, c ? { c: c.c, t: c.t } : null, MAX_WINDOW_CLOSES);
       if (c) { priceAtWindowEnd = c.c; priceAtWindowEndTs = c.t; }
     }
     const last = now.data?.at(-1);
@@ -58,6 +70,7 @@ export async function followUpFor(report: InvestigationReport, nowMs = Date.now(
     calls,
     attribution: "Powered by CoinGecko API",
   };
-  cache.set(report.id, { at: nowMs, v });
+  for (const [id, e] of cache) if (nowMs - e.at >= TTL_MS) cache.delete(id);
+  capped(cache, report.id, { at: nowMs, v }, MAX_FOLLOWUPS);
   return v;
 }

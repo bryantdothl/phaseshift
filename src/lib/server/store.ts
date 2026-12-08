@@ -47,7 +47,7 @@ export function storeKind(): "redis" | "memory" {
 
 async function redis(cmd: (string | number)[]): Promise<unknown> {
   const cfg = redisConfig()!;
-  const res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store" });
+  const res = await fetch(cfg.url, { method: "POST", headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json" }, body: JSON.stringify(cmd), cache: "no-store", signal: AbortSignal.timeout(8_000) });
   if (!res.ok) throw new Error(`store HTTP ${res.status}`);
   return ((await res.json()) as { result: unknown }).result;
 }
