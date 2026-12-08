@@ -93,24 +93,29 @@ Methodology and thresholds: https://github.com/bryantdothl/phaseshift/blob/main/
 ### Confirmation checkbox
 Tick only after every line in the checklist below is true.
 
-## Demo video plan (≤ 3:00, real app footage only)
+## Demo video (3:00, real app footage only)
 
-Built on live case PS-MXDF0MI4SV0 (CALLOOOR on PumpSwap, +57% candle on 2026-12-04). Every number said aloud is on screen in that case; nothing is staged. Record at 1440 px wide, browser zoom 100%, reduced motion off.
+Made from screenshots of the live site and the GitHub repository taken on 2026-12-07 (23:28 to 23:35 UTC), including one live investigation run for the video: case PS-MXDWJFPUSM0 (24 source calls, stopped: evidence sufficient, Trade Guard CAUTION). Every number said aloud is on screen in that case or on the page shown. English voiceover with captions, 1920 x 1080, exactly 180 seconds. Note: the live case archive is in memory until the Upstash token is set, so that case id can disappear after a restart; the published case in `docs/CASES.md` always loads.
 
 | Time | On screen | Narration |
 |---|---|---|
-| 0:00–0:15 | Home page: headline, the two start buttons and the links under them | "A chart shows that a Solana pool moved. It doesn't tell you why, or whether you should trade it. PHASESHIFT is an AI agent that works that out from CoinGecko on-chain data." |
-| 0:15–0:35 | Home: Ready to analyse box with the green live-price dots; then Radar, Just launched tab | "Around the clock it screens Solana's top movers and new launches and keeps the ones it can actually explain. Prices move live, and new pools show up within a minute." |
-| 0:35–0:55 | Press **Analyse** on the top ready row (or the **Try it on …, moving now** button); the stage rail fills | "Press Analyse. If the agent already investigated this pool in the last ten minutes the case opens at once; otherwise, in about ten to twenty seconds, it pulls trades, liquidity events, holders and top traders from CoinGecko and checks the mint on Solana." |
-| 0:55–1:20 | Case header and the "Read a case in 30 seconds" guide; Trade Guard verdict | "Every case ends with one decision a bot can act on: allow, review or block, with the reasons." Read out the verdict on screen. |
-| 1:20–1:45 | Guide step 3: Competing explanations; click an evidence chip; Provenance panel; open **Transaction on Solscan**; in the evidence graph click an explanation, then a source | "It tests eight explanations and keeps the ones the data cannot contradict. Every number opens the exact API call behind it, and the trade itself on Solscan." |
-| 1:45–2:00 | Guide step 2: In plain words; What happened next; CoinGecko Coin Insights around the move | "The numbers are explained in plain language. CoinGecko's own Coin Insights from the days of the move sit next to the evidence as context, and it checks what the pool did after the case." |
-| 2:00–2:30 | /blink: Check before trading, then Record verdict on Solana, approve in Phantom, Solscan link | "Traders can use it as a Solana Blink, and record the verdict on-chain with their own wallet as proof they checked before trading." |
-| 2:30–2:45 | /mcp page, the Claude Code line | "Trading agents call the same check over MCP before they trade." |
-| 2:45–3:00 | Case feed with AUTONOMOUS SCAN ON, repo URL | "Nobody presses anything here. When a pool starts moving, it is investigated within five minutes. Powered by CoinGecko API." |
-
-Say only what the screen shows; do not reuse numbers from an earlier case for a live run.
-
+| 0:00 | A 5-minute candle chart; one candle jumps, tagged +28.0% in 5 min | "A small Solana pool jumps 28% in 5 minutes. The chart shows it moved. It can't tell you why." |
+| 0:08 | Home page: headline, then "allow, review or block" underlined | "PhaseShift is an AI agent built on CoinGecko on-chain data. It works out what the evidence says, and gives a trader or a trading bot one decision: allow, review or block." |
+| 0:21 | Ready to analyse: "every 5 min, 24/7", the z-score column, Autonomous scan on | "Every 5 minutes, around the clock, it screens Solana's top movers and newest pools, and keeps the moves that stand out against each pool's own history." |
+| 0:32 | Cursor presses "Try it on …, moving now"; the 11-stage rail fills | "One click starts a live investigation. 11 stages run in order, each calling CoinGecko or the Solana chain directly." |
+| 0:42 | "24 source calls", Trade Guard CAUTION, ruled out, could not be tested | "Seconds later, after 24 source calls: caution. Coordinated actors is supported by the evidence. 5 explanations are ruled out, and 2 couldn't be tested." |
+| 0:54 | In plain words: robust z-score 22.0 explained | "Every number comes in plain words. A robust z score of 22 means this candle sat 22 typical deviations from the pool's usual 5-minute change." |
+| 1:05 | CoinGecko Coin Insights (context only), counterfactual replay bars | "CoinGecko Coin Insights add context. A counterfactual replay pushes the same net buying through the pool's curve, and finds it explains only about 10% of the move." |
+| 1:17 | Evidence graph and the competing explanations board | "8 competing explanations are tested against the evidence. Each one lists the checks for and against it, and what would change the answer." |
+| 1:27 | Actors table, Data quality and limits | "It traces the wallets behind the move on Solana, then reports its own limits: freshness, coverage, and which results sit close to a threshold." |
+| 1:37 | Agent call log and the Provenance panel | "Every call is logged in order, with status, latency, the exact endpoint and a docs link. Select any number to see the call behind it." |
+| 1:47 | Diagram: CoinGecko on-chain endpoints and Solana JSON-RPC calls feeding the agent and its four outputs | "Under the hood, CoinGecko's on-chain API finds the pool, scores its 5-minute candles, and rebuilds the trades and liquidity events. Solana RPC then confirms the blocks and the mint, and traces who funded the wallets." |
+| 2:02 | /radar with LIVE PRICES | "The radar follows about 100 Solana pools. Boards refresh every 2 minutes, new launches every minute, and prices stream live." |
+| 2:12 | /cases: USER and AUTONOMOUS cases | "Cases opened by people, by other agents and by PhaseShift on its own land in one feed." |
+| 2:19 | /mcp, then /blink: Check before trading, record step | "Other agents call the same check over MCP before they trade. As a Solana Blink, a trader checks a token with nothing to sign, and can record the verdict with their own wallet." |
+| 2:31 | /judges: live proof table | "The judges page walks the brief line by line, with live proof that every loop is running right now." |
+| 2:39 | GitHub repository, MIT license, README with CI badge | "It's all open source on GitHub under the MIT licence, with tests in CI and a readme covering every CoinGecko and Solana call." |
+| 2:49 | End card: live URL, repo, credit, Powered by CoinGecko API | "PhaseShift. Market forensics for the Solana long tail. Built by Bryant for the CoinGecko and Superteam Long Tail Hackathon." |
 
 ## Checklist before ticking the box
 
@@ -125,6 +130,6 @@ Say only what the screen shows; do not reuse numbers from an earlier case for a 
 - [ ] Optional: `npm run validate` → docs/VALIDATION.md (detector calibration; needs `COINGECKO_API_KEY` on the owner's own machine, so it is not run from this repository's automation)
 - [x] docs/CASES.md committed with live case PS-MXDF0MI4SV0 and its full report; demo case = PS-MXDF0MI4SV0
 - [x] 4 screenshots from a real run in the README (required by the listing)
-- [ ] Demo video ≤ 3:00, plays signed out
+- [ ] Demo video ≤ 3:00, plays signed out (video made, 3:00; upload and paste the link in the form and README)
 - [ ] Launch post on X tagging @coingecko_api and @superteam
 - [ ] Every form answer re-read against what the live app actually does

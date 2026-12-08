@@ -16,7 +16,7 @@ Live verification ran on 2026-12-07 against https://phaseshift-2wnj.onrender.com
 | Attribution wherever data is shown | VERIFIED | On-chain wording from the attribution guide: "Powered by CoinGecko API" linked to coingecko.com/en/api, next to the call log of every case, plus footer, feed, share card, Markdown, alerts, API/MCP; `npm run smoke` checks the page |
 | No committed keys | TESTED | CI secret scan over tree and full history |
 | Live app link | VERIFIED | https://phaseshift-2wnj.onrender.com (Render, public, no login) |
-| Demo video ≤ 3 min | PLANNED | `docs/SUBMISSION.md` script |
+| Demo video ≤ 3 min | MADE (3:00), link after upload | `docs/SUBMISSION.md` final script with timestamps |
 | 2–4 screenshots | VERIFIED | 4 screenshots of live case PS-MXDF0MI4SV0 in the README |
 | Built from 1 Dec, no reskin | IMPLEMENTED | fresh repo, all commits from 7 Dec; `docs/ORIGINALITY.md` |
 | Regional eligibility, team handles | BLOCKED | owner to confirm |
