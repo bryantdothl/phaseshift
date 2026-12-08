@@ -73,7 +73,7 @@ export default function LiveProof() {
           ? `first run at ${st.autonomousScan.nextRunAt.slice(11, 16)} UTC`
           : "waiting for the first run",
     ],
-    ["Data-source self-check", "20 s after start, then every 6 h", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : firstIn(20), st.selfCheck ? until(st.selfCheck.checkedAt, 6 * 3600, now) : firstIn(20), st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "checks every CoinGecko endpoint and the Solana RPC"],
+    ["Data-source self-check", "20 s after start, then every 10 min", st.selfCheck ? ago(st.selfCheck.checkedAt, now) : firstIn(20), st.selfCheck ? until(st.selfCheck.checkedAt, 600, now) : firstIn(20), st.selfCheck ? `${st.selfCheck.ok} of ${st.selfCheck.total} CoinGecko and Solana endpoints OK` : "checks every CoinGecko endpoint and the Solana RPC"],
     [
       "Keep-warm",
       st.keepWarm.enabled ? `30 s after start, then every ${st.keepWarm.everyMin} min` : "off on this host",

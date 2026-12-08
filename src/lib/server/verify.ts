@@ -95,11 +95,14 @@ export async function runAndStoreVerify(trigger: "self-check" | "request") {
 /** Delay before the first self-check after boot. */
 export const SELFCHECK_FIRST_MS = 20_000;
 
-/** The agent checks its own data sources 20 s after boot and every 6 hours (12 CoinGecko calls and one Solana RPC call each time). */
+/** Minutes between self-checks: 12 CoinGecko calls a run, about 52k a month, well inside the Analyst plan's 500k next to the other loops. */
+export const SELFCHECK_EVERY_MIN = 10;
+
+/** The agent checks its own data sources 20 s after boot and every 10 minutes (12 CoinGecko calls and one Solana RPC call each time). */
 export function startSelfCheck(): void {
   if (!process.env.COINGECKO_API_KEY || (globalThis as unknown as { __psSelfCheck?: boolean }).__psSelfCheck) return;
   (globalThis as unknown as { __psSelfCheck?: boolean }).__psSelfCheck = true;
   const run = () => void runAndStoreVerify("self-check").catch(() => {});
   setTimeout(run, SELFCHECK_FIRST_MS).unref?.();
-  setInterval(run, 6 * 3600_000).unref?.();
+  setInterval(run, SELFCHECK_EVERY_MIN * 60_000).unref?.();
 }

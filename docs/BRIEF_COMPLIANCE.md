@@ -92,7 +92,7 @@ The listing's five ideas are prompts, not requirements. How PHASESHIFT relates t
 | Rate limits, input validation, security headers | TESTED | `src/lib/server/ratelimit.ts`, route tests via `npm run smoke` |
 | No transaction signing or fund movement | IMPLEMENTED | read-only RPC methods only |
 | Security-related token observations with limits | TESTED | authorities + Token-2022 extensions, `tests/parsers.test.ts`, `tests/guard.test.ts` |
-| Judge-facing proof | IMPLEMENTED | `/judges`: brief and criteria mapped to links, live table of every loop from `/api/status`; data-source self-check every 6 h (`src/lib/server/verify.ts`) |
+| Judge-facing proof | IMPLEMENTED | `/judges`: brief and criteria mapped to links, live table of every loop from `/api/status`; data-source self-check every 10 min (`src/lib/server/verify.ts`) |
 | Share note | IMPLEMENTED | "copy note for X" on every case: move, verdict, supported and ruled-out causes, case link, attribution, within one post (`src/engine/sharenote.ts`, `tests/sharenote.test.ts`) |
 | Ready to analyse | VERIFIED | every 5 min the radar's top movers and new pools are screened with the investigation's own detector; the scan investigates the strongest ready pool (`src/engine/watchlist.ts`, `src/lib/server/watchlist.ts`, `tests/watchlist.test.ts`) |
 | Live prices | VERIFIED | CoinGecko WebSocket `OnchainSimpleTokenPrice` streamed to radar and case pages over SSE while viewed; credit guard (40 tokens, 90 s TTL, daily ceiling) (`src/lib/server/stream.ts`, `tests/stream.test.ts`) |

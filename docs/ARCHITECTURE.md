@@ -74,7 +74,7 @@ Planner rules inside INVESTIGATE: counterfactual only when liquidity events and 
   | Event-driven investigation | after each screening, when a ready pool is not yet covered | up to 40 | investigates the strongest uncovered ready pool within about 5 minutes of it turning ready |
   | Timer scan | 15 min, first one 1 min after boot (`PHASESHIFT_SCAN_EVERY_MIN`) | up to 40 | the strongest ready pool or a discovered one, alternating with tripwires |
   | Keep-warm | 30 s after boot, then 5 min (`PHASESHIFT_KEEPWARM_MIN`) | 0 | the free host never sleeps |
-  | Self-check | 20 s after boot, then 6 h | 12 CoinGecko + 1 Solana RPC | every data source the agent depends on, shown on `/judges` and in `/api/status` |
+  | Self-check | 20 s after boot, then every 10 min | 12 CoinGecko + 1 Solana RPC | every data source the agent depends on, shown on `/judges` and in `/api/status` |
   | Live prices | per tick (about 1 s) while a page is open | WebSocket, 0.1 credit per response | prices on the radar, the ready list and case pages; the socket closes 90 s after the last viewer and stops at `PHASESHIFT_STREAM_DAILY_MAX` |
  `runScan` refuses to start a second scan while one runs or within four minutes of the last, so the in-process schedule and the optional `/api/cron/scan` trigger never double up.
 - The in-memory archive and scan state live on `globalThis`, because Next.js bundles the startup hook separately from the routes; both see the same cases.
