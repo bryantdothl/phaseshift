@@ -33,14 +33,16 @@ function LifecycleTrace({ report }: { report: InvestigationReport }) {
   const snapshot = report.observations.find((o) => o.kind === "pool_snapshot");
   const createdAt = asUnix(snapshot?.details?.createdAt);
   const graduation = report.observations.find((o) => o.kind === "launch_context");
-  const eventAt = report.window?.start ?? report.observations.find((o) => o.kind === "price_anomaly")?.time.start ?? null;
+  const anomaly = report.observations.find((o) => o.kind === "price_anomaly");
+  // report.window starts two hours before the anomaly; lifecycle age must use the actual anomalous candle.
+  const eventAt = anomaly?.time.start ?? report.window?.start ?? null;
   const retrievedAt = asUnix(report.finishedAt);
 
   const milestones = useMemo(() => {
     const rows = [
       ...(createdAt !== null ? [{ label: "Pool created", at: createdAt }] : []),
       ...(graduation ? [{ label: "Launchpad complete", at: graduation.time.start }] : []),
-      ...(eventAt !== null ? [{ label: "Anomaly window", at: eventAt }] : []),
+      ...(eventAt !== null ? [{ label: "Anomalous move", at: eventAt }] : []),
       ...(retrievedAt !== null ? [{ label: "Case retrieved", at: retrievedAt }] : []),
     ];
     return rows.sort((a, b) => a.at - b.at);
@@ -87,7 +89,7 @@ function LifecycleTrace({ report }: { report: InvestigationReport }) {
                   <line x1={p.x} x2={p.x} y1={p.y + 8} y2="77" />
                   <circle cx={p.x} cy={p.y} r="5" />
                   <circle className="life-point-core" cx={p.x} cy={p.y} r="1.8" />
-                  <text x={p.x} y={p.y - 13} textAnchor="middle">{p.label}</text>
+                  <text x={p.x} y={p.y - 13} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"}>{p.label}</text>
                   <text className="life-date" x={p.x} y="81" textAnchor="middle">{stamp(p.at).slice(5, 16)}</text>
                 </g>
               ))}
@@ -113,7 +115,6 @@ function ExitPressureTest({ report }: { report: InvestigationReport }) {
   const amount = Number(sellSize);
   const estimate = reserve !== null && amount > 0 ? estimateExit(reserve, amount) : null;
   const bands = [1, 3, 5].map((impact) => ({ impact, size: reserve === null ? null : sellSizeAtImpact(reserve, impact) }));
-  const risk = estimate ? (estimate.modeledImpactPct >= 5 ? "high" : estimate.modeledImpactPct >= 3 ? "medium" : "low") : "none";
 
   return (
     <section className="panel market-panel exit-panel">
@@ -129,7 +130,7 @@ function ExitPressureTest({ report }: { report: InvestigationReport }) {
             <div className="exit-reserve">
               <span>Reported pool reserve</span>
               <b className="mono">{money(reserve)}</b>
-              <small>{report.target.dex ?? "DEX not identified"} · snapshot used by this case</small>
+              <small>{report.target.dex ?? "DEX not identified"} · captured {stamp(snapshot?.time.start ?? 0)}</small>
             </div>
             <label className="exit-size-label" htmlFor="exit-size">Hypothetical sell size (USD)</label>
             <div className="exit-size-input">
@@ -138,17 +139,17 @@ function ExitPressureTest({ report }: { report: InvestigationReport }) {
             </div>
             {estimate ? (
               <>
-                <div className="exit-readout" aria-live="polite" data-impact={risk}>
+                <div className="exit-readout" aria-live="polite">
                   <div>
-                    <span>Modeled average impact</span>
+                    <span>Modelled average price impact</span>
                     <b className="mono">{estimate.modeledImpactPct.toFixed(2)}%</b>
                   </div>
                   <div>
-                    <span>Estimated proceeds</span>
+                    <span>Modelled quote output</span>
                     <b className="mono">{money(estimate.estimatedProceedsUsd)}</b>
                   </div>
                   <div>
-                    <span>Difference vs spot value</span>
+                    <span>Modelled gap vs spot mark</span>
                     <b className="mono">{money(amount - estimate.estimatedProceedsUsd)}</b>
                   </div>
                 </div>
@@ -156,7 +157,7 @@ function ExitPressureTest({ report }: { report: InvestigationReport }) {
                   <span style={{ width: `${Math.min(100, estimate.modeledImpactPct * 10)}%` }} />
                 </div>
                 <div className="exit-bands">
-                  <p>Estimated sell size at selected impact</p>
+                  <p>Reference sell sizes at modelled average impact</p>
                   {bands.map((band) => (
                     <div className="exit-band" key={band.impact}>
                       <span>{band.impact}% impact</span>
@@ -169,7 +170,7 @@ function ExitPressureTest({ report }: { report: InvestigationReport }) {
               <p className="dim exit-empty">Enter a sell size greater than zero to calculate the model.</p>
             )}
             <p className="exit-caveat">
-              Fee-less constant-product approximation using half the reported reserve as quote-side depth. It excludes fees, concentrated liquidity, route aggregation, MEV and reserve movement. Treat as a sensitivity check, not an executable quote or a sell recommendation.
+              Experimental, fee-less constant-product model. It assumes the reported total reserve is split evenly between both sides and uses half as quote-side depth. It excludes fees, concentrated liquidity, route aggregation, MEV, token transfer taxes and reserve movement. These values are not executable quotes, guaranteed proceeds or sell recommendations.
             </p>
           </>
         )}
