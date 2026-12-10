@@ -37,3 +37,17 @@ Mintseer was reviewed on 2026-12-07 for capability gaps only. Two gaps were clos
 | **Reproducible validation** | one command recomputes false-positive rates on live calm vs volatile pools | `scripts/validate.ts` |
 
 Shared ground (not claimed as unique): citing the source call behind numbers, token authority checks.
+
+
+## Addendum — independent lifecycle and exit-surface modules (2026-12-11)
+
+A review of Sellable and SHED Gecko identified two adjacent questions worth answering beside PHASESHIFT's event-forensics report: how a pool's known lifecycle lines up with an anomaly, and how a hypothetical sell size compares with a simplified pool-depth model.
+
+PHASESHIFT's implementation is original and uses its own existing report observations:
+- **Pool lifecycle trace** plots timestamps already available in the case: pool creation (when supplied), launchpad completion (when supplied), the anomaly window, and report retrieval. It does not claim launchpad survival rates or cohort statistics.
+- **Exit pressure test** is a separately implemented, fee-less constant-product sensitivity model built from the case's reserve snapshot. It is not a transaction simulation, route quote, executable proceeds estimate, or sell recommendation. It explicitly excludes fees, concentrated liquidity, route aggregation, MEV, and reserve movement.
+
+Originality boundaries:
+- No SHED Gecko mascot, gecko-scale timeline metaphor, launchpad-survival chart, assets, source code, or copied copy.
+- No Sellable UI, branding, copy, source code, wallet interface, wallet PnL, or live executable quote.
+- No third-party layout or source files were reused. The visual language follows PHASESHIFT's existing graphite/amber instrument identity, with new SVG milestone geometry and a new independent calculation module.
