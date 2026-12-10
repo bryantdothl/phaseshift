@@ -657,3 +657,53 @@ tr.flash td { animation: flash-row 1.8s ease-out; }
 .lp-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
 .lp-meta b { color: var(--ink); font-weight: 600; }
 @media (max-width: 760px) { .crit-grid { grid-template-columns: 1fr; } }
+
+
+/* ---------- PhaseShift market context: a measured trace and a separate exit model ---------- */
+.market-context-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); gap:16px; margin-top:16px; }
+.market-panel { min-width:0; overflow:hidden; }
+.life-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.life-metrics > div { min-width:0; padding:11px 12px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; }
+.life-metrics span,.exit-reserve span,.exit-readout span { display:block; color:var(--ink-3); font-size:11px; }
+.life-metrics b { display:block; margin-top:4px; font-size:17px; color:var(--ink); }
+.life-visual { overflow-x:auto; margin:13px 0 4px; }
+.life-visual svg { display:block; width:100%; min-width:520px; height:auto; overflow:visible; }
+.life-track-bg { fill:none; stroke:var(--line-strong); stroke-width:4; stroke-linecap:round; }
+.life-track { fill:none; stroke:var(--signal); stroke-width:1.6; stroke-linecap:round; stroke-dasharray:900; stroke-dashoffset:900; animation:life-draw 1050ms var(--ease-lock) 100ms both; }
+.life-point line { stroke:var(--line-strong); stroke-width:1; stroke-dasharray:2 3; }
+.life-point circle { fill:var(--panel); stroke:var(--signal); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:life-lock 420ms var(--ease-lock) both; }
+.life-point .life-point-core { fill:var(--signal); stroke:none; }
+.life-point text { fill:var(--ink-2); font-family:var(--mono); font-size:10px; letter-spacing:.01em; }
+.life-point .life-date { fill:var(--ink-3); font-size:9px; }
+.life-footnote,.exit-caveat { margin:12px 0 0; color:var(--ink-3); font-size:11.5px; line-height:1.55; }
+.exit-reserve { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.exit-reserve b { font-size:18px; color:var(--ink); }
+.exit-reserve small { flex-basis:100%; color:var(--ink-3); font-size:11px; }
+.exit-size-label { display:block; margin:13px 0 6px; color:var(--ink-2); font-size:12px; }
+.exit-size-input { display:flex; align-items:center; gap:8px; max-width:280px; padding:8px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel-2); font-family:var(--mono); }
+.exit-size-input span { color:var(--ink-3); }
+.exit-size-input input { width:100%; min-width:0; border:0; outline:0; background:transparent; font-family:var(--mono); font-size:14px; }
+.exit-size-input:focus-within { border-color:var(--signal); }
+.exit-readout { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+.exit-readout > div { min-width:0; padding:10px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; }
+.exit-readout b { display:block; margin-top:5px; color:var(--ink); font-size:15px; overflow-wrap:anywhere; }
+.exit-readout[data-impact="medium"] > div:first-child b { color:var(--signal); }
+.exit-readout[data-impact="high"] > div:first-child b { color:var(--contra); }
+.exit-meter { height:4px; margin-top:10px; overflow:hidden; border-radius:99px; background:var(--line-strong); }
+.exit-meter span { display:block; height:100%; border-radius:inherit; background:var(--signal); transform-origin:left; animation:life-draw 550ms var(--ease-lock) both; }
+.exit-bands { margin-top:13px; }
+.exit-bands > p { margin:0 0 6px; color:var(--ink-3); font-size:11px; }
+.exit-band { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line); font-size:12px; }
+.exit-band span { color:var(--ink-2); }
+.exit-band b { color:var(--ink); }
+.exit-empty { margin:14px 0 0; font-size:12px; }
+@keyframes life-draw { to { stroke-dashoffset:0; } }
+@keyframes life-lock { from { opacity:0; transform:scale(.45); } to { opacity:1; transform:scale(1); } }
+@media (max-width:920px) { .market-context-grid { grid-template-columns:1fr; } }
+@media (max-width:720px) {
+  .life-metrics { grid-template-columns:1fr 1fr; }
+  .exit-readout { grid-template-columns:1fr; }
+  .exit-readout > div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .exit-readout b { margin-top:0; text-align:right; }
+  .life-visual svg { min-width:560px; }
+}
