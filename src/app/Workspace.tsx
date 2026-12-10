@@ -6,6 +6,7 @@ import { reportToMarkdown } from "@/engine/markdown";
 import { shareNote } from "@/engine/sharenote";
 import { dataLabel, reportLabel, retrievalTime, type DataLabel } from "@/engine/labels";
 import { CaseSummary } from "./CaseSummary";
+import { MarketContext } from "./MarketContext";
 import { tidyText } from "@/lib/caseSummary";
 import { ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "@/lib/attribution";
 import { docsForCall, geckoPool, linksForObservation, solscanAccount, solscanToken, type OutLink } from "@/lib/links";
@@ -655,6 +656,7 @@ function Report({ report, selected, onSelect, archived }: { report: Investigatio
       <CaseSummary report={report} onSelect={go}>
         <Glossary />
       </CaseSummary>
+      <MarketContext report={report} />
       <WhatHappenedNext report={report} />
       <CoinContext report={report} />
 
