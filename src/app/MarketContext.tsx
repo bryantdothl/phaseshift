@@ -47,9 +47,12 @@ function LifecycleTrace({ report }: { report: InvestigationReport }) {
   }, [createdAt, graduation, eventAt, retrievedAt]);
 
   const width = 680;
+  const firstAt = milestones.length ? milestones[0]!.at : 0;
+  const lastAt = milestones.length ? milestones[milestones.length - 1]!.at : firstAt;
+  const span = Math.max(1, lastAt - firstAt);
   const points = milestones.map((item, index) => ({
     ...item,
-    x: milestones.length <= 1 ? width / 2 : 28 + (index * (width - 56)) / (milestones.length - 1),
+    x: milestones.length <= 1 ? width / 2 : 28 + ((item.at - firstAt) / span) * (width - 56),
     y: index % 2 === 0 ? 34 : 52,
   }));
   const path = points.map((p, index) => `${index === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
@@ -67,7 +70,7 @@ function LifecycleTrace({ report }: { report: InvestigationReport }) {
         <div className="life-metrics">
           <div>
             <span>Age at anomaly</span>
-            <b className="mono">{age === null ? "n/a" : age >= 0 ? duration(age) : `${duration(age)} after event`}</b>
+            <b className="mono">{age === null ? "n/a" : age >= 0 ? duration(age) : `${duration(age)} after anomaly`}</b>
           </div>
           <div>
             <span>Graduation to anomaly</span>
